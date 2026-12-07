@@ -12,6 +12,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/settings"
 )
@@ -222,6 +223,9 @@ func TestBuildMapRouteEdgeCasesAndPrivacyMasking(t *testing.T) {
 	}
 
 	// Privacy mode MUST mask Home city even when merged into a cluster with Hop #1 in the same city!
+	origLang := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origLang) })
+
 	mergedCluster := mapCluster{
 		IsHome: true,
 		Home:   singleSnap.Home,
@@ -230,12 +234,21 @@ func TestBuildMapRouteEdgeCasesAndPrivacyMasking(t *testing.T) {
 		},
 		Label: "Дом/#1 Москва, RU",
 	}
-	privLbl := formatDisplayClusterLabel(mergedCluster, true)
-	if strings.Contains(privLbl, "Москва") || strings.Contains(privLbl, "RU") {
-		t.Fatalf("privacy mode leaked Home city in merged cluster label: %q", privLbl)
+	i18n.SetMode(i18n.ModeRU)
+	privLblRU := formatDisplayClusterLabel(mergedCluster, true)
+	if strings.Contains(privLblRU, "Москва") || strings.Contains(privLblRU, "RU") {
+		t.Fatalf("privacy mode leaked Home city in merged cluster label (RU): %q", privLblRU)
 	}
-	if privLbl != "Дом/#1 (скрыто)" {
-		t.Fatalf("unexpected masked merged cluster label: %q", privLbl)
+	if privLblRU != "Дом/#1 (скрыто)" {
+		t.Fatalf("unexpected masked merged cluster label (RU): %q", privLblRU)
+	}
+	i18n.SetMode(i18n.ModeEN)
+	privLblEN := formatDisplayClusterLabel(mergedCluster, true)
+	if strings.Contains(privLblEN, "Москва") || strings.Contains(privLblEN, "RU") {
+		t.Fatalf("privacy mode leaked Home city in merged cluster label (EN): %q", privLblEN)
+	}
+	if privLblEN != "Home/#1 (hidden)" {
+		t.Fatalf("unexpected masked merged cluster label (EN): %q", privLblEN)
 	}
 
 	// Privacy mode in Home inspector MUST hide IP, city, ASN/ISP, and exact coordinates!

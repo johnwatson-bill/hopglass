@@ -14,6 +14,7 @@ import (
 	"gioui.org/op/paint"
 	"gioui.org/unit"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 )
 
@@ -170,7 +171,7 @@ func DrawThroughputChart(gtx C, th *Theme, rxHist, txHist []float64, heightDp un
 		m := op.Record(gtx.Ops)
 		cg := gtx
 		cg.Constraints = layout.Constraints{Max: image.Pt(maxInt(40, int(plotW)), gtx.Dp(unit.Dp(28)))}
-		d := SingleLineSans(cg, th, unit.Sp(12), font.Normal, p.TextDim, "Сбор статистики трафика...")
+		d := SingleLineSans(cg, th, unit.Sp(12), font.Normal, p.TextDim, i18n.T("Сбор статистики трафика...", "Collecting traffic statistics..."))
 		c := m.Stop()
 		off := op.Offset(image.Pt(int(leftPad+plotW/2)-d.Size.X/2, int(topPad+plotH/2)-d.Size.Y/2)).Push(gtx.Ops)
 		c.Add(gtx.Ops)
@@ -397,7 +398,7 @@ func DrawMultiPingChart(gtx C, th *Theme, targets []netcore.PingTargetStats, hei
 		m := op.Record(gtx.Ops)
 		cg := gtx
 		cg.Constraints = layout.Constraints{Max: image.Pt(maxInt(40, int(plotW)), gtx.Dp(unit.Dp(28)))}
-		d := SingleLineSans(cg, th, unit.Sp(12), font.Normal, p.TextDim, "Нажмите Start для запуска графика задержек")
+		d := SingleLineSans(cg, th, unit.Sp(12), font.Normal, p.TextDim, i18n.T("Нажмите Start для запуска графика задержек", "Press Start to begin latency chart"))
 		c := m.Stop()
 		off := op.Offset(image.Pt(int(leftPad+plotW/2)-d.Size.X/2, int(topPad+plotH/2)-d.Size.Y/2)).Push(gtx.Ops)
 		c.Add(gtx.Ops)
@@ -545,7 +546,7 @@ func DrawMTRTimeline(gtx C, th *Theme, samples []float64, p95Ms float64, heightD
 		m := op.Record(gtx.Ops)
 		cg := gtx
 		cg.Constraints = layout.Constraints{Max: image.Pt(maxInt(40, plotW-gtx.Dp(unit.Dp(8))), gtx.Dp(unit.Dp(24)))}
-		d := SingleLineSans(cg, th, unit.Sp(11), font.Normal, p.TextDim, "Таймлайн задержек и потерь появится после первого раунда MTR")
+		d := SingleLineSans(cg, th, unit.Sp(11), font.Normal, p.TextDim, i18n.T("Таймлайн задержек и потерь появится после первого раунда MTR", "Latency and loss timeline will appear after the first MTR round"))
 		c := m.Stop()
 		off := op.Offset(image.Pt(padX+gtx.Dp(unit.Dp(4)), padY+plotH/2-d.Size.Y/2)).Push(gtx.Ops)
 		c.Add(gtx.Ops)

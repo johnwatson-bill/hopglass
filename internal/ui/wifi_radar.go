@@ -19,6 +19,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 )
 
@@ -433,7 +434,7 @@ func (w *wifiRadarWidget) layout(gtx C, th *Theme, st *netcore.WifiStatus, ble n
 		off := op.Offset(image.Pt(int(cx)+gtx.Dp(unit.Dp(5)), int(ry)-ringLblH/2)).Push(gtx.Ops)
 		lg := gtx
 		lg.Constraints = layout.Constraints{Max: image.Pt(ringLblW, ringLblH)}
-		SingleLineMono(lg, th, unit.Sp(9.5), font.Medium, p.TextDim, fmt.Sprintf("%.0f м", rm))
+		SingleLineMono(lg, th, unit.Sp(9.5), font.Medium, p.TextDim, i18n.Tf("%.0f м", "%.0f m", rm))
 		off.Pop()
 	}
 
@@ -579,7 +580,7 @@ func (w *wifiRadarWidget) layout(gtx C, th *Theme, st *netcore.WifiStatus, ble n
 	trMacro := op.Record(gtx.Ops)
 	trGtx := gtx
 	trGtx.Constraints = layout.Constraints{Max: image.Pt(maxInt(140, size.X-pad10*2), availH)}
-	trDims, _ := SmallSegmentedControl(trGtx, th, []string{"Всё", "2.4", "5/6", "BLE"}, w.bandClicks[:], &w.bandFilter)
+	trDims, _ := SmallSegmentedControl(trGtx, th, []string{i18n.T("Всё", "All"), "2.4", "5/6", "BLE"}, w.bandClicks[:], &w.bandFilter)
 	trCall := trMacro.Stop()
 	trPos := image.Pt(size.X-trDims.Size.X-pad10, pad10)
 	w.filterRect = image.Rectangle{Min: trPos, Max: trPos.Add(trDims.Size)}
@@ -601,7 +602,7 @@ func (w *wifiRadarWidget) layout(gtx C, th *Theme, st *netcore.WifiStatus, ble n
 	blMacro := op.Record(gtx.Ops)
 	blGtx := gtx
 	blGtx.Constraints = layout.Constraints{Max: image.Pt(maxInt(80, size.X-pad10*2), availH)}
-	blDims := drawOverlayChip(blGtx, th, "Круг = Wi-Fi · Ромб = Bluetooth BLE · дистанция по RSSI · клик = детали", mc.OverlayBg, p.TextMuted, p.Border)
+	blDims := drawOverlayChip(blGtx, th, i18n.T("Круг = Wi-Fi · Ромб = Bluetooth BLE · дистанция по RSSI · клик = детали", "Circle = Wi-Fi · Diamond = Bluetooth BLE · RSSI distance · click = details"), mc.OverlayBg, p.TextMuted, p.Border)
 	blCall := blMacro.Stop()
 	blOff := op.Offset(image.Pt(pad10, size.Y-blDims.Size.Y-pad10)).Push(gtx.Ops)
 	blCall.Add(gtx.Ops)
@@ -636,24 +637,24 @@ func (w *wifiRadarWidget) drawNodeInspector(gtx C, th *Theme, size image.Point, 
 	if n.IsBLE {
 		title = n.BLE.DisplayTitle()
 		line1 = fmt.Sprintf("Bluetooth BLE · %s", string(n.BLE.Class))
-		line2 = fmt.Sprintf("Дистанция: %s (%s)", netcore.FormatWifiDistance(n.DistanceM), netcore.WifiDistanceZone(n.DistanceM))
+		line2 = i18n.Tf("Дистанция: %s (%s)", "Distance: %s (%s)", netcore.FormatWifiDistance(n.DistanceM), netcore.WifiDistanceZone(n.DistanceM))
 		txStr := ""
 		if n.BLE.HasTxPower {
 			txStr = fmt.Sprintf(" · TxPower %d dBm", n.BLE.TxPower)
 		}
-		line3 = fmt.Sprintf("Сигнал: %d dBm%s · пакетов: %d", n.BLE.RSSI, txStr, n.BLE.AdvCount)
+		line3 = i18n.Tf("Сигнал: %d dBm%s · пакетов: %d", "Signal: %d dBm%s · packets: %d", n.BLE.RSSI, txStr, n.BLE.AdvCount)
 		macNote := ""
 		if n.BLE.IsRandomAddr {
-			macNote = " (случайный)"
+			macNote = i18n.T(" (случайный)", " (random)")
 		}
 		line4 = fmt.Sprintf("MAC: %s%s · %s", n.BLE.Address, macNote, fallbackDash(n.BLE.Vendor))
 		if len(n.BLE.Services) > 0 {
-			line5 = "Сервисы BLE: " + strings.Join(n.BLE.Services, ", ")
+			line5 = i18n.T("Сервисы BLE: ", "BLE Services: ") + strings.Join(n.BLE.Services, ", ")
 		}
 	} else {
 		title = n.AP.SSID
 		if n.AP.IsCurrent {
-			title += " (текущая)"
+			title += i18n.T(" (текущая)", " (current)")
 		}
 		vendor := n.AP.Vendor
 		if vendor == "" {
@@ -667,19 +668,19 @@ func (w *wifiRadarWidget) drawNodeInspector(gtx C, th *Theme, size image.Point, 
 		if n.AP.DeviceModel != "" {
 			line1 += " · " + n.AP.DeviceModel
 		}
-		line2 = fmt.Sprintf("Дистанция: %s (%s)", netcore.FormatWifiDistance(n.DistanceM), netcore.WifiDistanceZone(n.DistanceM))
+		line2 = i18n.Tf("Дистанция: %s (%s)", "Distance: %s (%s)", netcore.FormatWifiDistance(n.DistanceM), netcore.WifiDistanceZone(n.DistanceM))
 		wStr := ""
 		if n.AP.ChannelWidthMHz > 0 {
 			wStr = fmt.Sprintf(" · %d MHz", n.AP.ChannelWidthMHz)
 		}
-		line3 = fmt.Sprintf("Сигнал: %d%% (%d dBm) · %s Ch %d%s", n.AP.SignalPct, n.AP.RSSI, n.AP.Band, n.AP.Channel, wStr)
+		line3 = i18n.Tf("Сигнал: %d%% (%d dBm) · %s Ch %d%s", "Signal: %d%% (%d dBm) · %s Ch %d%s", n.AP.SignalPct, n.AP.RSSI, n.AP.Band, n.AP.Channel, wStr)
 		sec := fallbackDash(n.AP.Security)
 		if n.AP.WPSEnabled {
 			sec += " + WPS"
 		}
-		line4 = fmt.Sprintf("Защита: %s · %s · %s", sec, fallbackDash(vendor), n.AP.PhyType)
+		line4 = i18n.Tf("Защита: %s · %s · %s", "Security: %s · %s · %s", sec, fallbackDash(vendor), n.AP.PhyType)
 		if n.AP.HasQBSS {
-			line5 = fmt.Sprintf("QBSS: клиентов %d · эфир %d%% · BSSID %s", n.AP.StationCount, n.AP.ChannelUtilPct, n.AP.BSSID)
+			line5 = i18n.Tf("QBSS: клиентов %d · эфир %d%% · BSSID %s", "QBSS: clients %d · util %d%% · BSSID %s", n.AP.StationCount, n.AP.ChannelUtilPct, n.AP.BSSID)
 		} else {
 			line5 = "BSSID: " + n.AP.BSSID
 		}
@@ -743,13 +744,13 @@ func (w *wifiRadarWidget) drawNodeInspector(gtx C, th *Theme, size image.Point, 
 			children = append(children,
 				layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
 				layout.Rigid(func(gtx C) D {
-					return SingleLineSans(gtx, th, unit.Sp(10.5), font.Bold, p.Red, "Угроза: "+n.Threat.Title)
+					return SingleLineSans(gtx, th, unit.Sp(10.5), font.Bold, p.Red, i18n.T("Угроза: ", "Threat: ")+n.Threat.Title)
 				}),
 			)
 		}
-		findLbl := "Найти (Пеленгатор)"
+		findLbl := i18n.T("Найти (Пеленгатор)", "Find (Signal Finder)")
 		if w.finderTargetID != "" && strings.EqualFold(w.finderTargetID, n.ID) {
-			findLbl = "Пеленгатор активен"
+			findLbl = i18n.T("Пеленгатор активен", "Finder Active")
 		}
 		children = append(children,
 			layout.Rigid(layout.Spacer{Height: unit.Dp(7)}.Layout),

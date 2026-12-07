@@ -9,7 +9,10 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"hopglass/internal/i18n"
 )
 
 func TestIsNewer(t *testing.T) {
@@ -121,5 +124,79 @@ func TestManifestAssetForPlatformSelectionAndIsolation(t *testing.T) {
 	var nilM *Manifest
 	if u, s, f := nilM.AssetForPlatform("darwin", "arm64"); u != "" || s != "" || f != "" {
 		t.Fatalf("nil manifest expected empty strings, got %q %q %q", u, s, f)
+	}
+}
+
+func TestUpdaterLocalizedMessagesAndChangelog(t *testing.T) {
+	origMode := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origMode) })
+
+	// 1. LocalizedChangelog selection & backward-compatibility fallback
+	m := &Manifest{
+		Version:     "2.6.0",
+		Changelog:   []string{"Мультиязычность RU/EN"},
+		ChangelogEN: []string{"Full RU/EN localization"},
+	}
+	i18n.SetMode(i18n.ModeRU)
+	if got := m.LocalizedChangelog(); len(got) != 1 || got[0] != "Мультиязычность RU/EN" {
+		t.Fatalf("RU LocalizedChangelog = %v, want RU slice", got)
+	}
+	i18n.SetMode(i18n.ModeEN)
+	if got := m.LocalizedChangelog(); len(got) != 1 || got[0] != "Full RU/EN localization" {
+		t.Fatalf("EN LocalizedChangelog = %v, want EN slice", got)
+	}
+
+	legacy := &Manifest{Version: "2.5.1", Changelog: []string{"Только RU"}}
+	if got := legacy.LocalizedChangelog(); len(got) != 1 || got[0] != "Только RU" {
+		t.Fatalf("EN fallback when ChangelogEN empty = %v, want RU fallback", got)
+	}
+	var nilM *Manifest
+	if got := nilM.LocalizedChangelog(); got != nil {
+		t.Fatalf("nil manifest LocalizedChangelog = %v, want nil", got)
+	}
+
+	// 2. Check() localized messages (available, up-to-date, unreachable)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/fail" {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(Manifest{
+			Version:     "2.6.0",
+			Changelog:   []string{"Рус"},
+			ChangelogEN: []string{"Eng"},
+		})
+	}))
+	defer srv.Close()
+
+	i18n.SetMode(i18n.ModeRU)
+	if res := Check(context.Background(), "2.5.1", srv.URL+"/ok"); res.Message != "Доступна новая версия v2.6.0" {
+		t.Fatalf("RU available msg = %q", res.Message)
+	}
+	if res := Check(context.Background(), "2.6.0", srv.URL+"/ok"); res.Message != "Установлена актуальная версия (v2.6.0)" {
+		t.Fatalf("RU up-to-date msg = %q", res.Message)
+	}
+	if res := Check(context.Background(), "2.6.0", srv.URL+"/fail"); res.Message != "Сервер обновлений недоступен" {
+		t.Fatalf("RU unreachable msg = %q", res.Message)
+	}
+
+	i18n.SetMode(i18n.ModeEN)
+	if res := Check(context.Background(), "2.5.1", srv.URL+"/ok"); res.Message != "Update available: v2.6.0" {
+		t.Fatalf("EN available msg = %q", res.Message)
+	}
+	if res := Check(context.Background(), "2.6.0", srv.URL+"/ok"); res.Message != "Up to date (v2.6.0)" {
+		t.Fatalf("EN up-to-date msg = %q", res.Message)
+	}
+	if res := Check(context.Background(), "2.6.0", srv.URL+"/fail"); res.Message != "Update server unreachable" {
+		t.Fatalf("EN unreachable msg = %q", res.Message)
+	}
+
+	// 3. DownloadAndVerify empty URL error localization
+	if err := DownloadAndVerify(context.Background(), "", "", filepath.Join(t.TempDir(), "x")); err == nil || !strings.Contains(err.Error(), "empty download_url") {
+		t.Fatalf("EN empty download_url err = %v", err)
+	}
+	i18n.SetMode(i18n.ModeRU)
+	if err := DownloadAndVerify(context.Background(), "", "", filepath.Join(t.TempDir(), "x")); err == nil || !strings.Contains(err.Error(), "пустой download_url") {
+		t.Fatalf("RU empty download_url err = %v", err)
 	}
 }

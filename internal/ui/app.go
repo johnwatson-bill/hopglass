@@ -34,26 +34,98 @@ type BuildInfo struct {
 }
 
 type navItem struct {
-	id       int
-	section  string
-	title    string
-	subtitle string
+	id         int
+	sectionRU  string
+	sectionEN  string
+	titleRU    string
+	titleEN    string
+	subtitleRU string
+	subtitleEN string
 }
 
+func (n navItem) section() string  { return i18n.T(n.sectionRU, n.sectionEN) }
+func (n navItem) title() string    { return i18n.T(n.titleRU, n.titleEN) }
+func (n navItem) subtitle() string { return i18n.T(n.subtitleRU, n.subtitleEN) }
+
 var navItems = []navItem{
-	{id: 0, section: "МОНИТОРИНГ", title: "Сеть и IP", subtitle: "Внешний IP, Split-VPN, роутер/шлюз, графики Rx/Tx и активные подключения"},
-	{id: 1, section: "МОНИТОРИНГ", title: "Спидтест", subtitle: "Встроенный замер скорости (Яндекс Интернетометр / Cloudflare) с постоянной историей"},
-	{id: 2, section: "МОНИТОРИНГ", title: "Wi-Fi Анализатор", subtitle: "Спектр каналов, живая карта-радар с дистанцией, Live-монитор сигнала, OUI и пароли Wi-Fi"},
-	{id: 3, section: "МОНИТОРИНГ", title: "Multi-Ping", subtitle: "Параллельный пинг узлов, джиттер и график задержек"},
-	{id: 4, section: "ДИАГНОСТИКА", title: "Advanced MTR", subtitle: "Визуальная карта маршрута, ICMP и TCP SYN, проверка скорости света и экспорт"},
-	{id: 5, section: "ДИАГНОСТИКА", title: "HTTP & TLS", subtitle: "Цепочка редиректов, замеры этапов, заголовки и HTTP-ответ"},
-	{id: 6, section: "ДИАГНОСТИКА", title: "SSL Чекер", subtitle: "Проверка SSL-сертификатов, цепочки доверия, SAN, OCSP и версий TLS"},
-	{id: 7, section: "ДИАГНОСТИКА", title: "Порты и MTU", subtitle: "Сканер TCP-портов и Path MTU Discovery (флаг DF)"},
-	{id: 12, section: "ДИАГНОСТИКА", title: "Проверка ТСПУ", subtitle: "Диагностика блокировок ТСПУ / DPI для сайтов, IP-адресов и SSH (DNS/DoH, SNI, 16 КБ, внешний контроль)"},
-	{id: 8, section: "УТИЛИТЫ LAN", title: "IP-сканер и LAN", subtitle: "Поиск устройств в подсети, таблица ARP и Wake-on-LAN"},
-	{id: 9, section: "УТИЛИТЫ LAN", title: "DNS, WHOIS и Сеть", subtitle: "DNS Lookup, WHOIS, калькулятор подсетей, адаптеры и маршруты"},
-	{id: 11, section: "УТИЛИТЫ LAN", title: "Сетевой стек и DNS", subtitle: "Безопасная оптимизация TCP/IP с откатом, DNS-бенчмарк, Flush DNS и hosts"},
-	{id: 10, section: "УДАЛЁННЫЙ ДОСТУП", title: "SSH / VNC / RDP", subtitle: "Встроенные SSH, VNC и Telnet консоли + запуск RDP"},
+	{
+		id: 0, sectionRU: "МОНИТОРИНГ", sectionEN: "MONITORING",
+		titleRU: "Сеть и IP", titleEN: "Network & IP",
+		subtitleRU: "Внешний IP, Split-VPN, роутер/шлюз, графики Rx/Tx и активные подключения",
+		subtitleEN: "Public IP, Split-VPN, router/gateway, live Rx/Tx graphs and active connections",
+	},
+	{
+		id: 1, sectionRU: "МОНИТОРИНГ", sectionEN: "MONITORING",
+		titleRU: "Спидтест", titleEN: "Speedtest",
+		subtitleRU: "Встроенный замер скорости (Яндекс Интернетометр / Cloudflare) с постоянной историей",
+		subtitleEN: "Built-in speed test (Yandex Internetometer / Cloudflare) with persistent history",
+	},
+	{
+		id: 2, sectionRU: "МОНИТОРИНГ", sectionEN: "MONITORING",
+		titleRU: "Wi-Fi Анализатор", titleEN: "Wi-Fi Analyzer",
+		subtitleRU: "Спектр каналов, живая карта-радар с дистанцией, Live-монитор сигнала, OUI и пароли Wi-Fi",
+		subtitleEN: "Channel spectrum, live distance radar, signal finder, OUI lookup and saved Wi-Fi profiles",
+	},
+	{
+		id: 3, sectionRU: "МОНИТОРИНГ", sectionEN: "MONITORING",
+		titleRU: "Multi-Ping", titleEN: "Multi-Ping",
+		subtitleRU: "Параллельный пинг узлов, джиттер и график задержек",
+		subtitleEN: "Parallel host ping, jitter and live latency chart",
+	},
+	{
+		id: 4, sectionRU: "ДИАГНОСТИКА", sectionEN: "DIAGNOSTICS",
+		titleRU: "Advanced MTR", titleEN: "Advanced MTR",
+		subtitleRU: "Визуальная карта маршрута, ICMP и TCP SYN, проверка скорости света и экспорт",
+		subtitleEN: "Visual route map, ICMP & TCP SYN tracing, speed-of-light check and export",
+	},
+	{
+		id: 5, sectionRU: "ДИАГНОСТИКА", sectionEN: "DIAGNOSTICS",
+		titleRU: "HTTP & TLS", titleEN: "HTTP & TLS",
+		subtitleRU: "Цепочка редиректов, замеры этапов, заголовки и HTTP-ответ",
+		subtitleEN: "Redirect chain, timing breakdown, headers and HTTP response inspector",
+	},
+	{
+		id: 6, sectionRU: "ДИАГНОСТИКА", sectionEN: "DIAGNOSTICS",
+		titleRU: "SSL Чекер", titleEN: "SSL Checker",
+		subtitleRU: "Проверка SSL-сертификатов, цепочки доверия, SAN, OCSP и версий TLS",
+		subtitleEN: "SSL certificate chain verification, SAN, OCSP and TLS protocol support",
+	},
+	{
+		id: 7, sectionRU: "ДИАГНОСТИКА", sectionEN: "DIAGNOSTICS",
+		titleRU: "Порты и MTU", titleEN: "Ports & MTU",
+		subtitleRU: "Сканер TCP-портов и Path MTU Discovery (флаг DF)",
+		subtitleEN: "TCP port scanner and Path MTU Discovery (DF flag)",
+	},
+	{
+		id: 12, sectionRU: "ДИАГНОСТИКА", sectionEN: "DIAGNOSTICS",
+		titleRU: "Проверка ТСПУ", titleEN: "DPI / Block Check",
+		subtitleRU: "Диагностика блокировок ТСПУ / DPI для сайтов, IP-адресов и SSH (DNS/DoH, SNI, 16 КБ, внешний контроль)",
+		subtitleEN: "DPI / censorship diagnostics for sites, IPs and SSH (DNS/DoH, SNI, 16 KB, external probes)",
+	},
+	{
+		id: 8, sectionRU: "УТИЛИТЫ LAN", sectionEN: "LAN UTILITIES",
+		titleRU: "IP-сканер и LAN", titleEN: "LAN & IP Scanner",
+		subtitleRU: "Поиск устройств в подсети, таблица ARP и Wake-on-LAN",
+		subtitleEN: "Subnet host discovery, ARP table and Wake-on-LAN",
+	},
+	{
+		id: 9, sectionRU: "УТИЛИТЫ LAN", sectionEN: "LAN UTILITIES",
+		titleRU: "DNS, WHOIS и Сеть", titleEN: "DNS, WHOIS & Net",
+		subtitleRU: "DNS Lookup, WHOIS, калькулятор подсетей, адаптеры и маршруты",
+		subtitleEN: "DNS lookup, WHOIS/RDAP, CIDR calculator, adapters and routing table",
+	},
+	{
+		id: 11, sectionRU: "УТИЛИТЫ LAN", sectionEN: "LAN UTILITIES",
+		titleRU: "Сетевой стек и DNS", titleEN: "TCP Stack & DNS",
+		subtitleRU: "Безопасная оптимизация TCP/IP с откатом, DNS-бенчмарк, Flush DNS и hosts",
+		subtitleEN: "Safe TCP/IP tuning with rollback, DNS benchmark, Flush DNS and hosts viewer",
+	},
+	{
+		id: 10, sectionRU: "УДАЛЁННЫЙ ДОСТУП", sectionEN: "REMOTE ACCESS",
+		titleRU: "SSH / VNC / RDP", titleEN: "SSH / VNC / RDP",
+		subtitleRU: "Встроенные SSH, VNC и Telnet консоли + запуск RDP",
+		subtitleEN: "Built-in SSH, VNC and Telnet consoles + RDP launcher",
+	},
 }
 
 // App is the top-level HopGlass desktop application controller.
@@ -80,12 +152,15 @@ type App struct {
 	// Popover backdrop click-outside dismissal
 	scrimClick widget.Clickable
 
-	// Theme & Settings/About
-	themeBtn       widget.Clickable
-	aboutBtn       widget.Clickable
-	aboutCloseBtn  widget.Clickable
-	showAbout      bool
-	autoUpdateBool widget.Bool
+	// Theme, Language & Settings/About
+	themeBtn        widget.Clickable
+	langClicks      [3]widget.Clickable
+	langIdx         int // 0=Auto, 1=RU, 2=EN
+	settingsSaveErr string
+	aboutBtn        widget.Clickable
+	aboutCloseBtn   widget.Clickable
+	showAbout       bool
+	autoUpdateBool  widget.Bool
 
 	// Updater state
 	checkUpdBtn     widget.Clickable
@@ -131,6 +206,7 @@ func Run(build BuildInfo) error {
 		theme:           NewTheme(cfg.DarkMode),
 		build:           build,
 		cfg:             cfg,
+		langIdx:         langModeToIndex(cfg.Language),
 		selectedIfIndex: -1,
 		activeTab:       0, // Open directly on Live Network Monitor
 	}
@@ -318,6 +394,47 @@ func (a *App) currentInterfaceLabel() string {
 	return "Auto (Default Route)"
 }
 
+func langModeToIndex(mode string) int {
+	switch i18n.NormalizeMode(mode) {
+	case i18n.ModeRU:
+		return 1
+	case i18n.ModeEN:
+		return 2
+	default:
+		return 0
+	}
+}
+
+func langIndexToMode(idx int) string {
+	switch idx {
+	case 1:
+		return i18n.ModeRU
+	case 2:
+		return i18n.ModeEN
+	default:
+		return i18n.ModeAuto
+	}
+}
+
+func (a *App) applyLanguageMode(mode string) {
+	i18n.SetMode(mode)
+	norm := i18n.Mode()
+	a.mu.Lock()
+	a.cfg.Language = norm
+	a.langIdx = langModeToIndex(norm)
+	cfgCopy := a.cfg
+	a.mu.Unlock()
+	err := settings.Save(cfgCopy)
+	a.mu.Lock()
+	if err != nil {
+		a.settingsSaveErr = i18n.Tf("Ошибка сохранения настроек: %v", "Failed to save settings: %v", err)
+	} else {
+		a.settingsSaveErr = ""
+	}
+	a.mu.Unlock()
+	a.invalidate()
+}
+
 func (a *App) triggerUpdateCheck(manual bool) {
 	a.mu.Lock()
 	if a.updChecking {
@@ -326,7 +443,7 @@ func (a *App) triggerUpdateCheck(manual bool) {
 	}
 	a.updChecking = true
 	if manual {
-		a.updStatus = "Проверка..."
+		a.updStatus = i18n.T("Проверка...", "Checking...")
 	}
 	a.mu.Unlock()
 	a.invalidate()
@@ -341,7 +458,7 @@ func (a *App) triggerUpdateCheck(manual bool) {
 			a.updStatus = res.Message
 		} else if res.Unreachable {
 			if manual {
-				a.updStatus = "Сервер обновлений недоступен"
+				a.updStatus = i18n.T("Сервер обновлений недоступен", "Update server unreachable")
 			}
 		} else if manual {
 			a.updStatus = res.Message
@@ -358,7 +475,7 @@ func (a *App) downloadUpdateWithSHA(m *updater.Manifest) {
 		return
 	}
 	a.updDownloading = true
-	a.updStatus = "Выбор папки для сохранения..."
+	a.updStatus = i18n.T("Выбор папки для сохранения...", "Choose save location...")
 	a.mu.Unlock()
 	a.invalidate()
 
@@ -367,7 +484,7 @@ func (a *App) downloadUpdateWithSHA(m *updater.Manifest) {
 		if dlURL == "" {
 			a.mu.Lock()
 			a.updDownloading = false
-			a.updStatus = "Ошибка: в манифесте обновления нет пакета для этой ОС"
+			a.updStatus = i18n.T("Ошибка: в манифесте обновления нет пакета для этой ОС", "Error: no package for this OS in update manifest")
 			a.mu.Unlock()
 			a.invalidate()
 			return
@@ -378,7 +495,7 @@ func (a *App) downloadUpdateWithSHA(m *updater.Manifest) {
 			defExt = "dmg"
 			filters = []string{"macOS Disk Image (*.dmg)", "*.dmg", "All Files (*.*)", "*.*"}
 		}
-		dest, ok := platform.SaveFileDialog(a.hwnd, "Сохранить обновление HopGlass", defName, defExt, filters...)
+		dest, ok := platform.SaveFileDialog(a.hwnd, i18n.T("Сохранить обновление HopGlass", "Save HopGlass Update"), defName, defExt, filters...)
 		if !ok || dest == "" {
 			a.mu.Lock()
 			a.updDownloading = false
@@ -388,7 +505,7 @@ func (a *App) downloadUpdateWithSHA(m *updater.Manifest) {
 			return
 		}
 		a.mu.Lock()
-		a.updStatus = "Скачивание и проверка SHA-256..."
+		a.updStatus = i18n.T("Скачивание и проверка SHA-256...", "Downloading & verifying SHA-256...")
 		a.mu.Unlock()
 		a.invalidate()
 
@@ -396,9 +513,9 @@ func (a *App) downloadUpdateWithSHA(m *updater.Manifest) {
 		a.mu.Lock()
 		a.updDownloading = false
 		if err != nil {
-			a.updStatus = "Ошибка: " + err.Error()
+			a.updStatus = i18n.T("Ошибка: ", "Error: ") + err.Error()
 		} else {
-			a.updStatus = "Обновление проверено (SHA-256 OK): " + dest
+			a.updStatus = i18n.T("Обновление проверено (SHA-256 OK): ", "Update verified (SHA-256 OK): ") + dest
 		}
 		a.mu.Unlock()
 		a.invalidate()
@@ -626,16 +743,17 @@ func (a *App) layoutSidebar(gtx C) D {
 		for i, item := range navItems {
 			idx := i
 			it := item
-			if it.section != lastSection {
-				sec := it.section
+			sec := it.section()
+			if sec != lastSection {
 				topGap := unit.Dp(8)
 				if lastSection == "" {
 					topGap = unit.Dp(2)
 				}
 				lastSection = sec
+				secLabel := sec
 				rows = append(rows, layout.Rigid(func(gtx C) D {
 					return layout.Inset{Top: topGap, Bottom: unit.Dp(3), Left: unit.Dp(8)}.Layout(gtx, func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(10), font.Bold, p.TextDim, sec)
+						return SingleLineSans(gtx, th, unit.Sp(10), font.Bold, p.TextDim, secLabel)
 					})
 				}))
 			}
@@ -663,7 +781,7 @@ func (a *App) layoutSidebar(gtx C) D {
 								}),
 								layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 								layout.Flexed(1, func(gtx C) D {
-									return SingleLineSans(gtx, th, unit.Sp(12.5), wt, col, it.title)
+									return SingleLineSans(gtx, th, unit.Sp(12.5), wt, col, it.title())
 								}),
 							)
 						})
@@ -696,10 +814,27 @@ func (a *App) layoutSidebar(gtx C) D {
 		// Spacer pushes footer status to bottom of sidebar
 		rows = append(rows, layout.Flexed(1, func(gtx C) D { return D{} }))
 
-		// Bottom compact status & update check
+		// Bottom compact language switcher, status & update check
+		a.langIdx = langModeToIndex(i18n.Mode())
 		rows = append(rows,
 			layout.Rigid(func(gtx C) D { return HDivider(gtx, p.Divider) }),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+			layout.Rigid(func(gtx C) D {
+				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+					layout.Rigid(func(gtx C) D {
+						return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextMuted, i18n.T("Язык", "Lang"))
+					}),
+					layout.Flexed(1, func(gtx C) D { return D{} }),
+					layout.Rigid(func(gtx C) D {
+						d, changed := SmallSegmentedControl(gtx, th, []string{"Auto", "RU", "EN"}, a.langClicks[:], &a.langIdx)
+						if changed {
+							a.applyLanguageMode(langIndexToMode(a.langIdx))
+						}
+						return d
+					}),
+				)
+			}),
+			layout.Rigid(layout.Spacer{Height: unit.Dp(7)}.Layout),
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D { return Badge(gtx, th, adminLbl, adminBg, adminFg) }),
@@ -711,9 +846,9 @@ func (a *App) layoutSidebar(gtx C) D {
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(6)}.Layout),
 			layout.Rigid(func(gtx C) D {
-				lbl := "Проверить обновления"
+				lbl := i18n.T("Проверить обновления", "Check for Updates")
 				if updChecking {
-					lbl = "Проверка..."
+					lbl = i18n.T("Проверка...", "Checking...")
 				}
 				return CompactButton(gtx, th, &a.sidebarUpdBtn, lbl, BtnSecondary)
 			}),
@@ -742,9 +877,9 @@ func (a *App) layoutWorkspaceHeader(gtx C) D {
 			layout.Flexed(1, func(gtx C) D {
 				return ClippedFlex(gtx, func(gtx C) D {
 					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						layout.Rigid(func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(18), font.Bold, p.Text, cur.title) }),
+						layout.Rigid(func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(18), font.Bold, p.Text, cur.title()) }),
 						layout.Rigid(layout.Spacer{Height: unit.Dp(2)}.Layout),
-						layout.Rigid(func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, cur.subtitle) }),
+						layout.Rigid(func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, cur.subtitle()) }),
 					)
 				})
 			}),
@@ -755,19 +890,19 @@ func (a *App) layoutWorkspaceHeader(gtx C) D {
 				if len(lbl) > 32 {
 					lbl = lbl[:29] + "..."
 				}
-				return CompactButton(gtx, th, &a.ifDropBtn, "Сеть: "+lbl, BtnSecondary)
+				return CompactButton(gtx, th, &a.ifDropBtn, i18n.T("Сеть: ", "Net: ")+lbl, BtnSecondary)
 			}),
 			layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 			layout.Rigid(func(gtx C) D {
-				lbl := "Светлая"
+				lbl := i18n.T("Светлая", "Light")
 				if !a.cfg.DarkMode {
-					lbl = "Тёмная"
+					lbl = i18n.T("Тёмная", "Dark")
 				}
 				return CompactButton(gtx, th, &a.themeBtn, lbl, BtnSecondary)
 			}),
 			layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 			layout.Rigid(func(gtx C) D {
-				return CompactButton(gtx, th, &a.aboutBtn, "Настройки", BtnSecondary)
+				return CompactButton(gtx, th, &a.aboutBtn, i18n.T("Настройки", "Settings"), BtnSecondary)
 			}),
 		)
 	})
@@ -789,12 +924,13 @@ func (a *App) layoutUpdateBanner(gtx C) D {
 	return layout.Inset{Top: unit.Dp(10), Left: unit.Dp(16), Right: unit.Dp(16)}.Layout(gtx, func(gtx C) D {
 		return GlassCardColored(gtx, p.AccentSoft, p.Accent, p.TopSpecular, unit.Dp(12), unit.Dp(10), func(gtx C) D {
 			changeText := ""
-			if len(m.Changelog) > 0 {
-				changeText = " — " + strings.Join(m.Changelog, " · ")
+			changes := m.LocalizedChangelog()
+			if len(changes) > 0 {
+				changeText = " — " + strings.Join(changes, " · ")
 			}
-			dlLabel := "Скачать (SHA-256)"
+			dlLabel := i18n.T("Скачать (SHA-256)", "Download (SHA-256)")
 			if downloading {
-				dlLabel = "Загрузка..."
+				dlLabel = i18n.T("Загрузка...", "Downloading...")
 			}
 			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 				layout.Rigid(func(gtx C) D {
@@ -803,13 +939,15 @@ func (a *App) layoutUpdateBanner(gtx C) D {
 				layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
 					return ClippedFlex(gtx, func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(12), font.Medium, p.Text, "Доступно обновление HopGlass"+changeText)
+						return SingleLineSans(gtx, th, unit.Sp(12), font.Medium, p.Text, i18n.T("Доступно обновление HopGlass", "HopGlass update available")+changeText)
 					})
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 				layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &a.updDownloadBtn, dlLabel, BtnPrimary) }),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
-				layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &a.updOpenURLBtn, "Открыть URL", BtnSecondary) }),
+				layout.Rigid(func(gtx C) D {
+					return CompactButton(gtx, th, &a.updOpenURLBtn, i18n.T("Открыть URL", "Open URL"), BtnSecondary)
+				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(4)}.Layout),
 				layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &a.updDismissBtn, "×", BtnGhost) }),
 			)
@@ -868,7 +1006,7 @@ func (a *App) layoutInterfacePopover(gtx C) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(12), font.Bold, p.TextMuted, "Исходящий интерфейс (Source IP)")
+								return SingleLineSans(gtx, th, unit.Sp(12), font.Bold, p.TextMuted, i18n.T("Исходящий интерфейс (Source IP)", "Source Interface (Source IP)"))
 							}),
 							layout.Flexed(1, func(gtx C) D { return D{} }),
 							layout.Rigid(func(gtx C) D {
@@ -897,7 +1035,7 @@ func (a *App) layoutInterfacePopover(gtx C) D {
 					var title, sub string
 					if idx == 0 {
 						title = "Auto (Default Route)"
-						sub = "Системная таблица маршрутизации Windows"
+						sub = i18n.Tf("Системная таблица маршрутизации %s", "%s system routing table", platform.OSDisplayName())
 					} else {
 						inf := list[idx-1]
 						title = inf.DisplayLabel()
@@ -964,6 +1102,7 @@ func (a *App) layoutAboutPopover(gtx C) D {
 	a.mu.Lock()
 	updStatus := a.updStatus
 	updChecking := a.updChecking
+	saveErr := a.settingsSaveErr
 	a.mu.Unlock()
 
 	osName := platform.OSDisplayName()
@@ -979,7 +1118,7 @@ func (a *App) layoutAboutPopover(gtx C) D {
 							layout.Rigid(func(gtx C) D { return DrawAppLogo(gtx, unit.Dp(32)) }),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(14.5), font.Bold, p.Text, "Настройки и О программе")
+								return SingleLineSans(gtx, th, unit.Sp(14.5), font.Bold, p.Text, i18n.T("Настройки и О программе", "Settings & About"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 							layout.Flexed(1, func(gtx C) D { return D{} }),
@@ -988,13 +1127,13 @@ func (a *App) layoutAboutPopover(gtx C) D {
 					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return ToggleSwitch(gtx, th, &a.autoUpdateBool, "Автопроверка обновлений при запуске")
+						return ToggleSwitch(gtx, th, &a.autoUpdateBool, i18n.T("Автопроверка обновлений при запуске", "Auto-check updates on startup"))
 					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						lbl := "Проверить обновления"
+						lbl := i18n.T("Проверить обновления", "Check for Updates")
 						if updChecking {
-							lbl = "Проверка..."
+							lbl = i18n.T("Проверка...", "Checking...")
 						}
 						return PillButton(gtx, th, &a.checkUpdBtn, lbl, BtnPrimary)
 					}),
@@ -1006,13 +1145,23 @@ func (a *App) layoutAboutPopover(gtx C) D {
 							return Label(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, updStatus)
 						})
 					}),
+					layout.Rigid(func(gtx C) D {
+						if saveErr == "" {
+							return D{}
+						}
+						return layout.Inset{Top: unit.Dp(6)}.Layout(gtx, func(gtx C) D {
+							return Label(gtx, th, unit.Sp(11), font.Normal, p.Red, saveErr)
+						})
+					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
 					layout.Rigid(func(gtx C) D { return HDivider(gtx, p.Divider) }),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						info := fmt.Sprintf(
-							"HopGlass v%s\nСборка: %s  |  Коммит: %s\nОС: %s\nОбновления: %s",
-							a.build.Version, a.build.BuildDate, a.build.GitCommit, osName, updater.Endpoint,
+						info := i18n.Tf(
+							"HopGlass v%s\nСборка: %s  |  Коммит: %s\nОС: %s  |  Язык: %s (ОС: %s)\nОбновления: %s",
+							"HopGlass v%s\nBuild: %s  |  Commit: %s\nOS: %s  |  Lang: %s (OS: %s)\nUpdates: %s",
+							a.build.Version, a.build.BuildDate, a.build.GitCommit, osName,
+							strings.ToUpper(i18n.Mode()), strings.ToUpper(i18n.SystemLang()), updater.Endpoint,
 						)
 						return MonoLabel(gtx, th, unit.Sp(11), font.Normal, p.TextMuted, info)
 					}),

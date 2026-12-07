@@ -19,6 +19,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 )
 
@@ -308,9 +309,9 @@ func formatClusterLabel(c mapCluster) string {
 
 	if c.IsHome && len(c.Hops) == 0 {
 		if place != "" {
-			return "Дом · " + place
+			return i18n.T("Дом", "Home") + " · " + place
 		}
-		return "Дом"
+		return i18n.T("Дом", "Home")
 	}
 	var prefix string
 	if len(c.Hops) == 1 {
@@ -319,7 +320,7 @@ func formatClusterLabel(c mapCluster) string {
 		prefix = fmt.Sprintf("#%d-%d", c.Hops[0].TTL, c.Hops[len(c.Hops)-1].TTL)
 	}
 	if c.IsHome {
-		prefix = "Дом/" + prefix
+		prefix = i18n.T("Дом", "Home") + "/" + prefix
 	}
 	if place != "" {
 		return prefix + " " + place
@@ -781,7 +782,7 @@ func (m *mtrMapWidget) drawRouteArcs(gtx C, th *Theme, size image.Point, route b
 			if arc.DistKm >= 800 && len(screenPts) >= 3 {
 				mid := screenPts[len(screenPts)/2]
 				if mid.X > 40 && mid.X < float32(size.X)-80 && mid.Y > 36 && mid.Y < float32(size.Y)-36 {
-					txt := fmt.Sprintf("%.0f км", arc.DistKm)
+					txt := i18n.Tf("%.0f км", "%.0f km", arc.DistKm)
 					if arc.SoL == netcore.SoLImpossible {
 						txt += " (!)"
 					}
@@ -825,7 +826,7 @@ func (m *mtrMapWidget) drawLocalFocusJumpCallout(gtx C, th *Theme, size image.Po
 	if place == "" {
 		place = arc.To.Hop.IP
 	}
-	callout := fmt.Sprintf("Хоп #%d -> %s (~%.0f км)", arc.To.TTL, place, arc.DistKm)
+	callout := i18n.Tf("Хоп #%d -> %s (~%.0f км)", "Hop #%d -> %s (~%.0f km)", arc.To.TTL, place, arc.DistKm)
 	drawFloatingPill(gtx, th, edgePt, callout, mc.OverlayBg, col, col)
 }
 
@@ -946,11 +947,11 @@ func formatDisplayClusterLabel(cl mapCluster, privacyMode bool) string {
 	lbl := cl.Label
 	if privacyMode && cl.IsHome {
 		if len(cl.Hops) == 0 {
-			lbl = "Дом (скрыто)"
+			lbl = i18n.T("Дом (скрыто)", "Home (hidden)")
 		} else if len(cl.Hops) == 1 {
-			lbl = fmt.Sprintf("Дом/#%d (скрыто)", cl.Hops[0].TTL)
+			lbl = i18n.Tf("Дом/#%d (скрыто)", "Home/#%d (hidden)", cl.Hops[0].TTL)
 		} else {
-			lbl = fmt.Sprintf("Дом/#%d-%d (скрыто)", cl.Hops[0].TTL, cl.Hops[len(cl.Hops)-1].TTL)
+			lbl = i18n.Tf("Дом/#%d-%d (скрыто)", "Home/#%d-%d (hidden)", cl.Hops[0].TTL, cl.Hops[len(cl.Hops)-1].TTL)
 		}
 	}
 	if cl.HasSoLAnomaly {
@@ -1056,7 +1057,7 @@ func (m *mtrMapWidget) drawClusters(gtx C, th *Theme, size image.Point, route bu
 			if privacyMode {
 				ipDisp = netcore.MaskIPForPrivacy(cl.Home.IP, netcore.GeoPublic, 0, true)
 			}
-			tip = "Точка старта: " + ipDisp
+			tip = i18n.T("Точка старта: ", "Start point: ") + ipDisp
 		}
 		if tip != "" {
 			tipPt := f32.Pt(cl.ScreenPos.X, cl.ScreenPos.Y-24)
@@ -1114,10 +1115,10 @@ func (m *mtrMapWidget) drawOverlays(gtx C, th *Theme, size image.Point, snap net
 			if route.LongJumpArcIdx < 0 {
 				return D{}
 			}
-			lbl := "Локальный фокус"
+			lbl := i18n.T("Локальный фокус", "Local Focus")
 			st := BtnSecondary
 			if m.localFocus {
-				lbl = "Весь маршрут"
+				lbl = i18n.T("Весь маршрут", "Full Route")
 				st = BtnPrimary
 			}
 			return layout.Inset{Right: unit.Dp(6)}.Layout(gtx, func(gtx C) D {
@@ -1137,7 +1138,7 @@ func (m *mtrMapWidget) drawOverlays(gtx C, th *Theme, size image.Point, snap net
 			if m.autoFit {
 				st = BtnPrimary
 			}
-			return CompactButton(gtx, th, &m.autoFitBtn, "Авто", st)
+			return CompactButton(gtx, th, &m.autoFitBtn, i18n.T("Авто", "Auto"), st)
 		}),
 	)
 	trCall := trMacro.Stop()
@@ -1153,22 +1154,22 @@ func (m *mtrMapWidget) drawOverlays(gtx C, th *Theme, size image.Point, snap net
 	layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(tlGtx,
 		layout.Rigid(func(gtx C) D {
 			if mapErr != nil {
-				return Badge(gtx, th, "Ошибка карты: "+mapErr.Error(), p.RedSoft, p.Red)
+				return Badge(gtx, th, i18n.T("Ошибка карты: ", "Map error: ")+mapErr.Error(), p.RedSoft, p.Red)
 			}
 			var summary string
 			if len(route.Nodes) == 0 {
 				if len(snap.Hops) > 0 {
-					summary = "Определение геолокации узлов..."
+					summary = i18n.T("Определение геолокации узлов...", "Resolving hop geolocation...")
 				} else {
-					summary = "Карта маршрута MTR · запустите трассировку"
+					summary = i18n.T("Карта маршрута MTR · запустите трассировку", "MTR route map · start a trace")
 				}
 			} else {
-				summary = fmt.Sprintf("Узлов на карте: %d", len(route.Nodes))
+				summary = i18n.Tf("Узлов на карте: %d", "Mapped hops: %d", len(route.Nodes))
 				if route.TotalDistKm >= 1 {
-					summary += fmt.Sprintf(" · Маршрут: %.0f км", route.TotalDistKm)
+					summary += i18n.Tf(" · Маршрут: %.0f км", " · Route: %.0f km", route.TotalDistKm)
 				}
 				if privacyMode {
-					summary += " · Приватность"
+					summary += i18n.T(" · Приватность", " · Privacy")
 				}
 			}
 			return drawOverlayChip(gtx, th, summary, mc.OverlayBg, p.Text, p.BorderStrong)
@@ -1178,7 +1179,7 @@ func (m *mtrMapWidget) drawOverlays(gtx C, th *Theme, size image.Point, snap net
 				return D{}
 			}
 			return layout.Inset{Left: unit.Dp(6)}.Layout(gtx, func(gtx C) D {
-				txt := fmt.Sprintf("Аномалия скорости света: %d", route.SoLAnomalies)
+				txt := i18n.Tf("Аномалия скорости света: %d", "Speed-of-light anomaly: %d", route.SoLAnomalies)
 				return Badge(gtx, th, txt, p.AmberSoft, p.Amber)
 			})
 		}),
@@ -1213,12 +1214,12 @@ func (m *mtrMapWidget) drawOverlays(gtx C, th *Theme, size image.Point, snap net
 			})
 		}
 		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-			dotItem(p.Green, "Норма (<80ms)"),
-			dotItem(p.Amber, ">80ms / потери"),
-			dotItem(p.Red, "Сбой / >20%"),
-			dotItem(p.Accent, "Цель / Дом"),
+			dotItem(p.Green, i18n.T("Норма (<80ms)", "OK (<80ms)")),
+			dotItem(p.Amber, i18n.T(">80ms / потери", ">80ms / loss")),
+			dotItem(p.Red, i18n.T("Сбой / >20%", "Fail / >20%")),
+			dotItem(p.Accent, i18n.T("Цель / Дом", "Target / Home")),
 			layout.Rigid(func(gtx C) D {
-				return SingleLineSans(gtx, th, unit.Sp(10), font.Normal, p.TextDim, "Пунктир: аномалия GeoIP")
+				return SingleLineSans(gtx, th, unit.Sp(10), font.Normal, p.TextDim, i18n.T("Пунктир: аномалия GeoIP", "Dashed: GeoIP anomaly"))
 			}),
 		)
 	})
@@ -1262,7 +1263,7 @@ func buildInspectorFields(selectedTTL int, snap netcore.MTRSnapshot, privacyMode
 	var f inspectorFields
 	if selectedTTL == 0 && snap.Home.HasCoords {
 		f.Valid = true
-		f.Title = "Точка старта (Дом)"
+		f.Title = i18n.T("Точка старта (Дом)", "Start Point (Home)")
 		ipDisp := snap.Home.IP
 		if privacyMode {
 			ipDisp = netcore.MaskIPForPrivacy(ipDisp, netcore.GeoPublic, 0, true)
@@ -1272,13 +1273,13 @@ func buildInspectorFields(selectedTTL int, snap netcore.MTRSnapshot, privacyMode
 		}
 		f.IPLine = "IP: " + ipDisp
 		if privacyMode {
-			f.LocLine = "Локация скрыта (режим приватности)"
-			f.ASNLine = "Сеть: скрыто"
-			f.StatsLine = "Координаты: скрыто"
+			f.LocLine = i18n.T("Локация скрыта (режим приватности)", "Location hidden (privacy mode)")
+			f.ASNLine = i18n.T("Сеть: скрыто", "Network: hidden")
+			f.StatsLine = i18n.T("Координаты: скрыто", "Coordinates: hidden")
 		} else {
 			f.LocLine = strings.TrimSpace(snap.Home.City + ", " + snap.Home.CountryCode)
 			f.ASNLine = strings.TrimSpace(snap.Home.ASN + " " + snap.Home.ISP)
-			f.StatsLine = fmt.Sprintf("Координаты: %.2f, %.2f", snap.Home.Latitude, snap.Home.Longitude)
+			f.StatsLine = i18n.Tf("Координаты: %.2f, %.2f", "Coordinates: %.2f, %.2f", snap.Home.Latitude, snap.Home.Longitude)
 		}
 		return f
 	}
@@ -1294,9 +1295,9 @@ func buildInspectorFields(selectedTTL int, snap netcore.MTRSnapshot, privacyMode
 		return f
 	}
 	f.Valid = true
-	f.Title = fmt.Sprintf("Хоп #%d", found.TTL)
+	f.Title = i18n.Tf("Хоп #%d", "Hop #%d", found.TTL)
 	if found.Reached {
-		f.Title += " (Цель)"
+		f.Title += i18n.T(" (Цель)", " (Target)")
 	}
 	ipDisp := found.IP
 	masked := false
@@ -1309,15 +1310,15 @@ func buildInspectorFields(selectedTTL int, snap netcore.MTRSnapshot, privacyMode
 		f.PTRLine = "PTR: " + found.Hostname
 	}
 	if masked {
-		f.LocLine = "Локация: скрыто (режим приватности)"
-		f.ASNLine = "Сеть: скрыто"
+		f.LocLine = i18n.T("Локация: скрыто (режим приватности)", "Location: hidden (privacy mode)")
+		f.ASNLine = i18n.T("Сеть: скрыто", "Network: hidden")
 	} else {
-		f.LocLine = "Локация: " + found.Geo.ShortLabel()
+		f.LocLine = i18n.T("Локация: ", "Location: ") + found.Geo.ShortLabel()
 		if found.DistanceKm > 0 {
-			f.LocLine += fmt.Sprintf(" (%.0f км от дома)", found.DistanceKm)
+			f.LocLine += i18n.Tf(" (%.0f км от дома)", " (%.0f km from home)", found.DistanceKm)
 		}
 		if prov := found.Geo.ProviderShort(); prov != "" {
-			f.ASNLine = "Сеть: " + prov
+			f.ASNLine = i18n.T("Сеть: ", "Network: ") + prov
 		}
 	}
 	if found.Recv > 0 {
@@ -1329,19 +1330,19 @@ func buildInspectorFields(selectedTTL int, snap netcore.MTRSnapshot, privacyMode
 				found.BestMs, found.AvgMs, found.LastMs, found.LossPct)
 		}
 	} else {
-		f.StatsLine = fmt.Sprintf("Нет ответов (отправлено: %d, потери: %.0f%%)", found.Sent, found.LossPct)
+		f.StatsLine = i18n.Tf("Нет ответов (отправлено: %d, потери: %.0f%%)", "No reply (sent: %d, loss: %.0f%%)", found.Sent, found.LossPct)
 	}
 	if found.RouteChanges > 0 && !masked {
-		f.ASNLine = strings.TrimSpace(f.ASNLine + fmt.Sprintf(" · Смен пути: %d", found.RouteChanges))
+		f.ASNLine = strings.TrimSpace(f.ASNLine + i18n.Tf(" · Смен пути: %d", " · Route changes: %d", found.RouteChanges))
 	}
 	f.SoLKind = found.SpeedOfLight
 	switch found.SpeedOfLight {
 	case netcore.SoLOK:
-		f.SoLLine = fmt.Sprintf("Скорость света: OK (мин. оптика %.1f ms)", found.FiberMinMs)
+		f.SoLLine = i18n.Tf("Скорость света: OK (мин. оптика %.1f ms)", "Speed of light: OK (min fiber %.1f ms)", found.FiberMinMs)
 	case netcore.SoLDoubtful:
-		f.SoLLine = fmt.Sprintf("Сомнительно: быстрее оптики (мин. %.1f ms)", found.FiberMinMs)
+		f.SoLLine = i18n.Tf("Сомнительно: быстрее оптики (мин. %.1f ms)", "Doubtful: faster than fiber (min %.1f ms)", found.FiberMinMs)
 	case netcore.SoLImpossible:
-		f.SoLLine = fmt.Sprintf("Невозможно: быстрее света (мин. %.1f ms, Anycast/GeoIP)", found.VacuumMinMs)
+		f.SoLLine = i18n.Tf("Невозможно: быстрее света (мин. %.1f ms, Anycast/GeoIP)", "Impossible: faster than light (min %.1f ms, Anycast/GeoIP)", found.VacuumMinMs)
 	}
 	return f
 }

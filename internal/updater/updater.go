@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // Endpoint is the production manifest URL for HopGlass updates.
@@ -36,6 +38,18 @@ type Manifest struct {
 	SHA256      string                   `json:"sha256"`
 	Platforms   map[string]PlatformAsset `json:"platforms,omitempty"`
 	Changelog   []string                 `json:"changelog"`
+	ChangelogEN []string                 `json:"changelog_en,omitempty"`
+}
+
+// LocalizedChangelog returns the English changelog when active language is EN (falling back to Changelog).
+func (m *Manifest) LocalizedChangelog() []string {
+	if m == nil {
+		return nil
+	}
+	if i18n.IsEnglish() && len(m.ChangelogEN) > 0 {
+		return m.ChangelogEN
+	}
+	return m.Changelog
 }
 
 // AssetForPlatform returns the download URL, expected SHA-256, and suggested filename for goos/goarch.
@@ -106,45 +120,46 @@ func Check(ctx context.Context, currentVersion string, endpoint string) CheckRes
 	reqCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
+	unreachableMsg := i18n.T("Сервер обновлений недоступен", "Update server unreachable")
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, endpoint, nil)
 	if err != nil {
-		return CheckResult{Unreachable: true, Message: "Сервер обновлений недоступен"}
+		return CheckResult{Unreachable: true, Message: unreachableMsg}
 	}
 	req.Header.Set("User-Agent", "HopGlass/"+strings.TrimPrefix(currentVersion, "v"))
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := strictHTTPClient(5 * time.Second).Do(req)
 	if err != nil {
-		return CheckResult{Unreachable: true, Message: "Сервер обновлений недоступен"}
+		return CheckResult{Unreachable: true, Message: unreachableMsg}
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return CheckResult{Unreachable: true, Message: "Сервер обновлений недоступен"}
+		return CheckResult{Unreachable: true, Message: unreachableMsg}
 	}
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 128*1024))
 	if err != nil {
-		return CheckResult{Unreachable: true, Message: "Сервер обновлений недоступен"}
+		return CheckResult{Unreachable: true, Message: unreachableMsg}
 	}
 
 	var m Manifest
 	if err := json.Unmarshal(body, &m); err != nil || strings.TrimSpace(m.Version) == "" {
-		return CheckResult{Unreachable: true, Message: "Сервер обновлений недоступен"}
+		return CheckResult{Unreachable: true, Message: unreachableMsg}
 	}
 
 	if IsNewer(m.Version, currentVersion) {
 		return CheckResult{
 			Available: true,
 			Manifest:  &m,
-			Message:   fmt.Sprintf("Доступна новая версия v%s", strings.TrimPrefix(m.Version, "v")),
+			Message:   i18n.Tf("Доступна новая версия v%s", "Update available: v%s", strings.TrimPrefix(m.Version, "v")),
 		}
 	}
 
 	return CheckResult{
 		UpToDate: true,
 		Manifest: &m,
-		Message:  fmt.Sprintf("Установлена актуальная версия (v%s)", strings.TrimPrefix(currentVersion, "v")),
+		Message:  i18n.Tf("Установлена актуальная версия (v%s)", "Up to date (v%s)", strings.TrimPrefix(currentVersion, "v")),
 	}
 }
 
@@ -180,7 +195,7 @@ func parseSemver(v string) [3]int {
 // DownloadAndVerify downloads the release binary to destPath and checks its SHA-256 hash.
 func DownloadAndVerify(ctx context.Context, downloadURL, expectedSHA256, destPath string) error {
 	if strings.TrimSpace(downloadURL) == "" {
-		return errors.New("пустой download_url в манифесте обновления")
+		return errors.New(i18n.T("пустой download_url в манифесте обновления", "empty download_url in update manifest"))
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
@@ -191,11 +206,11 @@ func DownloadAndVerify(ctx context.Context, downloadURL, expectedSHA256, destPat
 
 	resp, err := strictHTTPClient(2 * time.Minute).Do(req)
 	if err != nil {
-		return fmt.Errorf("ошибка скачивания: %w", err)
+		return fmt.Errorf(i18n.T("ошибка скачивания: %w", "download error: %w"), err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("сервер вернул статус %s", resp.Status)
+		return fmt.Errorf("%s", i18n.Tf("сервер вернул статус %s", "server returned status %s", resp.Status))
 	}
 
 	tmpPath := destPath + ".download"
@@ -209,7 +224,7 @@ func DownloadAndVerify(ctx context.Context, downloadURL, expectedSHA256, destPat
 	closeErr := f.Close()
 	if copyErr != nil {
 		_ = os.Remove(tmpPath)
-		return fmt.Errorf("ошибка записи файла: %w", copyErr)
+		return fmt.Errorf(i18n.T("ошибка записи файла: %w", "file write error: %w"), copyErr)
 	}
 	if closeErr != nil {
 		_ = os.Remove(tmpPath)
@@ -220,7 +235,7 @@ func DownloadAndVerify(ctx context.Context, downloadURL, expectedSHA256, destPat
 	expected := strings.ToLower(strings.TrimSpace(expectedSHA256))
 	if expected != "" && expected != "..." && expected != "pending_release_build" && actualHash != expected {
 		_ = os.Remove(tmpPath)
-		return fmt.Errorf("контрольная сумма SHA-256 не совпала (получено %s, ожидалось %s)", actualHash, expected)
+		return fmt.Errorf("%s", i18n.Tf("контрольная сумма SHA-256 не совпала (получено %s, ожидалось %s)", "SHA-256 checksum mismatch (got %s, expected %s)", actualHash, expected))
 	}
 
 	_ = os.Remove(destPath)

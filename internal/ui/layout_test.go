@@ -9,6 +9,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/settings"
 )
@@ -129,5 +130,60 @@ func TestAllTabsLayoutNoPanic(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestLanguageSwitcherUpdatesModeAndPersists(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("AppData", tmp)
+	t.Setenv("APPDATA", tmp)
+	t.Setenv("HOME", tmp)
+	t.Setenv("XDG_CONFIG_HOME", tmp)
+
+	origMode := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origMode) })
+
+	a := &App{
+		theme: NewTheme(true),
+		cfg:   settings.Default(),
+	}
+
+	// Switch to EN
+	a.applyLanguageMode(i18n.ModeEN)
+	if i18n.Mode() != i18n.ModeEN || !i18n.IsEnglish() {
+		t.Fatalf("expected EN mode, got mode=%q cur=%q", i18n.Mode(), i18n.Current())
+	}
+	if a.langIdx != 2 || a.settingsSaveErr != "" {
+		t.Fatalf("expected langIdx=2 and no save error, got idx=%d err=%q", a.langIdx, a.settingsSaveErr)
+	}
+	if got := navItems[0].title(); got != "Network & IP" {
+		t.Fatalf("EN navItems[0].title() = %q, want %q", got, "Network & IP")
+	}
+	if loaded := settings.Load(); loaded.Language != i18n.ModeEN {
+		t.Fatalf("persisted language = %q, want %q", loaded.Language, i18n.ModeEN)
+	}
+
+	// Switch to RU
+	a.applyLanguageMode(i18n.ModeRU)
+	if i18n.Mode() != i18n.ModeRU || i18n.IsEnglish() {
+		t.Fatalf("expected RU mode, got mode=%q cur=%q", i18n.Mode(), i18n.Current())
+	}
+	if a.langIdx != 1 || a.settingsSaveErr != "" {
+		t.Fatalf("expected langIdx=1 and no save error, got idx=%d err=%q", a.langIdx, a.settingsSaveErr)
+	}
+	if got := navItems[0].title(); got != "Сеть и IP" {
+		t.Fatalf("RU navItems[0].title() = %q, want %q", got, "Сеть и IP")
+	}
+	if loaded := settings.Load(); loaded.Language != i18n.ModeRU {
+		t.Fatalf("persisted language = %q, want %q", loaded.Language, i18n.ModeRU)
+	}
+
+	// Switch back to Auto
+	a.applyLanguageMode(i18n.ModeAuto)
+	if i18n.Mode() != i18n.ModeAuto || a.langIdx != 0 {
+		t.Fatalf("expected Auto mode & idx=0, got mode=%q idx=%d", i18n.Mode(), a.langIdx)
+	}
+	if loaded := settings.Load(); loaded.Language != i18n.ModeAuto {
+		t.Fatalf("persisted language = %q, want %q", loaded.Language, i18n.ModeAuto)
 	}
 }
