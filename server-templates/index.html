@@ -497,6 +497,7 @@
       var STORAGE_KEY = 'hopglass_site_lang';
       var currentVersion = '2.5.1';
       var remoteChangelogRU = null;
+      var remoteChangelogEN = null;
 
       var I18N = {
         ru: {
@@ -644,7 +645,9 @@
         var ul = document.getElementById('changelog-list');
         var list = (resolved === 'ru' && Array.isArray(remoteChangelogRU) && remoteChangelogRU.length > 0)
           ? remoteChangelogRU
-          : dict.changelog;
+          : (resolved === 'en' && Array.isArray(remoteChangelogEN) && remoteChangelogEN.length > 0)
+            ? remoteChangelogEN
+            : dict.changelog;
         ul.innerHTML = '';
         list.forEach(function (item) {
           var li = document.createElement('li');
@@ -716,6 +719,9 @@
           }
           if (Array.isArray(m.changelog) && m.changelog.length > 0) {
             remoteChangelogRU = m.changelog;
+          }
+          if (Array.isArray(m.changelog_en) && m.changelog_en.length > 0) {
+            remoteChangelogEN = m.changelog_en;
           }
           applyLanguage(getSavedMode());
         })

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="2.5.1"
+VERSION="2.6.0"
 BUILD_DATE="$(date -u +%Y-%m-%d)"
 GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
 

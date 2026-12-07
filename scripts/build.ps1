@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference = "Stop"
 
-$Version = "2.5.1"
+$Version = "2.6.0"
 $BuildDate = (Get-Date -Format "yyyy-MM-dd")
 $GitCommit = (git rev-parse --short HEAD).Trim()
 

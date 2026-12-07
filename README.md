@@ -1,3 +1,7 @@
+<p align="right">
+  <strong>English</strong> | <a href="README.ru.md">Русский</a>
+</p>
+
 <p align="center">
   <img src="winres/icon.png" width="96" height="96" alt="HopGlass Logo" />
 </p>
@@ -5,128 +9,129 @@
 <h1 align="center">HopGlass</h1>
 
 <p align="center">
-  <strong>Кроссплатформенная портативная утилита сетевой диагностики, анализа Wi-Fi/BLE эфира и удалённого доступа (SSH / VNC / RDP) для Windows 10/11 и macOS 13+</strong>
+  <strong>Cross-platform portable network diagnostics, Wi-Fi / Bluetooth LE airspace radar, and remote access suite (SSH / VNC / RDP) for Windows 10/11 and macOS 13+</strong>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?logo=windows&logoColor=white" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/macOS-13%2B%20Universal%20(M1--M4%20%2B%20Intel)-000000?logo=apple&logoColor=white" alt="macOS Universal" />
   <img src="https://img.shields.io/badge/Go-1.26%2B%20%2B%20Gio%20UI-00ADD8?logo=go&logoColor=white" alt="Go + Gio UI" />
+  <img src="https://img.shields.io/badge/UI-EN%20%7C%20RU-6366F1" alt="Bilingual EN / RU" />
   <img src="https://img.shields.io/badge/License-MIT-22C55E" alt="MIT License" />
 </p>
 
 ---
 
-**HopGlass** объединяет 13 профессиональных сетевых инструментов в одном быстром нативном окне в стиле macOS Sequoia (тёмная и светлая темы, аппаратное ускорение D3D11 / Metal, без Electron, браузерных движков и сторонних зависимостей).
+**HopGlass** combines 13 professional network tools in a single fast native macOS Sequoia-style desktop app (Dark & Light themes, GPU-accelerated D3D11 / Metal rendering, automatic OS language detection + live **Auto | RU | EN** switcher, zero Electron or browser runtimes).
 
-- **Windows:** один автономный файл `HopGlass.exe` (~17 МБ), работает сразу без установки.
-- **macOS:** универсальный пакет `HopGlass.app` / `.dmg` (Apple Silicon M1–M4 + Intel в одном файле).
-- **Привязка к любому интерфейсу:** глобальный селектор в верхней панели позволяет пускать трафик диагностики строго через выбранный адаптер — Wi-Fi, Ethernet, WireGuard, OpenVPN или корпоративный VPN.
-
----
-
-## Скриншоты интерфейса
-
-### 1. Мониторинг сети, внешний IP, Split-VPN и определение роутера
-Внешний IPv4/IPv6, геолокация, ASN/провайдер, обратный DNS (PTR), детектор Split-VPN, автоматическое определение модели роутера (UPnP / OUI / HTTP / порты), живые графики Rx/Tx и список активных TCP/UDP-подключений с именами процессов.
-
-![Сеть и IP — Мониторинг](docs/screenshots/01-monitor.png)
-
-### 2. Визуальный Advanced MTR с офлайн-картой мира
-Трассировка в режимах **ICMP** и **TCP SYN**, интерактивная офлайн-карта мира (Natural Earth 110m), пакетный GeoIP, проверка физической задержки по скорости света в оптоволокне, авто-диагноз маршрута (отличает ICMP rate-limit от реальных потерь), таймлайн на 120 раундов (P95), режим приватности (скрывает домашний IP) и экспорт в `TXT / CSV / JSON` или готовый отчёт для провайдера.
-
-![Advanced MTR — Карта маршрута](docs/screenshots/02-mtr-map.png)
-
-### 3. Живая карта-радар Wi-Fi (2.4 / 5 / 6 ГГц) + Bluetooth LE + Пеленгатор
-Нативное сканирование эфира (`wlanapi.dll` + WinRT BLE на Windows; `CoreWLAN` + `CoreBluetooth` на macOS), оценка расстояния до точек и BLE-гаджетов в метрах, разбор IEEE 802.11 Information Elements (ширина 20–160 МГц, WPA2/WPA3, WPS-модель, загрузка QBSS, Open Drone ID), детектор трекеров (AirTag / SmartTag / Tile) и Evil Twin, режим **«Пеленгатор (Горячо / Холодно)»** со звуком Гейгера, советник каналов и менеджер сохранённых паролей Wi-Fi.
-
-![Wi-Fi и BLE Радар](docs/screenshots/03-wifi-radar.png)
-
-### 4. Встроенный спидтест с постоянной историей
-Многопоточный замер скорости скачивания/отдачи, пинга и джиттера через **Яндекс Интернетометр** и **Cloudflare CDN** с фиксацией реального IP со стороны сервера замера и сохранением истории между запусками.
-
-![Спидтест](docs/screenshots/04-speedtest.png)
-
-### 5. Диагностика блокировок ТСПУ / DPI
-Пошаговая проверка доступности сайтов, IP-адресов и SSH: сравнение системного DNS и DNS-over-HTTPS (DoH), проверка TCP, тест TLS с реальным и контрольным SNI, тест 16 КБ-порога, внешний контроль из разных стран (`check-host.net`) и сравнение двух сетевых адаптеров (например, прямой канал vs VPN).
-
-![Проверка ТСПУ / DPI](docs/screenshots/05-tspu.png)
-
-### 6. Удалённый доступ: SSH (VT100), VNC, Telnet и RDP
-Встроенный интерактивный SSH-клиент с эмулятором терминала VT100 (`xterm-256color`, мышь для `htop`/`mc`/`vim`, выделение и вставка ПКМ как в PuTTY, вкладки, быстрые команды), автоподхват ключей из **PuTTY Pageant** / **OpenSSH Agent** / `SSH_AUTH_SOCK`, поддержка `.ppk` (v2/v3), `.pem`, встроенный VNC и Telnet-клиент, запуск RDP (`mstsc.exe` на Windows / **Windows App** на macOS). Все сохранённые пароли шифруются системным хранилищем (**Windows DPAPI** / **macOS Keychain + AES-256-GCM**) и никогда не хранятся открытым текстом.
-
-![Удалённый доступ SSH / VNC / RDP](docs/screenshots/06-remote.png)
+- **Windows:** single standalone `HopGlass.exe` (~17 MB), runs immediately with no installer.
+- **macOS:** Universal `HopGlass.app` / `.dmg` bundle (Apple Silicon M1–M4 + Intel in one binary).
+- **Strict Source Interface Binding:** global adapter selector in the header lets you route diagnostic probes strictly through any chosen interface — Wi-Fi, Ethernet, WireGuard, OpenVPN, or corporate VPN.
 
 ---
 
-## Все 13 вкладок HopGlass
+## Interface Screenshots
 
-| Раздел | Вкладка | Что умеет |
+### 1. Network Monitor, Public IP, Split-VPN & Router Detection
+External IPv4/IPv6, geolocation, ASN/ISP, reverse DNS (PTR), Split-VPN detector, automatic router/gateway model discovery (UPnP / OUI / HTTP / ports), live Rx/Tx graphs, and active TCP/UDP connections with process names.
+
+![Network & IP Monitor](docs/screenshots/01-monitor.png)
+
+### 2. Visual Advanced MTR with Offline World Map
+**ICMP** and **TCP SYN** tracing, interactive offline world map (Natural Earth 110m), batch GeoIP, fiber speed-of-light latency verification, automatic route diagnosis (distinguishing ICMP rate-limiting from real packet loss), 120-round live P95 timeline, Privacy Mode (hides home IP/location), and export to `TXT / CSV / JSON` or ready-to-send ISP report.
+
+![Advanced MTR — Visual Route Map](docs/screenshots/02-mtr-map.png)
+
+### 3. Live Wi-Fi (2.4 / 5 / 6 GHz) + Bluetooth LE Radar & Signal Finder
+Native radio scanning (`wlanapi.dll` + WinRT BLE on Windows; `CoreWLAN` + `CoreLocation` + `CoreBluetooth` on macOS), RSSI-based distance estimation in meters, IEEE 802.11 Information Elements decoding (20–160 MHz channel width, WPA2/WPA3, WPS model, QBSS load, Open Drone ID), tracker (AirTag / SmartTag / Tile) and Evil Twin alerts, **Hot / Cold Signal Finder** with Geiger audio, channel advisor, and saved Wi-Fi profile manager.
+
+![Wi-Fi & BLE Radar](docs/screenshots/03-wifi-radar.png)
+
+### 4. Built-in Speedtest with Persistent History
+Multi-threaded download/upload, ping, and jitter testing via **Yandex Internetometer** and **Cloudflare CDN**, recording the server-observed client IP and preserving history across restarts.
+
+![Speedtest](docs/screenshots/04-speedtest.png)
+
+### 5. DPI / Censorship & Block Diagnostics
+Step-by-step reachability diagnostics for websites, IP addresses, and SSH: System DNS vs DNS-over-HTTPS (DoH), TCP probe, TLS handshake with real and neutral control SNI, 16 KB transfer threshold check, external global probes (`check-host.net`), and side-by-side adapter comparison (e.g. direct ISP vs VPN).
+
+![DPI / Block Diagnostics](docs/screenshots/05-tspu.png)
+
+### 6. Remote Access: SSH (VT100), VNC, Telnet & RDP
+Built-in interactive SSH terminal (`xterm-256color`, mouse support for `htop`/`mc`/`vim`, PuTTY-style selection & right-click paste, multi-tab sessions, quick commands), automatic key pickup from **PuTTY Pageant** / **OpenSSH Agent** / `SSH_AUTH_SOCK`, `.ppk` (v2/v3) and `.pem` key support, built-in VNC & Telnet clients, and RDP launcher (`mstsc.exe` on Windows / **Windows App** on macOS). All saved credentials are encrypted with OS-native secret storage (**Windows DPAPI** / **macOS Keychain + AES-256-GCM**) and never stored in plaintext.
+
+![Remote Access SSH / VNC / RDP](docs/screenshots/06-remote.png)
+
+---
+
+## All 13 HopGlass Tabs
+
+| Section | Tab | Capabilities |
 |---|---|---|
-| **Мониторинг** | **Сеть и IP** | Внешний IP, Split-VPN детектор, роутер/шлюз, живая нагрузка Rx/Tx, активные TCP/UDP-сокеты и PID процессов |
-| **Мониторинг** | **Спидтест** | Яндекс Интернетометр + Cloudflare CDN, график скорости, постоянная история с IP замера |
-| **Мониторинг** | **Wi-Fi Анализатор** | Спектр 2.4/5/6 ГГц, советник каналов, радар Wi-Fi + BLE с дистанцией, пеленгатор, журнал эфира, сохранённые пароли Wi-Fi |
-| **Мониторинг** | **Multi-Ping** | Параллельный пинг нескольких узлов с живым графиком задержек, расчётом джиттера и потерь |
-| **Диагностика** | **Advanced MTR** | ICMP и TCP SYN трассировка, офлайн-карта мира, GeoIP, скорость света, авто-диагноз, таймлайн P95, экспорт и отчёт ISP |
-| **Диагностика** | **HTTP & TLS** | Цепочка редиректов, раскладка таймингов (`DNS → TCP → TLS → TTFB → Transfer`), заголовки и тело ответа |
-| **Диагностика** | **SSL Чекер** | Проверка сертификата и цепочки доверия, SAN, срок действия, OCSP, STARTTLS, поддержка TLS 1.0–1.3 |
-| **Диагностика** | **Порты и MTU** | Многопоточный сканер TCP-портов и бинарный поиск Path MTU с флагом `DF` (запрет фрагментации) |
-| **Диагностика** | **Проверка ТСПУ** | Комплексная диагностика DPI/ТСПУ (DNS/DoH, SNI, контрольный SNI, 16 КБ, SSH-баннер, check-host.net) |
-| **Утилиты LAN** | **IP-сканер и LAN** | Поиск устройств в подсети (ICMP + ARP + производитель OUI), таблица ARP и Wake-on-LAN |
-| **Утилиты LAN** | **DNS, WHOIS и Сеть** | DNS Lookup (`A/AAAA/MX/TXT/NS/CNAME`), универсальный WHOIS + RDAP (1500+ зон, `.рф`/Punycode), калькулятор CIDR, адаптеры и маршруты |
-| **Утилиты LAN** | **Сетевой стек и DNS** | Безопасная оптимизация TCP/IP с автобэкапом и откатом в 1 клик (`netsh` на Windows / `sysctl` на macOS), DNS-бенчмарк, смена DNS, Flush DNS/ARP/DHCP и просмотр `hosts` |
-| **Удалённый доступ** | **SSH / VNC / RDP** | Встроенный SSH-терминал (VT100/`htop`), VNC, Telnet, запуск RDP, зашифрованные профили серверов |
+| **Monitoring** | **Network & IP** | Public IP, Split-VPN detector, router/gateway info, live Rx/Tx traffic graph, active TCP/UDP sockets & PIDs |
+| **Monitoring** | **Speedtest** | Yandex Internetometer + Cloudflare CDN, live throughput chart, persistent history with observed IP |
+| **Monitoring** | **Wi-Fi Analyzer** | 2.4/5/6 GHz spectrum, channel advisor, live Wi-Fi + BLE distance radar, Signal Finder, airspace log, saved Wi-Fi profiles |
+| **Monitoring** | **Multi-Ping** | Parallel multi-host ping with live latency graph, jitter, and packet loss |
+| **Diagnostics** | **Advanced MTR** | ICMP & TCP SYN tracing, offline world map, GeoIP, speed-of-light check, route auto-diagnosis, P95 timeline, ISP report |
+| **Diagnostics** | **HTTP & TLS** | Redirect chain, timing breakdown (`DNS -> TCP -> TLS -> TTFB -> Transfer`), headers & response preview |
+| **Diagnostics** | **SSL Checker** | Certificate & trust chain verification, SAN, expiry, OCSP, STARTTLS, TLS 1.0–1.3 protocol matrix |
+| **Diagnostics** | **Ports & MTU** | Multi-threaded TCP port scanner and binary-search Path MTU Discovery with `DF` (Don't Fragment) flag |
+| **Diagnostics** | **DPI / Block Check** | End-to-end DPI / censorship check (DNS/DoH, SNI, control SNI, 16 KB test, SSH banner, check-host.net) |
+| **LAN Utilities** | **LAN & IP Scanner** | Subnet host discovery (ICMP + ARP + OUI vendor lookup), ARP table, and Wake-on-LAN |
+| **LAN Utilities** | **DNS, WHOIS & Net** | DNS Lookup (`A/AAAA/MX/TXT/NS/CNAME`), universal WHOIS + RDAP (1500+ TLDs, IDN/Punycode), CIDR calculator, adapters & routes |
+| **LAN Utilities** | **TCP Stack & DNS** | Safe TCP/IP optimization with automatic backup & 1-click rollback (`netsh` on Windows / `sysctl` on macOS), DNS benchmark, DNS switcher, Flush DNS/ARP/DHCP & `hosts` viewer |
+| **Remote Access** | **SSH / VNC / RDP** | Built-in SSH terminal (VT100/`htop`), VNC, Telnet, RDP launcher, encrypted server profiles |
 
 ---
 
-## Установка и запуск
+## Installation & Quick Start
 
-Скачайте готовую сборку для вашей системы со страницы **[Releases](../../releases)** (или через встроенный апдейтер):
+Download a prebuilt binary from **[GitHub Releases](../../releases)** or **[update.pcheck.info](https://update.pcheck.info/)**:
 
 ### Windows 10 / 11 (x64)
-1. Скачайте `HopGlass-2.5.0-win64.exe`.
-2. Запустите файл — установка не требуется (при запуске Windows запросит права администратора UAC для низкоуровневых сетевых проверок и Wi-Fi).
+1. Download `HopGlass-2.6.0-win64.exe`.
+2. Run it directly — no installer required (Windows UAC prompts for administrator privileges needed for raw ICMP, TCP stack tuning, and Wi-Fi diagnostics).
 
 ### macOS 13+ (Universal: Apple Silicon M1–M4 + Intel)
-1. Скачайте `HopGlass-2.5.0-macos-universal.dmg`.
-2. Откройте `.dmg` и перетащите **HopGlass.app** в папку **Программы (Applications)**.
-3. **Первый запуск без подписи Apple Developer:** macOS Gatekeeper может предупредить о неподписанном приложении — выполните в Терминале один раз:
+1. Download `HopGlass-2.6.0-macos-universal.dmg`.
+2. Open the `.dmg` and drag **HopGlass.app** into **Applications**.
+3. **First launch (unsigned open-source build):** macOS Gatekeeper may warn about an unidentified developer — clear the quarantine attribute once in Terminal:
    ```bash
    xattr -cr /Applications/HopGlass.app
    ```
-   (или откройте *Системные настройки → Конфиденциальность и безопасность → Открыть всё равно*).
-4. **Для названий Wi-Fi сетей (SSID) и BLE-радара на macOS 14/15:** разрешите HopGlass доступ к *Службам геолокации* и *Bluetooth* в *Системные настройки → Конфиденциальность и безопасность*.
+   *(or open System Settings -> Privacy & Security -> Open Anyway).*
+4. **For Wi-Fi network names (SSID) and BLE radar on macOS 14/15:** allow *Location Services* and *Bluetooth* access for HopGlass when prompted (or in *System Settings -> Privacy & Security*).
 
 ---
 
-## Безопасность и приватность
+## Security & Privacy
 
-- Пароли серверов (SSH/RDP/VNC/Telnet) **никогда не сохраняются в открытом виде** — на Windows используется системный **DPAPI**, на macOS — **Keychain** (мастер-ключ 256 бит) + **AES-256-GCM**.
-- Встроенная проверка обновлений работает строго по **HTTPS (TLS 1.2+)** с обязательной проверкой контрольной суммы **SHA-256** перед сохранением файла.
-- Оптимизация сетевого стека всегда создаёт резервную копию исходных параметров перед первым изменением (откат в 1 клик).
-- В модуле MTR есть встроенный переключатель **«Приватность»**, скрывающий ваш внешний IP и домашнюю локацию перед тем, как делать скриншот или копировать отчёт провайдеру.
+- Saved server passwords (SSH/RDP/VNC/Telnet) are **never stored in plaintext** — encrypted via **Windows DPAPI** on Windows and **macOS Keychain** (256-bit master key) + **AES-256-GCM** on macOS.
+- Built-in updater uses strict **HTTPS (TLS 1.2+)** and verifies **SHA-256** checksums before saving any downloaded binary.
+- Network stack optimization always saves a clean backup before the first change for 1-click rollback.
+- Advanced MTR includes a built-in **Privacy Mode** toggle that masks your public IP and home location before sharing screenshots or ISP reports.
 
 ---
 
-## Сборка из исходников
+## Building from Source
 
-Требуется **Go 1.26+**.
+Requires **Go 1.26+**.
 
 ### Windows (x64, `CGO_ENABLED=0`)
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
-Результат: `dist\HopGlass.exe` (один автономный файл с иконкой, UAC-манифестом и версией).
+Output: `dist\HopGlass.exe` (single standalone binary with icon, UAC manifest, and embedded version metadata).
 
-### macOS (Universal `arm64 + amd64`, требуется Xcode Command Line Tools)
+### macOS (Universal `arm64 + amd64`, requires Xcode Command Line Tools)
 ```bash
 chmod +x ./scripts/build_macos.sh
 ./scripts/build_macos.sh
 ```
-Результат: `dist/HopGlass.app` и `dist/HopGlass-2.5.0-macos-universal.dmg`.
+Output: `dist/HopGlass.app` and `dist/HopGlass-2.6.0-macos-universal.dmg`.
 
 ---
 
-## Лицензия
+## License
 
-Распространяется под лицензией [MIT](LICENSE).
+Released under the [MIT](LICENSE) License.

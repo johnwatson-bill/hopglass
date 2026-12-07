@@ -1,24 +1,30 @@
 {
-  "version": "2.5.1",
+  "version": "2.6.0",
   "release_date": "2026-12-07",
-  "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.1-win64.exe",
-  "sha256": "ed4bb9b58f473c4eaadb2878c510f19b0b9915b7e87b96664f96aef531031e41",
+  "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.6.0-win64.exe",
+  "sha256": "53a773b12ee0ab33cc99b9091826e0a6e368367ad9dd0f69e2d18cfb6750c9ac",
   "platforms": {
     "windows_amd64": {
-      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.1-win64.exe",
-      "sha256": "ed4bb9b58f473c4eaadb2878c510f19b0b9915b7e87b96664f96aef531031e41",
-      "filename": "HopGlass-2.5.1-win64.exe"
+      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.6.0-win64.exe",
+      "sha256": "53a773b12ee0ab33cc99b9091826e0a6e368367ad9dd0f69e2d18cfb6750c9ac",
+      "filename": "HopGlass-2.6.0-win64.exe"
     },
     "darwin_universal": {
-      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.1-macos-universal.dmg",
-      "sha256": "4ed41802ef8d09156f168f229839ca6a005ac1ed9cdbcc856892fc6ec1d7117f",
-      "filename": "HopGlass-2.5.1-macos-universal.dmg"
+      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.6.0-macos-universal.dmg",
+      "sha256": "pending_release_build",
+      "filename": "HopGlass-2.6.0-macos-universal.dmg"
     }
   },
   "changelog": [
-    "macOS Wi-Fi: добавлен нативный запрос CoreLocation (CLLocationManager) на главном потоке, чтобы HopGlass автоматически запрашивал разрешение и появлялся в «Системные настройки → Конфиденциальность и безопасность → Службы геолокации»; при скрытых SSID анализатор каналов, уровень сигнала и BLE-радар больше не блокируются целиком.",
-    "Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе: все 13 вкладок, нативные шрифты и тёмная/светлая тема AppKit, macOS Keychain + AES-256-GCM для паролей, нативный ICMP/MTR/Path MTU (DF), CoreWLAN (Wi-Fi радар и Information Elements), CoreBluetooth (BLE-радар и Пеленгатор), оптимизатор TCP/DNS (sysctl/networksetup с откатом), автообновления macOS (.dmg) и GitHub Actions сборка.",
-    "Добавлен визуальный MTR с интерактивной картой мира (Natural Earth 110m, офлайн), пакетным GeoIP, проверкой скорости света, авто-диагнозом маршрута и живым таймлайном на 120 раундов (P95).",
-    "Добавлена живая карта-радар Wi-Fi/BLE и режим «Пеленгатор (Горячо / Холодно)» со звуком Гейгера."
+    "Полная мультиязычность RU / EN: автоматическое определение языка ОС (Windows Win32 и macOS AppleLanguages), мгновенный переключатель Auto | RU | EN в боковой панели без перезапуска, перевод всех 13 вкладок, вердиктов диагностики, автообновлений и документации.",
+    "macOS Wi-Fi: нативный запрос CoreLocation (CLLocationManager) на главном потоке для автоматической регистрации в «Службах геолокации» и неблокирующий баннер при скрытых SSID.",
+    "Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе с Windows 10/11 x64.",
+    "Визуальный Advanced MTR с офлайн-картой мира, живая карта-радар Wi-Fi/BLE и режим «Пеленгатор (Горячо / Холодно)» со звуком Гейгера."
+  ],
+  "changelog_en": [
+    "Full RU / EN localization: automatic OS language detection (Windows Win32 & macOS AppleLanguages), instant Auto | RU | EN sidebar switcher with no restart required, and translated UI across all 13 tabs, diagnostic verdicts, updater, and bilingual docs.",
+    "macOS Wi-Fi: native main-runloop CoreLocation (CLLocationManager) authorization so HopGlass registers in System Settings -> Privacy & Security -> Location Services, plus a non-blocking banner when SSIDs are redacted.",
+    "Full macOS Universal support (Apple Silicon M1–M4 + Intel) on a single shared codebase alongside Windows 10/11 x64.",
+    "Visual Advanced MTR with offline world map, live Wi-Fi/BLE proximity radar, and Hot/Cold Signal Finder with Geiger counter audio."
   ]
 }

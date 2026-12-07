@@ -27,8 +27,8 @@ jobs:
         run: |
           $env:CGO_ENABLED = "0"
           go vet ./...
-          go test -v -count=1 -timeout 90s ./internal/platform/... ./internal/ui/... ./internal/updater/... ./internal/settings/...
-          go test -v -count=1 -run "TestParseMacOS|TestBuildDarwin|TestMacOSParsers|TestParseICMPTimeExceededTCPKey|TestCleanHostInput|TestParsePuTTY|TestVTerm|TestParseWifiIEs|TestClassifyWifiDevice|TestAnalyzeChannels|TestEstimateWifiDistance|TestLookupBLE|TestParseBLE|TestEstimateBLE|TestBLEDeviceStore|TestAirspaceMonitor|TestSignalFinder|TestClassifyIPScope|TestHaversine|TestGreatCircle|TestFindLongJump|TestComputePercentile95|TestHopRouteChange|TestDiagnoseMTRRoute|TestFormatISPReport|TestResolveIPv4Offline" ./internal/netcore
+          go test -v -count=1 -timeout 90s ./internal/i18n/... ./internal/platform/... ./internal/ui/... ./internal/updater/... ./internal/settings/...
+          go test -v -count=1 -run "TestI18nNetcore|TestParseMacOS|TestBuildDarwin|TestMacOSParsers|TestParseICMPTimeExceededTCPKey|TestCleanHostInput|TestParsePuTTY|TestVTerm|TestParseWifiIEs|TestClassifyWifiDevice|TestAnalyzeChannels|TestEstimateWifiDistance|TestLookupBLE|TestParseBLE|TestEstimateBLE|TestBLEDeviceStore|TestAirspaceMonitor|TestSignalFinder|TestClassifyIPScope|TestHaversine|TestGreatCircle|TestFindLongJump|TestComputePercentile95|TestHopRouteChange|TestDiagnoseMTRRoute|TestFormatISPReport|TestResolveIPv4Offline" ./internal/netcore
 
       - name: Cross-check macOS packages from Windows
         shell: pwsh
@@ -36,8 +36,8 @@ jobs:
           $env:GOOS = "darwin"
           $env:GOARCH = "arm64"
           $env:CGO_ENABLED = "0"
-          go vet ./internal/platform/... ./internal/netcore/... ./internal/settings/... ./internal/updater/...
-          go build ./internal/platform/... ./internal/netcore/... ./internal/settings/... ./internal/updater/...
+          go vet ./internal/i18n/... ./internal/platform/... ./internal/netcore/... ./internal/settings/... ./internal/updater/...
+          go build ./internal/i18n/... ./internal/platform/... ./internal/netcore/... ./internal/settings/... ./internal/updater/...
 
       - name: Build HopGlass.exe
         shell: pwsh
@@ -68,8 +68,8 @@ jobs:
       - name: Vet & unit tests (macOS)
         run: |
           CGO_ENABLED=1 go vet ./...
-          CGO_ENABLED=1 go test -v -count=1 -timeout 90s ./internal/platform/... ./internal/ui/... ./internal/updater/... ./internal/settings/...
-          CGO_ENABLED=1 go test -v -count=1 -run "TestParseMacOS|TestBuildDarwin|TestMacOSParsers|TestParseICMPTimeExceededTCPKey|TestCleanHostInput|TestParsePuTTY|TestVTerm|TestParseWifiIEs|TestClassifyWifiDevice|TestAnalyzeChannels|TestEstimateWifiDistance|TestLookupBLE|TestParseBLE|TestEstimateBLE|TestBLEDeviceStore|TestAirspaceMonitor|TestSignalFinder|TestClassifyIPScope|TestHaversine|TestGreatCircle|TestFindLongJump|TestComputePercentile95|TestHopRouteChange|TestDiagnoseMTRRoute|TestFormatISPReport|TestResolveIPv4Offline" ./internal/netcore
+          CGO_ENABLED=1 go test -v -count=1 -timeout 90s ./internal/i18n/... ./internal/platform/... ./internal/ui/... ./internal/updater/... ./internal/settings/...
+          CGO_ENABLED=1 go test -v -count=1 -run "TestI18nNetcore|TestParseMacOS|TestBuildDarwin|TestMacOSParsers|TestParseICMPTimeExceededTCPKey|TestCleanHostInput|TestParsePuTTY|TestVTerm|TestParseWifiIEs|TestClassifyWifiDevice|TestAnalyzeChannels|TestEstimateWifiDistance|TestLookupBLE|TestParseBLE|TestEstimateBLE|TestBLEDeviceStore|TestAirspaceMonitor|TestSignalFinder|TestClassifyIPScope|TestHaversine|TestGreatCircle|TestFindLongJump|TestComputePercentile95|TestHopRouteChange|TestDiagnoseMTRRoute|TestFormatISPReport|TestResolveIPv4Offline" ./internal/netcore
 
       - name: Build HopGlass.app + Universal DMG
         run: |
@@ -124,7 +124,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.5.0' }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.6.0' }}
           generate_release_notes: true
           files: |
             release-files/HopGlass-*-win64.exe
