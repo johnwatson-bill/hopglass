@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // RemoteProfile stores a saved SSH / RDP / VNC / Telnet server session.
@@ -51,6 +53,7 @@ type SpeedHistoryEntry struct {
 // Config holds persistent user preferences for HopGlass.
 type Config struct {
 	DarkMode         bool                `json:"dark_mode"`
+	Language         string              `json:"language,omitempty"`
 	AutoCheckUpdates bool                `json:"auto_check_updates"`
 	LastInterface    string              `json:"last_interface"`
 	MTRHistory       []string            `json:"mtr_history"`
@@ -65,6 +68,7 @@ var mu sync.Mutex
 func Default() Config {
 	return Config{
 		DarkMode:         true,
+		Language:         i18n.ModeAuto,
 		AutoCheckUpdates: true,
 		LastInterface:    "",
 		MTRHistory:       []string{"1.1.1.1", "8.8.8.8", "cloudflare.com", "google.com"},
@@ -98,6 +102,7 @@ func Load() Config {
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return Default()
 	}
+	cfg.Language = i18n.NormalizeMode(cfg.Language)
 	if len(cfg.MTRHistory) == 0 {
 		cfg.MTRHistory = Default().MTRHistory
 	}
@@ -121,6 +126,7 @@ func Save(cfg Config) error {
 	mu.Lock()
 	defer mu.Unlock()
 
+	cfg.Language = i18n.NormalizeMode(cfg.Language)
 	p := configPath()
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err

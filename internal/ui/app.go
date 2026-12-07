@@ -19,6 +19,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 	"hopglass/internal/settings"
@@ -117,6 +118,7 @@ type App struct {
 // Run launches the HopGlass Gio application window and blocks until closed.
 func Run(build BuildInfo) error {
 	cfg := settings.Load()
+	i18n.SetMode(cfg.Language)
 	w := new(app.Window)
 	w.Option(
 		app.Title("HopGlass"),
