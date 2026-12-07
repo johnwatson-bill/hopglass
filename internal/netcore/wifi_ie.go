@@ -3,6 +3,8 @@ package netcore
 import (
 	"encoding/binary"
 	"strings"
+
+	"hopglass/internal/i18n"
 )
 
 // WifiDeviceClass classifies the likely device category behind a Wi-Fi access point / beacon.
@@ -17,6 +19,42 @@ const (
 	WifiClassIoT          WifiDeviceClass = "Умный дом / IoT"
 	WifiClassHidden       WifiDeviceClass = "Скрытая сеть"
 )
+
+// Label returns the localized display name of the Wi-Fi device class.
+func (c WifiDeviceClass) Label() string {
+	switch c {
+	case WifiClassRouter:
+		return i18n.T("Роутер", "Router")
+	case WifiClassDrone:
+		return i18n.T("Дрон", "Drone")
+	case WifiClassCamera:
+		return i18n.T("Камера / Рег.", "Camera / DVR")
+	case WifiClassPrinterTV:
+		return i18n.T("Принтер / ТВ", "Printer / TV")
+	case WifiClassPhoneHotspot:
+		return i18n.T("Телефон-модем", "Phone Hotspot")
+	case WifiClassIoT:
+		return i18n.T("Умный дом / IoT", "Smart Home / IoT")
+	case WifiClassHidden:
+		return i18n.T("Скрытая сеть", "Hidden network")
+	default:
+		return string(c)
+	}
+}
+
+// String implements fmt.Stringer returning the localized class label.
+func (c WifiDeviceClass) String() string {
+	return c.Label()
+}
+
+// HiddenSSIDLabel returns the localized display placeholder for hidden Wi-Fi networks.
+func HiddenSSIDLabel() string {
+	return i18n.T("<Скрытая сеть>", "<Hidden network>")
+}
+
+func isHiddenSSIDLabel(ssid string) bool {
+	return ssid == "" || ssid == "<Скрытая сеть>" || ssid == "<Hidden network>"
+}
 
 // WifiIEDetails contains parsed metadata extracted from IEEE 802.11 Information Elements.
 type WifiIEDetails struct {
@@ -379,7 +417,7 @@ func ClassifyWifiDevice(ap WifiAP, vendor string) WifiDeviceClass {
 	}
 
 	// 6. Hidden SSID (when no specific vendor/signature above matched)
-	if ap.SSID == "" || ap.SSID == "<Скрытая сеть>" {
+	if isHiddenSSIDLabel(ap.SSID) {
 		return WifiClassHidden
 	}
 

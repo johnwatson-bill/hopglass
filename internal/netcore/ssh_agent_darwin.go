@@ -13,12 +13,13 @@ import (
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
+	"hopglass/internal/i18n"
 )
 
 func connectUnixSSHAgent() (agent.ExtendedAgent, io.Closer, error) {
 	sock := strings.TrimSpace(os.Getenv("SSH_AUTH_SOCK"))
 	if sock == "" {
-		return nil, nil, errors.New("SSH_AUTH_SOCK не задан")
+		return nil, nil, errors.New(i18n.T("SSH_AUTH_SOCK не задан", "SSH_AUTH_SOCK is not set"))
 	}
 	conn, err := net.DialTimeout("unix", sock, 2*time.Second)
 	if err != nil {

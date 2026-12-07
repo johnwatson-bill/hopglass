@@ -22,6 +22,7 @@ import (
 
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/ssh"
+	"hopglass/internal/i18n"
 )
 
 // SSHAgentSummary describes keys currently available from running SSH agents.
@@ -48,17 +49,32 @@ func ruKeysWord(n int) string {
 	return "ключей"
 }
 
+func enKeysWord(n int) string {
+	if n == 1 {
+		return "key"
+	}
+	return "keys"
+}
+
 // SummaryText returns a concise human-readable badge string for the SSH toolbar.
 func (s SSHAgentSummary) SummaryText() string {
 	var parts []string
 	if s.PageantRunning {
-		parts = append(parts, fmt.Sprintf("Pageant: %d %s (авто)", s.PageantKeys, ruKeysWord(s.PageantKeys)))
+		if i18n.IsEnglish() {
+			parts = append(parts, fmt.Sprintf("Pageant: %d %s (auto)", s.PageantKeys, enKeysWord(s.PageantKeys)))
+		} else {
+			parts = append(parts, fmt.Sprintf("Pageant: %d %s (авто)", s.PageantKeys, ruKeysWord(s.PageantKeys)))
+		}
 	}
 	if s.OpenSSHRunning {
-		parts = append(parts, fmt.Sprintf("OpenSSH: %d %s (авто)", s.OpenSSHKeys, ruKeysWord(s.OpenSSHKeys)))
+		if i18n.IsEnglish() {
+			parts = append(parts, fmt.Sprintf("OpenSSH: %d %s (auto)", s.OpenSSHKeys, enKeysWord(s.OpenSSHKeys)))
+		} else {
+			parts = append(parts, fmt.Sprintf("OpenSSH: %d %s (авто)", s.OpenSSHKeys, ruKeysWord(s.OpenSSHKeys)))
+		}
 	}
 	if len(parts) == 0 {
-		return "SSH-агент не запущен"
+		return i18n.T("SSH-агент не запущен", "SSH agent not running")
 	}
 	return strings.Join(parts, " · ")
 }
@@ -108,7 +124,7 @@ func parsePuTTYPPK(raw []byte, passphrase string) (ssh.Signer, error) {
 	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
 	lines := strings.Split(text, "\n")
 	if len(lines) < 4 {
-		return nil, errors.New("некорректный файл .ppk")
+		return nil, errors.New(i18n.T("некорректный файл .ppk", "invalid .ppk key file"))
 	}
 
 	var (
@@ -176,7 +192,7 @@ func parsePuTTYPPK(raw []byte, passphrase string) (ssh.Signer, error) {
 	}
 
 	if version != 2 && version != 3 {
-		return nil, errors.New("поддерживаются только PuTTY .ppk версии 2 и 3")
+		return nil, errors.New(i18n.T("поддерживаются только PuTTY .ppk версии 2 и 3", "only PuTTY .ppk versions 2 and 3 are supported"))
 	}
 
 	pubBlob, err := base64.StdEncoding.DecodeString(pubB64.String())
@@ -190,10 +206,10 @@ func parsePuTTYPPK(raw []byte, passphrase string) (ssh.Signer, error) {
 
 	if encryption != "" && encryption != "none" {
 		if encryption != "aes256-cbc" {
-			return nil, fmt.Errorf("неподдерживаемое шифрование .ppk: %s", encryption)
+			return nil, fmt.Errorf(i18n.T("неподдерживаемое шифрование .ppk: %s", "unsupported .ppk encryption: %s"), encryption)
 		}
 		if passphrase == "" {
-			return nil, errors.New("файл .ppk зашифрован — введите passphrase в поле «Пароль»")
+			return nil, errors.New(i18n.T("файл .ppk зашифрован — введите passphrase в поле «Пароль»", ".ppk file is encrypted — enter passphrase in the Password field"))
 		}
 		var aesKey, iv []byte
 		if version == 2 {
@@ -212,13 +228,13 @@ func parsePuTTYPPK(raw []byte, passphrase string) (ssh.Signer, error) {
 			case "argon2i":
 				derived = argon2.Key([]byte(passphrase), argonSalt, argonPass, argonMem, argonPar, 80)
 			default:
-				return nil, fmt.Errorf("неподдерживаемый KDF в .ppk v3: %s", kdf)
+				return nil, fmt.Errorf(i18n.T("неподдерживаемый KDF в .ppk v3: %s", "unsupported KDF in .ppk v3: %s"), kdf)
 			}
 			aesKey = derived[:32]
 			iv = derived[32:48]
 		}
 		if len(privBlob)%aes.BlockSize != 0 {
-			return nil, errors.New("повреждённый зашифрованный блок .ppk")
+			return nil, errors.New(i18n.T("повреждённый зашифрованный блок .ppk", "corrupted encrypted .ppk block"))
 		}
 		blk, err := aes.NewCipher(aesKey)
 		if err != nil {
@@ -250,7 +266,7 @@ func readSSHString(r *bytes.Reader) ([]byte, error) {
 		return nil, err
 	}
 	if n > 65536 {
-		return nil, errors.New("неверный пароль или повреждённый ключ .ppk")
+		return nil, errors.New(i18n.T("неверный пароль или повреждённый ключ .ppk", "wrong password or corrupted .ppk key"))
 	}
 	buf := make([]byte, n)
 	if _, err := io.ReadFull(r, buf); err != nil {
@@ -275,11 +291,11 @@ func buildSignerFromPPKBlobs(algo string, pubBlob, privBlob []byte) (ssh.Signer,
 	case "ssh-ed25519":
 		pubKeyBytes, err := readSSHString(pubR)
 		if err != nil || len(pubKeyBytes) != ed25519.PublicKeySize {
-			return nil, errors.New("некорректный открытый ключ Ed25519 в .ppk")
+			return nil, errors.New(i18n.T("некорректный открытый ключ Ed25519 в .ppk", "invalid Ed25519 public key in .ppk"))
 		}
 		seed, err := readSSHString(privR)
 		if err != nil || len(seed) != ed25519.SeedSize {
-			return nil, errors.New("неверный пароль или некорректный закрытый ключ Ed25519 в .ppk")
+			return nil, errors.New(i18n.T("неверный пароль или некорректный закрытый ключ Ed25519 в .ppk", "wrong password or invalid Ed25519 private key in .ppk"))
 		}
 		priv := ed25519.NewKeyFromSeed(seed)
 		return ssh.NewSignerFromKey(priv)
@@ -288,13 +304,13 @@ func buildSignerFromPPKBlobs(algo string, pubBlob, privBlob []byte) (ssh.Signer,
 		eBytes, err1 := readSSHString(pubR)
 		nBytes, err2 := readSSHString(pubR)
 		if err1 != nil || err2 != nil {
-			return nil, errors.New("некорректный открытый ключ RSA в .ppk")
+			return nil, errors.New(i18n.T("некорректный открытый ключ RSA в .ppk", "invalid RSA public key in .ppk"))
 		}
 		dBytes, err3 := readSSHString(privR)
 		pBytes, err4 := readSSHString(privR)
 		qBytes, err5 := readSSHString(privR)
 		if err3 != nil || err4 != nil || err5 != nil {
-			return nil, errors.New("неверный пароль или некорректный закрытый ключ RSA в .ppk")
+			return nil, errors.New(i18n.T("неверный пароль или некорректный закрытый ключ RSA в .ppk", "wrong password or invalid RSA private key in .ppk"))
 		}
 		key := &rsa.PrivateKey{
 			PublicKey: rsa.PublicKey{
@@ -309,7 +325,7 @@ func buildSignerFromPPKBlobs(algo string, pubBlob, privBlob []byte) (ssh.Signer,
 		}
 		key.Precompute()
 		if err := key.Validate(); err != nil {
-			return nil, fmt.Errorf("ошибка проверки RSA .ppk (возможно неверный пароль): %w", err)
+			return nil, fmt.Errorf(i18n.T("ошибка проверки RSA .ppk (возможно неверный пароль): %w", "RSA .ppk validation failed (possibly wrong password): %w"), err)
 		}
 		return ssh.NewSignerFromKey(key)
 
@@ -318,7 +334,7 @@ func buildSignerFromPPKBlobs(algo string, pubBlob, privBlob []byte) (ssh.Signer,
 		ptBytes, err2 := readSSHString(pubR)
 		dBytes, err3 := readSSHString(privR)
 		if err1 != nil || err2 != nil || err3 != nil {
-			return nil, errors.New("неверный пароль или некорректный ключ ECDSA в .ppk")
+			return nil, errors.New(i18n.T("неверный пароль или некорректный ключ ECDSA в .ppk", "wrong password or invalid ECDSA key in .ppk"))
 		}
 		var curve elliptic.Curve
 		switch algo {
@@ -330,22 +346,22 @@ func buildSignerFromPPKBlobs(algo string, pubBlob, privBlob []byte) (ssh.Signer,
 			curve = elliptic.P521()
 		}
 		if len(ptBytes) == 0 {
-			return nil, errors.New("некорректная точка ECDSA в .ppk")
+			return nil, errors.New(i18n.T("некорректная точка ECDSA в .ppk", "invalid ECDSA point in .ppk"))
 		}
 		byteLen := (curve.Params().BitSize + 7) / 8
 		dInt := new(big.Int).SetBytes(dBytes)
 		if len(dInt.Bytes()) > byteLen {
-			return nil, errors.New("некорректная длина ключа ECDSA в .ppk")
+			return nil, errors.New(i18n.T("некорректная длина ключа ECDSA в .ppk", "invalid ECDSA key length in .ppk"))
 		}
 		padded := make([]byte, byteLen)
 		dInt.FillBytes(padded)
 		key, err := ecdsa.ParseRawPrivateKey(curve, padded)
 		if err != nil {
-			return nil, fmt.Errorf("некорректный ключ ECDSA в .ppk: %w", err)
+			return nil, fmt.Errorf(i18n.T("некорректный ключ ECDSA в .ppk: %w", "invalid ECDSA key in .ppk: %w"), err)
 		}
 		return ssh.NewSignerFromKey(key)
 
 	default:
-		return nil, fmt.Errorf("неподдерживаемый алгоритм ключа .ppk: %s", algo)
+		return nil, fmt.Errorf(i18n.T("неподдерживаемый алгоритм ключа .ppk: %s", "unsupported .ppk key algorithm: %s"), algo)
 	}
 }

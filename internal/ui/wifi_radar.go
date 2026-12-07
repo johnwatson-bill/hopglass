@@ -636,7 +636,7 @@ func (w *wifiRadarWidget) drawNodeInspector(gtx C, th *Theme, size image.Point, 
 	var title, line1, line2, line3, line4, line5 string
 	if n.IsBLE {
 		title = n.BLE.DisplayTitle()
-		line1 = fmt.Sprintf("Bluetooth BLE · %s", string(n.BLE.Class))
+		line1 = fmt.Sprintf("Bluetooth BLE · %s", n.BLE.Class.Label())
 		line2 = i18n.Tf("Дистанция: %s (%s)", "Distance: %s (%s)", netcore.FormatWifiDistance(n.DistanceM), netcore.WifiDistanceZone(n.DistanceM))
 		txStr := ""
 		if n.BLE.HasTxPower {
@@ -660,9 +660,9 @@ func (w *wifiRadarWidget) drawNodeInspector(gtx C, th *Theme, size image.Point, 
 		if vendor == "" {
 			vendor = netcore.LookupMACVendor(n.AP.BSSID)
 		}
-		cls := string(n.AP.DeviceClass)
-		if cls == "" {
-			cls = string(netcore.WifiClassRouter)
+		cls := n.AP.DeviceClass.Label()
+		if n.AP.DeviceClass == "" {
+			cls = netcore.WifiClassRouter.Label()
 		}
 		line1 = fmt.Sprintf("Wi-Fi · %s", cls)
 		if n.AP.DeviceModel != "" {

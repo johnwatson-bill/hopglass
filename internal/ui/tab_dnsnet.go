@@ -15,6 +15,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 )
@@ -184,9 +185,9 @@ func (t *dnsNetTab) layout(gtx C, a *App) D {
 			d, _ := SmallSegmentedControl(gtx, th, []string{
 				"DNS Lookup",
 				"WHOIS",
-				"Калькулятор подсетей",
-				"Интерфейсы",
-				"Таблица маршрутов",
+				i18n.T("Калькулятор подсетей", "Subnet Calculator"),
+				i18n.T("Интерфейсы", "Interfaces"),
+				i18n.T("Таблица маршрутов", "Routing Table"),
 			}, t.pageClicks[:], &t.pageIdx)
 			return d
 		}),
@@ -237,13 +238,13 @@ func (t *dnsNetTab) layoutDNSPage(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return TextInput(gtx, th, &t.domainEd, "Домен (например: cloudflare.com, google.com)", true)
+						return TextInput(gtx, th, &t.domainEd, i18n.T("Домен (например: cloudflare.com, google.com)", "Domain (e.g. cloudflare.com, google.com)"), true)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						lbl := "Выполнить DNS-запрос"
+						lbl := i18n.T("Выполнить DNS-запрос", "Lookup DNS")
 						if loading {
-							lbl = "Запрос..."
+							lbl = i18n.T("Запрос...", "Querying...")
 						}
 						return PillButton(gtx, th, &t.lookupBtn, lbl, BtnPrimary)
 					}),
@@ -253,7 +254,9 @@ func (t *dnsNetTab) layoutDNSPage(gtx C, a *App) D {
 			// Row 2: Record type & DNS server (cleanly separated from Row 1 so zero overflow!)
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-					layout.Rigid(func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Тип:") }),
+					layout.Rigid(func(gtx C) D {
+						return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Тип:", "Type:"))
+					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						d, _ := SmallSegmentedControl(gtx, th, dnsRecordTypes, t.recClicks[:], &t.recIdx)
@@ -261,7 +264,7 @@ func (t *dnsNetTab) layoutDNSPage(gtx C, a *App) D {
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(14)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "DNS-сервер:")
+						return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("DNS-сервер:", "DNS Server:"))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 					layout.Rigid(func(gtx C) D {
@@ -288,18 +291,18 @@ func (t *dnsNetTab) layoutDNSPage(gtx C, a *App) D {
 				if res.Error != "" {
 					return Badge(gtx, th, res.Error, p.RedSoft, p.Red)
 				}
-				return Badge(gtx, th, fmt.Sprintf("%s · %s · %.1f ms · записей: %d", res.Server, res.Rcode, res.LatencyMs, len(res.Records)), p.GreenSoft, p.Green)
+				return Badge(gtx, th, i18n.Tf("%s · %s · %.1f ms · записей: %d", "%s · %s · %.1f ms · records: %d", res.Server, res.Rcode, res.LatencyMs, len(res.Records)), p.GreenSoft, p.Green)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 			layout.Flexed(1, func(gtx C) D {
 				if res == nil {
 					return layout.Center.Layout(gtx, func(gtx C) D {
-						return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, "Выберите тип записи, DNS-сервер и нажмите «Выполнить DNS-запрос»")
+						return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, i18n.T("Выберите тип записи, DNS-сервер и нажмите «Выполнить DNS-запрос»", "Select a record type and DNS server, then click Lookup DNS"))
 					})
 				}
 				if len(res.Records) == 0 && res.Error == "" {
 					return layout.Center.Layout(gtx, func(gtx C) D {
-						return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextMuted, "Записи не найдены")
+						return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextMuted, i18n.T("Записи не найдены", "No records found"))
 					})
 				}
 				return material.List(th.Mat, &t.dnsList).Layout(gtx, len(res.Records), func(gtx C, i int) D {
@@ -371,13 +374,13 @@ func (t *dnsNetTab) layoutWHOISPage(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return TextInput(gtx, th, &t.whoisEd, "Домен (любая зона: .pro, .рф, .com, .ai), IP или ASN (AS13335)", true)
+						return TextInput(gtx, th, &t.whoisEd, i18n.T("Домен (любая зона: .pro, .рф, .com, .ai), IP или ASN (AS13335)", "Domain (any TLD: .pro, .com, .ai), IP, or ASN (AS13335)"), true)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						lbl := "WHOIS-запрос"
+						lbl := i18n.T("WHOIS-запрос", "WHOIS Lookup")
 						if loading {
-							lbl = "Запрос..."
+							lbl = i18n.T("Запрос...", "Querying...")
 						}
 						return PillButton(gtx, th, &t.whoisBtn, lbl, BtnPrimary)
 					}),
@@ -386,9 +389,9 @@ func (t *dnsNetTab) layoutWHOISPage(gtx C, a *App) D {
 							return D{}
 						}
 						return layout.Inset{Left: unit.Dp(6)}.Layout(gtx, func(gtx C) D {
-							lbl := "Копировать"
+							lbl := i18n.T("Копировать", "Copy")
 							if t.whoisCopied {
-								lbl = "Скопировано!"
+								lbl = i18n.T("Скопировано!", "Copied!")
 							}
 							return PillButton(gtx, th, &t.whoisCopyBtn, lbl, BtnSecondary)
 						})
@@ -401,7 +404,7 @@ func (t *dnsNetTab) layoutWHOISPage(gtx C, a *App) D {
 					return Badge(gtx, th, errMsg, p.RedSoft, p.Red)
 				}
 				if srv != "" {
-					return Badge(gtx, th, "Сервер: "+srv, p.AccentSoft, p.Accent)
+					return Badge(gtx, th, i18n.T("Сервер: ", "Server: ")+srv, p.AccentSoft, p.Accent)
 				}
 				return D{}
 			}),
@@ -410,7 +413,7 @@ func (t *dnsNetTab) layoutWHOISPage(gtx C, a *App) D {
 				return GlassCardColored(gtx, p.InputBg, p.Border, color.NRGBA{}, unit.Dp(10), unit.Dp(10), func(gtx C) D {
 					if txt == "" {
 						return layout.Center.Layout(gtx, func(gtx C) D {
-							return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, "Введите домен или IP для просмотра регистрационных данных WHOIS")
+							return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, i18n.T("Введите домен или IP для просмотра регистрационных данных WHOIS", "Enter a domain, IP, or ASN to view WHOIS registration data"))
 						})
 					}
 					lines := strings.Split(txt, "\n")
@@ -458,10 +461,12 @@ func (t *dnsNetTab) layoutSubnetPage(gtx C, th *Theme) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return TextInput(gtx, th, &t.cidrEd, "IP / CIDR (например: 192.168.1.42/24 или 10.0.0.1/22)", true)
+						return TextInput(gtx, th, &t.cidrEd, i18n.T("IP / CIDR (например: 192.168.1.42/24 или 10.0.0.1/22)", "IP / CIDR (e.g. 192.168.1.42/24 or 10.0.0.1/22)"), true)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-					layout.Rigid(func(gtx C) D { return PillButton(gtx, th, &t.cidrBtn, "Рассчитать", BtnPrimary) }),
+					layout.Rigid(func(gtx C) D {
+						return PillButton(gtx, th, &t.cidrBtn, i18n.T("Рассчитать", "Calculate"), BtnPrimary)
+					}),
 				)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(16)}.Layout),
@@ -471,14 +476,14 @@ func (t *dnsNetTab) layoutSubnetPage(gtx C, th *Theme) D {
 				}
 				return GlassCardColored(gtx, p.CardElevated, p.Border, color.NRGBA{}, unit.Dp(10), unit.Dp(14), func(gtx C) D {
 					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						kv("Адрес сети (CIDR)", r.NetworkAddress),
-						kv("Маска подсети", r.Netmask),
-						kv("Обратная маска (Wildcard)", r.WildcardMask),
-						kv("Широковещательный (Broadcast)", r.BroadcastAddr),
-						kv("Диапазон хостов", fmt.Sprintf("%s — %s", r.FirstUsable, r.LastUsable)),
-						kv("Доступных хостов / Всего", fmt.Sprintf("%d  (всего IP: %d)", r.UsableHosts, r.TotalHosts)),
-						kv("Тип диапазона", r.Scope),
-						kv("Двоичная маска", r.BinaryMask),
+						kv(i18n.T("Адрес сети (CIDR)", "Network Address (CIDR)"), r.NetworkAddress),
+						kv(i18n.T("Маска подсети", "Subnet Mask"), r.Netmask),
+						kv(i18n.T("Обратная маска (Wildcard)", "Wildcard Mask"), r.WildcardMask),
+						kv(i18n.T("Широковещательный (Broadcast)", "Broadcast Address"), r.BroadcastAddr),
+						kv(i18n.T("Диапазон хостов", "Host Range"), fmt.Sprintf("%s — %s", r.FirstUsable, r.LastUsable)),
+						kv(i18n.T("Доступных хостов / Всего", "Usable / Total Hosts"), i18n.Tf("%d  (всего IP: %d)", "%d  (total IPs: %d)", r.UsableHosts, r.TotalHosts)),
+						kv(i18n.T("Тип диапазона", "Address Scope"), r.Scope),
+						kv(i18n.T("Двоичная маска", "Binary Mask"), r.BinaryMask),
 					)
 				})
 			}),
@@ -508,11 +513,13 @@ func (t *dnsNetTab) layoutInterfacesPage(gtx C, a *App) D {
 						if platform.IsMacOS() {
 							osLabel = "macOS"
 						}
-						return SingleLineSans(gtx, th, unit.Sp(13.5), font.Medium, p.Text, fmt.Sprintf("Сетевые адаптеры %s (%d)", osLabel, len(ifaces)))
+						return SingleLineSans(gtx, th, unit.Sp(13.5), font.Medium, p.Text, i18n.Tf("Сетевые адаптеры %s (%d)", "%s Network Adapters (%d)", osLabel, len(ifaces)))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Flexed(1, func(gtx C) D { return D{} }),
-					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.refreshBtn, "Обновить", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return CompactButton(gtx, th, &t.refreshBtn, i18n.T("Обновить", "Refresh"), BtnSecondary)
+					}),
 				)
 			}),
 			layout.Rigid(func(gtx C) D {
@@ -533,7 +540,7 @@ func (t *dnsNetTab) layoutInterfacesPage(gtx C, a *App) D {
 					if ipv4Str == "" {
 						ipv4Str = "—"
 					} else if inf.IPv4Mask != "" {
-						ipv4Str += " (маска " + inf.IPv4Mask + ")"
+						ipv4Str += i18n.Tf(" (маска %s)", " (mask %s)", inf.IPv4Mask)
 					}
 					ipv6Str := fallbackDash(strings.Join(inf.IPv6, ", "))
 					gwStr := fallbackDash(strings.Join(inf.Gateways, ", "))
@@ -567,7 +574,7 @@ func (t *dnsNetTab) layoutInterfacesPage(gtx C, a *App) D {
 										}),
 										layout.Rigid(layout.Spacer{Width: unit.Dp(14)}.Layout),
 										layout.Flexed(1, func(gtx C) D {
-											return MonoLabel(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Шлюз: "+gwStr+"\nDNS:  "+dnsStr)
+											return MonoLabel(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Шлюз: ", "Gateway: ")+gwStr+i18n.T("\nDNS:  ", "\nDNS:     ")+dnsStr)
 										}),
 									)
 								}),
@@ -607,16 +614,18 @@ func (t *dnsNetTab) layoutRoutesPage(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(13.5), font.Medium, p.Text, fmt.Sprintf("Таблица маршрутизации (%d)", len(filtered)))
+						return SingleLineSans(gtx, th, unit.Sp(13.5), font.Medium, p.Text, i18n.Tf("Таблица маршрутизации (%d)", "Routing Table (%d)", len(filtered)))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						d, _ := SmallSegmentedControl(gtx, th, []string{"Все", "IPv4", "IPv6"}, t.routeClicks[:], &t.routeFamIdx)
+						d, _ := SmallSegmentedControl(gtx, th, []string{i18n.T("Все", "All"), "IPv4", "IPv6"}, t.routeClicks[:], &t.routeFamIdx)
 						return d
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Flexed(1, func(gtx C) D { return D{} }),
-					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.refreshBtn, "Обновить", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return CompactButton(gtx, th, &t.refreshBtn, i18n.T("Обновить", "Refresh"), BtnSecondary)
+					}),
 				)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),

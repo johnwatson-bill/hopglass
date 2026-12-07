@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 func TestResolveHTTPTargetIP_LiteralsAndGuards(t *testing.T) {
@@ -166,7 +168,11 @@ func TestInspectHTTP_LocalTLSRedirectsAndBoundaries(t *testing.T) {
 		t.Fatalf("noFollow = (status=%d hops=%d err=%q), want (302, 1, \"\")", noFollow.StatusCode, len(noFollow.Redirects), noFollow.Error)
 	}
 
-	// Redirect limit boundary (>15)
+	// Redirect limit boundary (>15) in both RU and EN
+	origLang := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origLang) })
+
+	i18n.SetMode(i18n.ModeRU)
 	loopRes := InspectHTTP(context.Background(), HTTPInspectRequest{
 		RawURL:             srv.URL + "/loop",
 		Method:             http.MethodGet,
@@ -174,7 +180,18 @@ func TestInspectHTTP_LocalTLSRedirectsAndBoundaries(t *testing.T) {
 		InsecureSkipVerify: true,
 	})
 	if !strings.Contains(loopRes.Error, "Превышен лимит редиректов (15)") {
-		t.Fatalf("redirect loop error = %q, want limit error", loopRes.Error)
+		t.Fatalf("[RU] redirect loop error = %q, want limit error", loopRes.Error)
+	}
+
+	i18n.SetMode(i18n.ModeEN)
+	loopResEN := InspectHTTP(context.Background(), HTTPInspectRequest{
+		RawURL:             srv.URL + "/loop",
+		Method:             http.MethodGet,
+		FollowRedirects:    true,
+		InsecureSkipVerify: true,
+	})
+	if !strings.Contains(loopResEN.Error, "Redirect limit exceeded (15)") {
+		t.Fatalf("[EN] redirect loop error = %q, want limit error", loopResEN.Error)
 	}
 
 	// Pre-canceled context returns error immediately

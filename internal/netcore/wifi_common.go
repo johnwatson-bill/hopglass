@@ -3,6 +3,8 @@ package netcore
 import (
 	"fmt"
 	"math"
+
+	"hopglass/internal/i18n"
 )
 
 // WifiAP describes one visible nearby Wi-Fi Access Point (BSSID).
@@ -260,9 +262,9 @@ func analyzeChannels(st *WifiStatus) {
 	st.AdviceDetail = ""
 
 	if st.CurrentBand == "6 GHz" && len(st.Channels6) > 0 {
-		applyHighBandAdvice(st, st.Channels6, "6 GHz", "6 ГГц", nil, apWeight)
+		applyHighBandAdvice(st, st.Channels6, "6 GHz", i18n.T("6 ГГц", "6 GHz"), nil, apWeight)
 	} else if st.CurrentBand == "5 GHz" && len(st.Channels5) > 0 {
-		applyHighBandAdvice(st, st.Channels5, "5 GHz", "5 ГГц", nonDFS5, apWeight)
+		applyHighBandAdvice(st, st.Channels5, "5 GHz", i18n.T("5 ГГц", "5 GHz"), nonDFS5, apWeight)
 	} else {
 		nonOverlap := []int{0, 5, 10} // indices for channels 1, 6, 11
 		bestIdx := nonOverlap[0]
@@ -277,8 +279,9 @@ func analyzeChannels(st *WifiStatus) {
 		st.RecommendedBand = "2.4 GHz"
 
 		if !st.Connected {
-			st.AdviceTitle = fmt.Sprintf("Наиболее свободный канал 2.4 ГГц: %d", best.Channel)
-			st.AdviceDetail = fmt.Sprintf("Нагрузка канала %d составляет %d%% (соседних сетей: %d). Для 2.4 ГГц всегда лучше выбирать непересекающиеся каналы 1, 6 или 11.",
+			st.AdviceTitle = i18n.Tf("Наиболее свободный канал 2.4 ГГц: %d", "Least congested 2.4 GHz channel: %d", best.Channel)
+			st.AdviceDetail = i18n.Tf("Нагрузка канала %d составляет %d%% (соседних сетей: %d). Для 2.4 ГГц всегда лучше выбирать непересекающиеся каналы 1, 6 или 11.",
+				"Channel %d load is %d%% (neighboring APs: %d). For 2.4 GHz, non-overlapping channels 1, 6, or 11 are always recommended.",
 				best.Channel, best.LoadScore, best.APCount)
 			return
 		}
@@ -295,12 +298,13 @@ func analyzeChannels(st *WifiStatus) {
 		if (curLoad >= 35 || (st.CurrentChannel != 1 && st.CurrentChannel != 6 && st.CurrentChannel != 11 && curNeighbors > 0)) &&
 			best.Channel != st.CurrentChannel && (curLoad-best.LoadScore) >= 12 {
 			st.Congested = true
-			st.AdviceTitle = fmt.Sprintf("Канал 2.4 ГГц перегружен — перейдите на канал %d", best.Channel)
-			st.AdviceDetail = fmt.Sprintf("Текущий канал %d имеет нагрузку %d%% (пересекающихся сетей: %d). Непересекающийся канал %d свободнее (нагрузка %d%%) — смена снизит задержки и потери пакетов.",
+			st.AdviceTitle = i18n.Tf("Канал 2.4 ГГц перегружен — перейдите на канал %d", "2.4 GHz channel is congested — switch to channel %d", best.Channel)
+			st.AdviceDetail = i18n.Tf("Текущий канал %d имеет нагрузку %d%% (пересекающихся сетей: %d). Непересекающийся канал %d свободнее (нагрузка %d%%) — смена снизит задержки и потери пакетов.",
+				"Current channel %d load is %d%% (overlapping APs: %d). Non-overlapping channel %d is clearer (load %d%%) — switching reduces latency and packet loss.",
 				st.CurrentChannel, curLoad, curNeighbors, best.Channel, best.LoadScore)
 		} else {
-			st.AdviceTitle = fmt.Sprintf("Текущий канал %d (2.4 ГГц) оптимален", st.CurrentChannel)
-			st.AdviceDetail = fmt.Sprintf("Загруженность эфира: %d%% (соседей: %d). При возможности для максимальной скорости используйте диапазон 5 ГГц.", curLoad, curNeighbors)
+			st.AdviceTitle = i18n.Tf("Текущий канал %d (2.4 ГГц) оптимален", "Current channel %d (2.4 GHz) is optimal", st.CurrentChannel)
+			st.AdviceDetail = i18n.Tf("Загруженность эфира: %d%% (соседей: %d). При возможности для максимальной скорости используйте диапазон 5 ГГц.", "Channel load: %d%% (neighbors: %d). Use 5 GHz when available for maximum throughput.", curLoad, curNeighbors)
 		}
 	}
 }
@@ -350,11 +354,12 @@ func applyHighBandAdvice(st *WifiStatus, channels []ChannelLoad, bandKey, bandLa
 
 	if curLoad >= 35 && best.Channel != st.CurrentChannel && (curLoad-best.LoadScore) >= 15 {
 		st.Congested = true
-		st.AdviceTitle = fmt.Sprintf("Рекомендуется сменить канал %s: %d → %d", bandLabel, st.CurrentChannel, best.Channel)
-		st.AdviceDetail = fmt.Sprintf("Текущий канал %d нагружен (%d%%, соседних сетей: %d). Канал %d заметно свободнее (нагрузка %d%%) — переключите его в настройках роутера.",
+		st.AdviceTitle = i18n.Tf("Рекомендуется сменить канал %s: %d → %d", "Recommended %s channel switch: %d → %d", bandLabel, st.CurrentChannel, best.Channel)
+		st.AdviceDetail = i18n.Tf("Текущий канал %d нагружен (%d%%, соседних сетей: %d). Канал %d заметно свободнее (нагрузка %d%%) — переключите его в настройках роутера.",
+			"Current channel %d is congested (%d%%, neighboring APs: %d). Channel %d is noticeably clearer (load %d%%) — change it in router settings.",
 			st.CurrentChannel, curLoad, curNeighbors, best.Channel, best.LoadScore)
 	} else {
-		st.AdviceTitle = fmt.Sprintf("Канал %s (%d) в хорошем состоянии", bandLabel, st.CurrentChannel)
-		st.AdviceDetail = fmt.Sprintf("Текущая нагрузка канала: %d%% (соседних точек: %d). Смена канала сейчас не требуется.", curLoad, curNeighbors)
+		st.AdviceTitle = i18n.Tf("Канал %s (%d) в хорошем состоянии", "%s channel (%d) is in good condition", bandLabel, st.CurrentChannel)
+		st.AdviceDetail = i18n.Tf("Текущая нагрузка канала: %d%% (соседних точек: %d). Смена канала сейчас не требуется.", "Current channel load: %d%% (neighboring APs: %d). No channel change needed.", curLoad, curNeighbors)
 	}
 }

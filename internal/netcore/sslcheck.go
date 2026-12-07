@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // CertChainItem describes one certificate in the server's presented TLS chain.
@@ -87,7 +89,7 @@ func CheckSSL(ctx context.Context, rawHost string, port int, sniOverride string,
 
 	host, parsedPort := parseSSLTarget(rawHost, port)
 	if host == "" {
-		res.Error = "Укажите домен или IP-адрес для проверки SSL"
+		res.Error = i18n.T("Укажите домен или IP-адрес для проверки SSL", "Enter a domain or IP address to check SSL")
 		return res
 	}
 	res.Host = host
@@ -104,7 +106,7 @@ func CheckSSL(ctx context.Context, rawHost string, port int, sniOverride string,
 	t0 := time.Now()
 	rawConn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
-		res.Error = "Ошибка TCP подключения к " + addr + ": " + err.Error()
+		res.Error = i18n.Tf("Ошибка TCP подключения к %s: %s", "TCP connection error to %s: %s", addr, err.Error())
 		return res
 	}
 	res.TCPMs = float64(time.Since(t0).Microseconds()) / 1000.0
@@ -117,14 +119,14 @@ func CheckSSL(ctx context.Context, rawHost string, port int, sniOverride string,
 		res.STARTTLS = "SMTP"
 		if err := negotiateSMTPStartTLS(rawConn); err != nil {
 			_ = rawConn.Close()
-			res.Error = "SMTP STARTTLS ошибка: " + err.Error()
+			res.Error = i18n.T("SMTP STARTTLS ошибка: ", "SMTP STARTTLS error: ") + err.Error()
 			return res
 		}
 	} else if parsedPort == 143 {
 		res.STARTTLS = "IMAP"
 		if err := negotiateIMAPStartTLS(rawConn); err != nil {
 			_ = rawConn.Close()
-			res.Error = "IMAP STARTTLS ошибка: " + err.Error()
+			res.Error = i18n.T("IMAP STARTTLS ошибка: ", "IMAP STARTTLS error: ") + err.Error()
 			return res
 		}
 	}
@@ -140,7 +142,7 @@ func CheckSSL(ctx context.Context, rawHost string, port int, sniOverride string,
 	_ = tlsConn.SetDeadline(time.Now().Add(8 * time.Second))
 	if err := tlsConn.HandshakeContext(ctx); err != nil {
 		_ = rawConn.Close()
-		res.Error = "Ошибка TLS-рукопожатия: " + err.Error()
+		res.Error = i18n.T("Ошибка TLS-рукопожатия: ", "TLS handshake error: ") + err.Error()
 		return res
 	}
 	res.TLSMs = float64(time.Since(tTLS).Microseconds()) / 1000.0
@@ -156,7 +158,7 @@ func CheckSSL(ctx context.Context, rawHost string, port int, sniOverride string,
 	res.OCSPStapled = len(st.OCSPResponse) > 0
 
 	if len(st.PeerCertificates) == 0 {
-		res.Error = "Сервер не передал ни одного сертификата"
+		res.Error = i18n.T("Сервер не передал ни одного сертификата", "Server did not present any certificates")
 		return res
 	}
 
@@ -184,38 +186,38 @@ func CheckSSL(ctx context.Context, rawHost string, port int, sniOverride string,
 		res.VerdictLevel = "err"
 		switch {
 		case res.Expired:
-			res.Verdict = "Сертификат истёк"
+			res.Verdict = i18n.T("Сертификат истёк", "Certificate expired")
 		case res.NotYetValid:
-			res.Verdict = "Ещё не действителен"
+			res.Verdict = i18n.T("Ещё не действителен", "Not yet valid")
 		case !res.HostnameOK:
-			res.Verdict = "Домен не совпадает"
+			res.Verdict = i18n.T("Домен не совпадает", "Hostname mismatch")
 		case res.SelfSigned:
-			res.Verdict = "Самоподписанный"
+			res.Verdict = i18n.T("Самоподписанный", "Self-signed")
 		default:
-			res.Verdict = "Ошибка цепочки доверия"
+			res.Verdict = i18n.T("Ошибка цепочки доверия", "Trust chain error")
 		}
 	} else {
 		res.Valid = true
 		if res.DaysLeft <= 14 {
-			res.Verdict = fmt.Sprintf("Валиден, но истекает через %d дн.!", res.DaysLeft)
+			res.Verdict = i18n.Tf("Валиден, но истекает через %d дн.!", "Valid, expires in %d days!", res.DaysLeft)
 			res.VerdictLevel = "warn"
 		} else if res.DaysLeft <= 30 {
-			res.Verdict = fmt.Sprintf("Валиден (осталось %d дн.)", res.DaysLeft)
+			res.Verdict = i18n.Tf("Валиден (осталось %d дн.)", "Valid (%d days left)", res.DaysLeft)
 			res.VerdictLevel = "warn"
 		} else {
-			res.Verdict = "Сертификат валиден"
+			res.Verdict = i18n.T("Сертификат валиден", "Certificate is valid")
 			res.VerdictLevel = "ok"
 		}
 	}
 
 	// Build detailed chain items
 	for idx, c := range st.PeerCertificates {
-		role := "Промежуточный (CA)"
+		role := i18n.T("Промежуточный (CA)", "Intermediate (CA)")
 		selfS := c.Subject.String() == c.Issuer.String()
 		if idx == 0 {
-			role = "Конечный (Leaf)"
+			role = i18n.T("Конечный (Leaf)", "Leaf")
 		} else if selfS {
-			role = "Корневой (Root CA)"
+			role = i18n.T("Корневой (Root CA)", "Root CA")
 		}
 
 		var sans []string
@@ -364,7 +366,7 @@ func negotiateSMTPStartTLS(conn net.Conn) error {
 		return err
 	}
 	if !strings.HasPrefix(resp, "220") {
-		return fmt.Errorf("сервер отклонил STARTTLS: %s", strings.TrimSpace(resp))
+		return fmt.Errorf(i18n.T("сервер отклонил STARTTLS: %s", "server rejected STARTTLS: %s"), strings.TrimSpace(resp))
 	}
 	return nil
 }
@@ -387,7 +389,7 @@ func negotiateIMAPStartTLS(conn net.Conn) error {
 			if strings.Contains(strings.ToUpper(line), "OK") {
 				return nil
 			}
-			return fmt.Errorf("сервер отклонил IMAP STARTTLS: %s", strings.TrimSpace(line))
+			return fmt.Errorf(i18n.T("сервер отклонил IMAP STARTTLS: %s", "server rejected IMAP STARTTLS: %s"), strings.TrimSpace(line))
 		}
 	}
 }
@@ -417,34 +419,35 @@ func formatColonHex(sum []byte) string {
 func (r SSLCheckResult) FormatReport() string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "HopGlass SSL Certificate Report — %s:%d (SNI: %s)\n", r.Host, r.Port, r.SNI)
-	fmt.Fprintf(&sb, "Статус: %s\n", r.Verdict)
+	fmt.Fprintf(&sb, "%s: %s\n", i18n.T("Статус", "Status"), r.Verdict)
 	if r.VerifyError != "" {
-		fmt.Fprintf(&sb, "Детали ошибки: %s\n", r.VerifyError)
+		fmt.Fprintf(&sb, "%s: %s\n", i18n.T("Детали ошибки", "Error details"), r.VerifyError)
 	}
-	fmt.Fprintf(&sb, "IP: %s | TLS: %s | Шифр: %s | ALPN: %s | OCSP Stapling: %v\n",
-		r.ResolvedIP, r.TLSVersion, r.CipherSuite, r.ALPN, r.OCSPStapled)
-	fmt.Fprintf(&sb, "TCP: %.1f ms | TLS Handshake: %.1f ms | Осталось дней: %d\n",
-		r.TCPMs, r.TLSMs, r.DaysLeft)
+	fmt.Fprintf(&sb, "IP: %s | TLS: %s | %s: %s | ALPN: %s | OCSP Stapling: %v\n",
+		r.ResolvedIP, r.TLSVersion, i18n.T("Шифр", "Cipher"), r.CipherSuite, r.ALPN, r.OCSPStapled)
+	fmt.Fprintf(&sb, "TCP: %.1f ms | TLS Handshake: %.1f ms | %s: %d\n",
+		r.TCPMs, r.TLSMs, i18n.T("Осталось дней", "Days left"), r.DaysLeft)
 	if len(r.Protocols) > 0 {
 		var pList []string
 		for _, pr := range r.Protocols {
 			if pr.Supported {
-				pList = append(pList, pr.Name+"=Да")
+				pList = append(pList, pr.Name+"="+i18n.T("Да", "Yes"))
 			} else {
-				pList = append(pList, pr.Name+"=Нет")
+				pList = append(pList, pr.Name+"="+i18n.T("Нет", "No"))
 			}
 		}
-		fmt.Fprintf(&sb, "Протоколы: %s\n", strings.Join(pList, ", "))
+		fmt.Fprintf(&sb, "%s: %s\n", i18n.T("Протоколы", "Protocols"), strings.Join(pList, ", "))
 	}
-	sb.WriteString("\nЦепочка сертификатов:\n")
+	sb.WriteString("\n" + i18n.T("Цепочка сертификатов:", "Certificate chain:") + "\n")
 	for _, c := range r.Chain {
 		fmt.Fprintf(&sb, "  [%d] %s — %s\n", c.Index, c.Role, c.SubjectCN)
-		fmt.Fprintf(&sb, "      Выдан: %s (%s)\n", c.IssuerCN, c.IssuerOrg)
-		fmt.Fprintf(&sb, "      Срок: %s .. %s (%d дн.)\n",
+		fmt.Fprintf(&sb, "      %s: %s (%s)\n", i18n.T("Выдан", "Issued by"), c.IssuerCN, c.IssuerOrg)
+		fmt.Fprintf(&sb, "      %s: %s .. %s (%d %s)\n",
+			i18n.T("Срок", "Validity"),
 			c.NotBefore.Local().Format("2006-01-02 15:04"),
 			c.NotAfter.Local().Format("2006-01-02 15:04"),
-			c.DaysLeft)
-		fmt.Fprintf(&sb, "      Ключ: %s | Подпись: %s\n", c.KeyAlgo, c.SigAlgo)
+			c.DaysLeft, i18n.T("дн.", "days"))
+		fmt.Fprintf(&sb, "      %s: %s | %s: %s\n", i18n.T("Ключ", "Key"), c.KeyAlgo, i18n.T("Подпись", "Signature"), c.SigAlgo)
 		fmt.Fprintf(&sb, "      SHA-256: %s\n", c.Fingerprint2)
 		if len(c.SANs) > 0 {
 			fmt.Fprintf(&sb, "      SAN (%d): %s\n", len(c.SANs), strings.Join(c.SANs, ", "))

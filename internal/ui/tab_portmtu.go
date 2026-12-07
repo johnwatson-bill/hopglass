@@ -15,6 +15,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 )
 
@@ -71,7 +72,7 @@ func (t *portMTUTab) startPortScan(a *App) {
 	host := strings.TrimSpace(t.portHostEd.Text())
 	if host == "" {
 		t.mu.Lock()
-		t.scanErr = "Введите хост или IP-адрес"
+		t.scanErr = i18n.T("Введите хост или IP-адрес", "Enter a host or IP address")
 		t.mu.Unlock()
 		return
 	}
@@ -222,20 +223,20 @@ func (t *portMTUTab) layout(gtx C, a *App) D {
 					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return TextInput(gtx, th, &t.portHostEd, "Хост или IP (например: 1.1.1.1)", true)
+						return TextInput(gtx, th, &t.portHostEd, i18n.T("Хост или IP (например: 1.1.1.1)", "Host or IP (e.g. 1.1.1.1)"), true)
 					}),
-					layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Flexed(1, func(gtx C) D {
-								return TextInput(gtx, th, &t.portsSpecEd, "Порты: 80, 443, 22, 3389, 8000-8010", true)
+								return TextInput(gtx, th, &t.portsSpecEd, i18n.T("Порты: 80, 443, 22, 3389, 8000-8010", "Ports: 80, 443, 22, 3389, 8000-8010"), true)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
 								if scanning {
 									return PillButton(gtx, th, &t.scanBtn, "Stop", BtnDanger)
 								}
-								return PillButton(gtx, th, &t.scanBtn, "Проверить", BtnPrimary)
+								return PillButton(gtx, th, &t.scanBtn, i18n.T("Проверить", "Check"), BtnPrimary)
 							}),
 						)
 					}),
@@ -272,7 +273,7 @@ func (t *portMTUTab) layout(gtx C, a *App) D {
 					layout.Flexed(1, func(gtx C) D {
 						if len(portResults) == 0 {
 							return layout.Center.Layout(gtx, func(gtx C) D {
-								return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, "Укажите порты или диапазон (8000-8010) и нажмите «Проверить»")
+								return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, i18n.T("Укажите порты или диапазон (8000-8010) и нажмите «Проверить»", "Enter ports or a range (8000-8010) and click Check"))
 							})
 						}
 						return material.List(th.Mat, &t.portList).Layout(gtx, len(portResults), func(gtx C, i int) D {
@@ -290,24 +291,24 @@ func (t *portMTUTab) layout(gtx C, a *App) D {
 			return GlassCard(gtx, p, unit.Dp(14), func(gtx C) D {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(14), font.Medium, p.Text, "Path MTU Discovery (флаг DF)")
+						return SingleLineSans(gtx, th, unit.Sp(14), font.Medium, p.Text, i18n.T("Path MTU Discovery (флаг DF)", "Path MTU Discovery (DF Flag)"))
 					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						return Label(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted,
-							"Определение максимального размера пакета без фрагментации (критично для WireGuard / VPN / PPPoE)")
+							i18n.T("Определение максимального размера пакета без фрагментации (критично для WireGuard / VPN / PPPoE)", "Finds maximum unfragmented packet size (critical for WireGuard / VPN / PPPoE)"))
 					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Flexed(1, func(gtx C) D {
-								return TextInput(gtx, th, &t.mtuHostEd, "Целевой хост или IP (например: 1.1.1.1)", true)
+								return TextInput(gtx, th, &t.mtuHostEd, i18n.T("Целевой хост или IP (например: 1.1.1.1)", "Target host or IP (e.g. 1.1.1.1)"), true)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								lbl := "Определить MTU"
+								lbl := i18n.T("Определить MTU", "Discover MTU")
 								if mtuRunning {
-									lbl = "Поиск..."
+									lbl = i18n.T("Поиск...", "Probing...")
 								}
 								return PillButton(gtx, th, &t.mtuBtn, lbl, BtnPrimary)
 							}),
@@ -331,7 +332,7 @@ func (t *portMTUTab) layout(gtx C, a *App) D {
 									layout.Rigid(func(gtx C) D {
 										return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 											layout.Rigid(func(gtx C) D {
-												return SingleLineMono(gtx, th, unit.Sp(22), font.Bold, p.Green, fmt.Sprintf("%d байт", mtuRes.OptimalMTU))
+												return SingleLineMono(gtx, th, unit.Sp(22), font.Bold, p.Green, i18n.Tf("%d байт", "%d bytes", mtuRes.OptimalMTU))
 											}),
 											layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 											layout.Rigid(func(gtx C) D {
@@ -365,7 +366,7 @@ func (t *portMTUTab) layout(gtx C, a *App) D {
 								hdr(72, "MTU (B)"),
 								hdr(82, "Payload"),
 								layout.Flexed(1, func(gtx C) D {
-									return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Результат")
+									return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Результат", "Result"))
 								}),
 								hdr(72, "RTT ms"),
 							)
@@ -378,7 +379,7 @@ func (t *portMTUTab) layout(gtx C, a *App) D {
 					layout.Flexed(1, func(gtx C) D {
 						if mtuRes == nil || len(mtuRes.Steps) == 0 {
 							return layout.Center.Layout(gtx, func(gtx C) D {
-								return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, "Нажмите «Определить MTU» для запуска бинарного поиска")
+								return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, i18n.T("Нажмите «Определить MTU» для запуска бинарного поиска", "Click Discover MTU to start binary search"))
 							})
 						}
 						return material.List(th.Mat, &t.mtuList).Layout(gtx, len(mtuRes.Steps), func(gtx C, i int) D {

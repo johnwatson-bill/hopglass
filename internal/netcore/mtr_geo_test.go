@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"hopglass/internal/i18n"
 )
 
 func TestClassifyIPScope(t *testing.T) {
@@ -151,11 +153,23 @@ func TestFindLongJumpIndexAndPrivacyMask(t *testing.T) {
 		t.Fatalf("expected no long jump for Moscow->Frankfurt, got idx=%d", idx)
 	}
 
+	origLang := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origLang) })
+
+	i18n.SetMode(i18n.ModeRU)
 	if got := MaskIPForPrivacy("192.168.1.1", GeoPrivate, 1, false); got != "[скрыто LAN]" {
-		t.Fatalf("private mask = %q", got)
+		t.Fatalf("RU private mask = %q", got)
 	}
 	if got := MaskIPForPrivacy("100.64.10.2", GeoCGNAT, 2, false); got != "[скрыто CGNAT]" {
-		t.Fatalf("cgnat mask = %q", got)
+		t.Fatalf("RU cgnat mask = %q", got)
+	}
+
+	i18n.SetMode(i18n.ModeEN)
+	if got := MaskIPForPrivacy("192.168.1.1", GeoPrivate, 1, false); got != "[hidden LAN]" {
+		t.Fatalf("EN private mask = %q", got)
+	}
+	if got := MaskIPForPrivacy("100.64.10.2", GeoCGNAT, 2, false); got != "[hidden CGNAT]" {
+		t.Fatalf("EN cgnat mask = %q", got)
 	}
 	if got := MaskIPForPrivacy("85.140.10.5", GeoPublic, 0, true); got != "xxx.xxx.x.x" {
 		t.Fatalf("home mask = %q", got)

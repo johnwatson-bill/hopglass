@@ -3,6 +3,8 @@ package netcore
 import (
 	"encoding/binary"
 	"testing"
+
+	"hopglass/internal/i18n"
 )
 
 func buildTLV(id byte, payload []byte) []byte {
@@ -237,6 +239,7 @@ func TestClassifyWifiDeviceAndMACVendor(t *testing.T) {
 		{"Phone hotspot", WifiAP{SSID: "iPhone (Данил)"}, "", WifiClassPhoneHotspot},
 		{"IoT ESP32", WifiAP{SSID: "ESP_8F221A", BSSID: "24:0A:C4:11:22:33"}, LookupMACVendor("24:0A:C4:11:22:33"), WifiClassIoT},
 		{"Hidden AP", WifiAP{SSID: "<Скрытая сеть>"}, "", WifiClassHidden},
+		{"Hidden AP EN", WifiAP{SSID: "<Hidden network>"}, "", WifiClassHidden},
 		{"Regular router", WifiAP{SSID: "Home_5G", BSSID: "50:FF:20:11:22:33"}, LookupMACVendor("50:FF:20:11:22:33"), WifiClassRouter},
 	}
 	for _, tc := range cases {
@@ -244,6 +247,17 @@ func TestClassifyWifiDeviceAndMACVendor(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
 		}
+	}
+
+	origLang := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origLang) })
+	i18n.SetMode(i18n.ModeRU)
+	if got := WifiClassDrone.Label(); got != "Дрон" {
+		t.Fatalf("[RU] WifiClassDrone.Label() = %q", got)
+	}
+	i18n.SetMode(i18n.ModeEN)
+	if got := WifiClassDrone.Label(); got != "Drone" {
+		t.Fatalf("[EN] WifiClassDrone.Label() = %q", got)
 	}
 }
 

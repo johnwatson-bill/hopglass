@@ -5,6 +5,8 @@ import (
 	"hash/fnv"
 	"math"
 	"strings"
+
+	"hopglass/internal/i18n"
 )
 
 const (
@@ -55,27 +57,27 @@ func FormatWifiDistance(meters float64) string {
 		return "—"
 	}
 	if meters < 10.0 {
-		return fmt.Sprintf("~%.1f м", meters)
+		return i18n.Tf("~%.1f м", "~%.1f m", meters)
 	}
 	if meters >= 50.0 {
-		return ">50 м"
+		return i18n.T(">50 м", ">50 m")
 	}
-	return fmt.Sprintf("~%.0f м", math.Round(meters))
+	return i18n.Tf("~%.0f м", "~%.0f m", math.Round(meters))
 }
 
-// WifiDistanceZone classifies indoor proximity in plain Russian.
+// WifiDistanceZone classifies indoor proximity in the active UI language.
 func WifiDistanceZone(meters float64) string {
 	switch {
 	case meters <= 0:
-		return "Нет данных"
+		return i18n.T("Нет данных", "No data")
 	case meters <= 2.5:
-		return "Очень близко (вплотную)"
+		return i18n.T("Очень близко (вплотную)", "Very close (right next to you)")
 	case meters <= 7.0:
-		return "Рядом (в комнате)"
+		return i18n.T("Рядом (в комнате)", "Nearby (same room)")
 	case meters <= 18.0:
-		return "За стеной / в соседней комнате"
+		return i18n.T("За стеной / в соседней комнате", "Through a wall / next room")
 	default:
-		return "Далеко / соседний этаж"
+		return i18n.T("Далеко / соседний этаж", "Far / another floor")
 	}
 }
 

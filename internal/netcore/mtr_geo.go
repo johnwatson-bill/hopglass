@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // HopGeoKind classifies an IP address for map placement and privacy rules.
@@ -69,11 +71,11 @@ type HopGeoInfo struct {
 func (g HopGeoInfo) ShortLabel() string {
 	switch g.Kind {
 	case GeoPrivate:
-		return "LAN (локальная сеть)"
+		return i18n.T("LAN (локальная сеть)", "LAN (local network)")
 	case GeoCGNAT:
-		return "CGNAT (провайдер)"
+		return i18n.T("CGNAT (провайдер)", "CGNAT (ISP)")
 	case GeoLookupFailed:
-		return "GeoIP недоступен"
+		return i18n.T("GeoIP недоступен", "GeoIP unavailable")
 	}
 	var parts []string
 	if g.CountryCode != "" {
@@ -319,10 +321,10 @@ func MaskIPForPrivacy(ipStr string, kind HopGeoKind, ttl int, isHome bool) strin
 		return "xxx.xxx.x.x"
 	}
 	if kind == GeoPrivate {
-		return "[скрыто LAN]"
+		return i18n.T("[скрыто LAN]", "[hidden LAN]")
 	}
 	if kind == GeoCGNAT {
-		return "[скрыто CGNAT]"
+		return i18n.T("[скрыто CGNAT]", "[hidden CGNAT]")
 	}
 	// Hide first two hops of local ISP perimeter (mirrors whilo-trace publish/privacy mode).
 	if ttl > 0 && ttl <= 2 {
@@ -711,7 +713,11 @@ func (r *HopGeoResolver) fetchIPAPIBatch(ctx context.Context, client *http.Clien
 	if err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.ipAPIBatchURL, bytes.NewReader(payload))
+	batchURL := r.ipAPIBatchURL
+	if strings.HasSuffix(batchURL, "&lang=ru") {
+		batchURL = strings.TrimSuffix(batchURL, "ru") + i18n.T("ru", "en")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, batchURL, bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
 	}
@@ -817,7 +823,7 @@ func (r *HopGeoResolver) fetchSingleFallback(ctx context.Context, client *http.C
 		}
 	}
 
-	errText := "GeoIP сервисы не вернули координаты"
+	errText := i18n.T("GeoIP сервисы не вернули координаты", "GeoIP services did not return coordinates")
 	if lastErr != nil {
 		errText = lastErr.Error()
 	}
@@ -831,7 +837,7 @@ func (r *HopGeoResolver) fetchSingleFallback(ctx context.Context, client *http.C
 
 func (r *HopGeoResolver) fetchFromIPWhoisSingle(ctx context.Context, client *http.Client, ip string) (HopGeoInfo, error) {
 	var resp ipWhoisAPIResponse
-	url := strings.TrimRight(r.ipWhoisBaseURL, "/") + "/" + ip + "?lang=ru"
+	url := strings.TrimRight(r.ipWhoisBaseURL, "/") + "/" + ip + "?lang=" + i18n.T("ru", "en")
 	if err := doJSONGet(ctx, client, url, &resp); err != nil {
 		return HopGeoInfo{}, err
 	}

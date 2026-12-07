@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // BLEDeviceClass categorizes discovered Bluetooth Low Energy devices.
@@ -23,6 +25,35 @@ const (
 	BLEClassBeacon     BLEDeviceClass = "Радиомаяк"
 	BLEClassUnknown    BLEDeviceClass = "BLE устройство"
 )
+
+// Label returns the localized display name of the BLE device class.
+func (c BLEDeviceClass) Label() string {
+	switch c {
+	case BLEClassTracker:
+		return i18n.T("Трекер / Метка", "Tracker / Tag")
+	case BLEClassPhone:
+		return i18n.T("Смартфон / ПК", "Phone / PC")
+	case BLEClassAudio:
+		return i18n.T("Аудио / Наушники", "Audio / Headphones")
+	case BLEClassWearable:
+		return i18n.T("Часы / Браслет", "Watch / Band")
+	case BLEClassSmartHome:
+		return i18n.T("Умный дом / Датчик", "Smart Home / Sensor")
+	case BLEClassPeripheral:
+		return i18n.T("Периферия (HID)", "Peripheral (HID)")
+	case BLEClassBeacon:
+		return i18n.T("Радиомаяк", "Beacon")
+	case BLEClassUnknown:
+		return i18n.T("BLE устройство", "BLE device")
+	default:
+		return string(c)
+	}
+}
+
+// String implements fmt.Stringer returning the localized class label.
+func (c BLEDeviceClass) String() string {
+	return c.Label()
+}
 
 // BLEManufacturerData represents one Bluetooth SIG Manufacturer Specific Data block.
 type BLEManufacturerData struct {
@@ -78,7 +109,7 @@ func (d BLEDevice) DisplayTitle() string {
 		return strings.TrimSpace(d.DeviceHint)
 	}
 	if strings.TrimSpace(d.Vendor) != "" {
-		return d.Vendor + " (" + string(d.Class) + ")"
+		return d.Vendor + " (" + d.Class.Label() + ")"
 	}
 	return "BLE " + d.Address
 }
@@ -274,22 +305,22 @@ func ParseBLEAdvertisement(raw RawBLEAdv) BLEDevice {
 		case 0x00DA: // Logitech
 			if dev.Class == BLEClassUnknown {
 				dev.Class = BLEClassPeripheral
-				dev.DeviceHint = "Logitech устройство"
+				dev.DeviceHint = i18n.T("Logitech устройство", "Logitech device")
 			}
 		case 0x0087, 0x0157, 0x0310: // Garmin / Amazfit / Fitbit
 			if dev.Class == BLEClassUnknown {
 				dev.Class = BLEClassWearable
-				dev.DeviceHint = dev.Vendor + " часы / браслет"
+				dev.DeviceHint = dev.Vendor + i18n.T(" часы / браслет", " watch / band")
 			}
 		case 0x0006: // Microsoft Swift Pair / CDP
 			if dev.Class == BLEClassUnknown {
 				dev.Class = BLEClassPhone
-				dev.DeviceHint = "Windows ПК / Microsoft"
+				dev.DeviceHint = i18n.T("Windows ПК / Microsoft", "Windows PC / Microsoft")
 			}
 		case 0x0499, 0x060F, 0x07D0, 0x0B0F: // Ruuvi / Hue / Tuya / Aqara
 			if dev.Class == BLEClassUnknown {
 				dev.Class = BLEClassSmartHome
-				dev.DeviceHint = dev.Vendor + " датчик / умный дом"
+				dev.DeviceHint = dev.Vendor + i18n.T(" датчик / умный дом", " sensor / smart home")
 			}
 		}
 	}
@@ -318,7 +349,7 @@ func ParseBLEAdvertisement(raw RawBLEAdv) BLEDevice {
 	case hasSvc("FEAA"):
 		if dev.Class == BLEClassUnknown {
 			dev.Class = BLEClassBeacon
-			dev.DeviceHint = "Eddystone маяк"
+			dev.DeviceHint = i18n.T("Eddystone маяк", "Eddystone beacon")
 		}
 	case hasSvc("FE95"):
 		if dev.Vendor == "" {
@@ -326,22 +357,22 @@ func ParseBLEAdvertisement(raw RawBLEAdv) BLEDevice {
 		}
 		if dev.Class == BLEClassUnknown {
 			dev.Class = BLEClassSmartHome
-			dev.DeviceHint = "Xiaomi MiBeacon (умный дом)"
+			dev.DeviceHint = i18n.T("Xiaomi MiBeacon (умный дом)", "Xiaomi MiBeacon (smart home)")
 		}
 	case hasSvc("FCD2"):
 		if dev.Class == BLEClassUnknown {
 			dev.Class = BLEClassSmartHome
-			dev.DeviceHint = "BTHome датчик"
+			dev.DeviceHint = i18n.T("BTHome датчик", "BTHome sensor")
 		}
 	case hasSvc("1812"):
 		if dev.Class == BLEClassUnknown {
 			dev.Class = BLEClassPeripheral
-			dev.DeviceHint = "Мышь / клавиатура (HID)"
+			dev.DeviceHint = i18n.T("Мышь / клавиатура (HID)", "Mouse / keyboard (HID)")
 		}
 	case hasSvc("180D") || hasSvc("1814"):
 		if dev.Class == BLEClassUnknown {
 			dev.Class = BLEClassWearable
-			dev.DeviceHint = "Фитнес-браслет / часы"
+			dev.DeviceHint = i18n.T("Фитнес-браслет / часы", "Fitness band / watch")
 		}
 	case hasSvc("FE9F") || hasSvc("FE2C") || hasSvc("FCF1"):
 		if dev.Vendor == "" {
@@ -390,7 +421,7 @@ func parseAppleContinuity(dev *BLEDevice, data []byte) {
 			dev.DeviceHint = "Apple AirTag / FindMy"
 		} else if dev.Class == BLEClassUnknown {
 			dev.Class = BLEClassPhone
-			dev.DeviceHint = "Apple FindMy (устройство)"
+			dev.DeviceHint = i18n.T("Apple FindMy (устройство)", "Apple FindMy (device)")
 		}
 	case 0x02: // iBeacon (0x02, 0x15, 16B UUID, 2B Major, 2B Minor, 1B TxPower)
 		dev.Class = BLEClassBeacon
@@ -418,7 +449,7 @@ func parseAppleContinuity(dev *BLEDevice, data []byte) {
 			case 0x0A20:
 				dev.DeviceHint = "AirPods Max"
 			case 0x0320, 0x0520, 0x0620, 0x0920, 0x0B20:
-				dev.DeviceHint = "Beats наушники"
+				dev.DeviceHint = i18n.T("Beats наушники", "Beats headphones")
 			}
 		}
 	case 0x10: // Nearby Info (iPhone / iPad / Mac)
@@ -429,7 +460,7 @@ func parseAppleContinuity(dev *BLEDevice, data []byte) {
 	case 0x0C, 0x05, 0x09: // Handoff / AirDrop / AirPlay
 		if dev.Class == BLEClassUnknown {
 			dev.Class = BLEClassPhone
-			dev.DeviceHint = "Apple устройство"
+			dev.DeviceHint = i18n.T("Apple устройство", "Apple device")
 		}
 	}
 }

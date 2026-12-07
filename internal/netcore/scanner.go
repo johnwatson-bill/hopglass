@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // LANHost describes a discovered device on the local subnet (IP Scanner / ARP).
@@ -141,15 +143,15 @@ func ScanSubnet(ctx context.Context, cidr string, bind SourceBinding, onProgress
 	}
 	_, ipNet, err := net.ParseCIDR(cidr)
 	if err != nil {
-		return nil, fmt.Errorf("некорректная подсеть CIDR (%q): %w", cidr, err)
+		return nil, fmt.Errorf(i18n.T("некорректная подсеть CIDR (%q): %w", "invalid CIDR subnet (%q): %w"), cidr, err)
 	}
 	ip4 := ipNet.IP.To4()
 	if ip4 == nil {
-		return nil, errors.New("IP-сканер поддерживает подсети IPv4 (например: 192.168.1.0/24)")
+		return nil, errors.New(i18n.T("IP-сканер поддерживает подсети IPv4 (например: 192.168.1.0/24)", "IP scanner supports IPv4 subnets (e.g. 192.168.1.0/24)"))
 	}
 	ones, bits := ipNet.Mask.Size()
 	if bits != 32 || ones < 22 {
-		return nil, errors.New("максимальный размер сканируемой подсети: /22 (1022 адреса)")
+		return nil, errors.New(i18n.T("максимальный размер сканируемой подсети: /22 (1022 адреса)", "maximum scannable subnet size: /22 (1022 hosts)"))
 	}
 
 	base := binary.BigEndian.Uint32(ip4)
@@ -255,7 +257,7 @@ func ipv4Order(s string) uint32 {
 func SendWakeOnLAN(macStr, broadcastIP string, bind SourceBinding) error {
 	hw, err := net.ParseMAC(strings.TrimSpace(macStr))
 	if err != nil || len(hw) != 6 {
-		return fmt.Errorf("некорректный MAC-адрес (%q), ожидается формат AA:BB:CC:DD:EE:FF", macStr)
+		return fmt.Errorf(i18n.T("некорректный MAC-адрес (%q), ожидается формат AA:BB:CC:DD:EE:FF", "invalid MAC address (%q), expected AA:BB:CC:DD:EE:FF"), macStr)
 	}
 	bcast := strings.TrimSpace(broadcastIP)
 	if bcast == "" {
@@ -273,7 +275,7 @@ func SendWakeOnLAN(macStr, broadcastIP string, bind SourceBinding) error {
 	dialer := MakeUDPDialer(bind, 3*time.Second)
 	conn, err := dialer.Dial("udp4", net.JoinHostPort(bcast, "9"))
 	if err != nil {
-		return fmt.Errorf("ошибка отправки Magic Packet: %w", err)
+		return fmt.Errorf(i18n.T("ошибка отправки Magic Packet: %w", "failed to send Magic Packet: %w"), err)
 	}
 	defer conn.Close()
 	_, err = conn.Write(packet)
@@ -285,7 +287,7 @@ func CalculateSubnet(input string) SubnetInfo {
 	input = strings.TrimSpace(input)
 	res := SubnetInfo{Input: input}
 	if input == "" {
-		res.Error = "введите IP/префикс (например: 192.168.1.42/24)"
+		res.Error = i18n.T("введите IP/префикс (например: 192.168.1.42/24)", "enter IP/prefix (e.g. 192.168.1.42/24)")
 		return res
 	}
 	if !strings.Contains(input, "/") {
@@ -293,12 +295,12 @@ func CalculateSubnet(input string) SubnetInfo {
 	}
 	ip, ipNet, err := net.ParseCIDR(input)
 	if err != nil {
-		res.Error = fmt.Sprintf("некорректный формат CIDR: %v", err)
+		res.Error = i18n.Tf("некорректный формат CIDR: %v", "invalid CIDR format: %v", err)
 		return res
 	}
 	ip4 := ip.To4()
 	if ip4 == nil {
-		res.Error = "поддерживается расчёт IPv4 подсетей"
+		res.Error = i18n.T("поддерживается расчёт IPv4 подсетей", "only IPv4 subnet calculation is supported")
 		return res
 	}
 	ones, _ := ipNet.Mask.Size()
@@ -327,9 +329,9 @@ func CalculateSubnet(input string) SubnetInfo {
 		usable = total - 2
 	}
 
-	scope := "Публичный (Global)"
+	scope := i18n.T("Публичный (Global)", "Public (Global)")
 	if ip4.IsPrivate() {
-		scope = "Частный (RFC 1918 LAN)"
+		scope = i18n.T("Частный (RFC 1918 LAN)", "Private (RFC 1918 LAN)")
 	} else if ip4.IsLoopback() {
 		scope = "Loopback"
 	} else if ip4.IsLinkLocalUnicast() {

@@ -16,6 +16,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 )
@@ -104,7 +105,7 @@ func newMTRTab(onUpdate func(), initialHost string) *mtrTab {
 func (t *mtrTab) startTrace(a *App) {
 	host := netcore.CleanHostInput(t.hostEd.Text())
 	if host == "" {
-		t.setStatus("Введите хост или IP-адрес")
+		t.setStatus(i18n.T("Введите хост или IP-адрес", "Enter a host or IP address"))
 		return
 	}
 	port, err := strconv.Atoi(strings.TrimSpace(t.portEd.Text()))
@@ -152,7 +153,7 @@ func (t *mtrTab) startTrace(a *App) {
 
 func (t *mtrTab) exportSnapshot(a *App, snap netcore.MTRSnapshot, kind string) {
 	if len(snap.Hops) == 0 {
-		t.setStatus("Нет данных для экспорта — сначала запустите трассировку")
+		t.setStatus(i18n.T("Нет данных для экспорта — сначала запустите трассировку", "Nothing to export — start a trace first"))
 		return
 	}
 	var content, defName, defExt string
@@ -168,28 +169,32 @@ func (t *mtrTab) exportSnapshot(a *App, snap netcore.MTRSnapshot, kind string) {
 		content = snap.ExportTXT()
 		defName = fmt.Sprintf("mtr-%s-%s.txt", safeHost, stamp)
 		defExt = "txt"
-		filters = []string{"Text Report (*.txt)", "*.txt", "All Files (*.*)", "*.*"}
+		filters = []string{i18n.T("Текстовый отчёт (*.txt)", "Text Report (*.txt)"), "*.txt", i18n.T("Все файлы (*.*)", "All Files (*.*)"), "*.*"}
 	case "csv":
 		content = snap.ExportCSV()
 		defName = fmt.Sprintf("mtr-%s-%s.csv", safeHost, stamp)
 		defExt = "csv"
-		filters = []string{"CSV Table (*.csv)", "*.csv", "All Files (*.*)", "*.*"}
+		filters = []string{i18n.T("Таблица CSV (*.csv)", "CSV Table (*.csv)"), "*.csv", i18n.T("Все файлы (*.*)", "All Files (*.*)"), "*.*"}
 	case "json":
 		content = snap.ExportJSON()
 		defName = fmt.Sprintf("mtr-%s-%s.json", safeHost, stamp)
 		defExt = "json"
-		filters = []string{"JSON Report (*.json)", "*.json", "All Files (*.*)", "*.*"}
+		filters = []string{i18n.T("Отчёт JSON (*.json)", "JSON Report (*.json)"), "*.json", i18n.T("Все файлы (*.*)", "All Files (*.*)"), "*.*"}
 	}
 
+	title := i18n.T("Экспорт результатов MTR", "Export MTR Results")
+	saveErrPrefix := i18n.T("Ошибка сохранения: ", "Save error: ")
+	savedPrefix := i18n.T("Сохранено: ", "Saved: ")
+
 	go func() {
-		path, ok := platform.SaveFileDialog(a.hwnd, "Экспорт результатов MTR", defName, defExt, filters...)
+		path, ok := platform.SaveFileDialog(a.hwnd, title, defName, defExt, filters...)
 		if !ok || path == "" {
 			return
 		}
 		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-			a.setMTRStatus("Ошибка сохранения: " + err.Error())
+			a.setMTRStatus(saveErrPrefix + err.Error())
 		} else {
-			a.setMTRStatus("Сохранено: " + path)
+			a.setMTRStatus(savedPrefix + path)
 		}
 	}()
 }
@@ -249,14 +254,14 @@ func (t *mtrTab) layoutWithSnapshot(gtx C, a *App, snap netcore.MTRSnapshot) D {
 	}
 	if t.ispReportBtn.Clicked(gtx) {
 		if len(snap.Hops) == 0 {
-			t.setStatus("Нет данных — сначала запустите трассировку")
+			t.setStatus(i18n.T("Нет данных — сначала запустите трассировку", "No data — start a trace first"))
 		} else {
 			rep := netcore.FormatISPReport(snap, t.privacyMode.Value)
 			if err := platform.CopyToClipboard(rep); err == nil {
 				t.ispCopyUntil = time.Now().Add(1800 * time.Millisecond)
-				t.setStatus("Отчёт для провайдера скопирован")
+				t.setStatus(i18n.T("Отчёт для провайдера скопирован", "ISP report copied"))
 			} else {
-				t.setStatus("Ошибка буфера обмена: " + err.Error())
+				t.setStatus(i18n.T("Ошибка буфера обмена: ", "Clipboard error: ") + err.Error())
 			}
 		}
 	}
@@ -274,13 +279,13 @@ func (t *mtrTab) layoutWithSnapshot(gtx C, a *App, snap netcore.MTRSnapshot) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Flexed(1, func(gtx C) D {
-								return TextInput(gtx, th, &t.hostEd, "Хост или IP (например: 1.1.1.1, cloudflare.com)", true)
+								return TextInput(gtx, th, &t.hostEd, i18n.T("Хост или IP (например: 1.1.1.1, cloudflare.com)", "Host or IP (e.g. 1.1.1.1, cloudflare.com)"), true)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								lbl := "История"
+								lbl := i18n.T("История", "History")
 								if t.showHistory {
-									lbl = "Скрыть"
+									lbl = i18n.T("Скрыть", "Hide")
 								}
 								return PillButton(gtx, th, &t.historyBtn, lbl, BtnSecondary)
 							}),
@@ -296,7 +301,7 @@ func (t *mtrTab) layoutWithSnapshot(gtx C, a *App, snap netcore.MTRSnapshot) D {
 								return layout.Inset{Left: unit.Dp(8)}.Layout(gtx, func(gtx C) D {
 									return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 										layout.Rigid(func(gtx C) D {
-											return SingleLineSans(gtx, th, unit.Sp(12), font.Normal, p.TextMuted, "Порт:")
+											return SingleLineSans(gtx, th, unit.Sp(12), font.Normal, p.TextMuted, i18n.T("Порт:", "Port:"))
 										}),
 										layout.Rigid(layout.Spacer{Width: unit.Dp(5)}.Layout),
 										layout.Rigid(func(gtx C) D {
@@ -332,7 +337,7 @@ func (t *mtrTab) layoutWithSnapshot(gtx C, a *App, snap netcore.MTRSnapshot) D {
 						return layout.Inset{Top: unit.Dp(8)}.Layout(gtx, func(gtx C) D {
 							var chips []layout.FlexChild
 							chips = append(chips, layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextDim, "Последние:")
+								return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextDim, i18n.T("Последние:", "Recent:"))
 							}))
 							for i, h := range a.cfg.MTRHistory {
 								idx := i
@@ -361,7 +366,7 @@ func (t *mtrTab) layoutWithSnapshot(gtx C, a *App, snap netcore.MTRSnapshot) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Интервал (с):")
+								return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Интервал (с):", "Interval (s):"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(5)}.Layout),
 							layout.Rigid(func(gtx C) D {
@@ -371,7 +376,7 @@ func (t *mtrTab) layoutWithSnapshot(gtx C, a *App, snap netcore.MTRSnapshot) D {
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Пакет:")
+								return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Пакет:", "Packet:"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(5)}.Layout),
 							layout.Rigid(func(gtx C) D {
@@ -385,15 +390,15 @@ func (t *mtrTab) layoutWithSnapshot(gtx C, a *App, snap netcore.MTRSnapshot) D {
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								return ToggleSwitch(gtx, th, &t.privacyMode, "Приватность")
+								return ToggleSwitch(gtx, th, &t.privacyMode, i18n.T("Приватность", "Privacy"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Flexed(1, func(gtx C) D { return D{} }),
 							layout.Rigid(func(gtx C) D {
-								lbl := "Отчёт ISP"
+								lbl := i18n.T("Отчёт ISP", "ISP Report")
 								st := BtnSecondary
 								if ispCopied {
-									lbl = "Скопировано"
+									lbl = i18n.T("Скопировано", "Copied")
 									st = BtnPrimary
 								}
 								return CompactButton(gtx, th, &t.ispReportBtn, lbl, st)
@@ -420,10 +425,10 @@ func (t *mtrTab) layoutWithSnapshot(gtx C, a *App, snap netcore.MTRSnapshot) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Flexed(1, func(gtx C) D {
-								title := "Трассировка маршрута (Visual MTR)"
+								title := i18n.T("Трассировка маршрута (Visual MTR)", "Route Trace (Visual MTR)")
 								if snap.Target != "" {
 									if snap.ResolvedIP != "" {
-										title = fmt.Sprintf("%s (%s) · %s · Раундов: %d", snap.Target, snap.ResolvedIP, snap.Mode, snap.Rounds)
+										title = i18n.Tf("%s (%s) · %s · Раундов: %d", "%s (%s) · %s · Rounds: %d", snap.Target, snap.ResolvedIP, snap.Mode, snap.Rounds)
 									} else {
 										title = fmt.Sprintf("%s · %s", snap.Target, snap.Mode)
 									}
@@ -434,7 +439,11 @@ func (t *mtrTab) layoutWithSnapshot(gtx C, a *App, snap netcore.MTRSnapshot) D {
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								d, _ := SmallSegmentedControl(gtx, th, []string{"Карта + Таблица", "Карта", "Таблица"}, t.viewClicks[:], &t.viewMode)
+								d, _ := SmallSegmentedControl(gtx, th, []string{
+									i18n.T("Карта + Таблица", "Map + Table"),
+									i18n.T("Карта", "Map"),
+									i18n.T("Таблица", "Table"),
+								}, t.viewClicks[:], &t.viewMode)
 								return d
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
@@ -508,7 +517,7 @@ func (t *mtrTab) layoutTableSection(gtx C, th *Theme, snap netcore.MTRSnapshot) 
 		layout.Flexed(1, func(gtx C) D {
 			if len(snap.Hops) == 0 {
 				return layout.Center.Layout(gtx, func(gtx C) D {
-					return Label(gtx, th, unit.Sp(13), font.Normal, p.TextDim, "Введите домен или IP и нажмите Start для запуска визуального MTR")
+					return Label(gtx, th, unit.Sp(13), font.Normal, p.TextDim, i18n.T("Введите домен или IP и нажмите Start для запуска визуального MTR", "Enter a domain or IP and click Start to run Visual MTR"))
 				})
 			}
 			return material.List(th.Mat, &t.tableList).Layout(gtx, len(snap.Hops), func(gtx C, i int) D {
@@ -533,7 +542,7 @@ func (t *mtrTab) layoutHeaderRow(gtx C, th *Theme) D {
 			hdr(112, "IP Address"),
 			layout.Flexed(1.05, func(gtx C) D {
 				return ClippedFlex(gtx, func(gtx C) D {
-					return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Локация / ASN")
+					return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Локация / ASN", "Location / ASN"))
 				})
 			}),
 			layout.Flexed(0.95, func(gtx C) D {
@@ -692,23 +701,23 @@ func (t *mtrTab) layoutDiagnosisAndTimeline(gtx C, th *Theme, snap netcore.MTRSn
 	var tag string
 	switch diag.Severity {
 	case "crit":
-		pillBg, pillFg, tag = p.RedSoft, p.Red, "ПРОБЛЕМА"
+		pillBg, pillFg, tag = p.RedSoft, p.Red, i18n.T("ПРОБЛЕМА", "ISSUE")
 	case "warn":
-		pillBg, pillFg, tag = p.AmberSoft, p.Amber, "ВНИМАНИЕ"
+		pillBg, pillFg, tag = p.AmberSoft, p.Amber, i18n.T("ВНИМАНИЕ", "WARNING")
 	case "ok":
-		pillBg, pillFg, tag = p.GreenSoft, p.Green, "НОРМА"
+		pillBg, pillFg, tag = p.GreenSoft, p.Green, i18n.T("НОРМА", "OK")
 	default:
-		pillBg, pillFg, tag = p.AccentSoft, p.Accent, "ИНФО"
+		pillBg, pillFg, tag = p.AccentSoft, p.Accent, i18n.T("ИНФО", "INFO")
 	}
 
 	// Pick timeline source: selected hop if any, else reached destination, else last responding hop
 	var tlHop *netcore.HopStats
-	tlLabel := "Цель"
+	tlLabel := i18n.T("Цель", "Target")
 	if t.mapView != nil && t.mapView.selectedTTL > 0 {
 		for i := range snap.Hops {
 			if snap.Hops[i].TTL == t.mapView.selectedTTL {
 				tlHop = &snap.Hops[i]
-				tlLabel = fmt.Sprintf("Хоп #%d", tlHop.TTL)
+				tlLabel = i18n.Tf("Хоп #%d", "Hop #%d", tlHop.TTL)
 				break
 			}
 		}
@@ -717,7 +726,7 @@ func (t *mtrTab) layoutDiagnosisAndTimeline(gtx C, th *Theme, snap netcore.MTRSn
 		for i := range snap.Hops {
 			if snap.Hops[i].Reached {
 				tlHop = &snap.Hops[i]
-				tlLabel = fmt.Sprintf("Цель (#%d)", tlHop.TTL)
+				tlLabel = i18n.Tf("Цель (#%d)", "Target (#%d)", tlHop.TTL)
 				break
 			}
 		}
@@ -726,7 +735,7 @@ func (t *mtrTab) layoutDiagnosisAndTimeline(gtx C, th *Theme, snap netcore.MTRSn
 		for i := len(snap.Hops) - 1; i >= 0; i-- {
 			if snap.Hops[i].Recv > 0 {
 				tlHop = &snap.Hops[i]
-				tlLabel = fmt.Sprintf("Хоп #%d", tlHop.TTL)
+				tlLabel = i18n.Tf("Хоп #%d", "Hop #%d", tlHop.TTL)
 				break
 			}
 		}
@@ -739,7 +748,7 @@ func (t *mtrTab) layoutDiagnosisAndTimeline(gtx C, th *Theme, snap netcore.MTRSn
 		samples = tlHop.History
 		p95 = tlHop.P95Ms
 		if tlHop.Recv > 0 {
-			tlMeta = fmt.Sprintf("%s · P95 %.1f ms · %d сэмплов", tlLabel, p95, len(samples))
+			tlMeta = i18n.Tf("%s · P95 %.1f ms · %d сэмплов", "%s · P95 %.1f ms · %d samples", tlLabel, p95, len(samples))
 		}
 	}
 
@@ -775,7 +784,7 @@ func (t *mtrTab) layoutDiagnosisAndTimeline(gtx C, th *Theme, snap netcore.MTRSn
 		layout.Flexed(0.85, func(gtx C) D {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 				layout.Rigid(func(gtx C) D {
-					return SingleLineMono(gtx, th, unit.Sp(10), font.Normal, p.TextDim, "Таймлайн: "+tlMeta)
+					return SingleLineMono(gtx, th, unit.Sp(10), font.Normal, p.TextDim, i18n.T("Таймлайн: ", "Timeline: ")+tlMeta)
 				}),
 				layout.Rigid(layout.Spacer{Height: unit.Dp(3)}.Layout),
 				layout.Rigid(func(gtx C) D {

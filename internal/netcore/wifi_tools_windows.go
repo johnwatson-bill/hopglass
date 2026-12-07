@@ -10,6 +10,7 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"hopglass/internal/i18n"
 )
 
 var (
@@ -56,14 +57,14 @@ func ListSavedWifiProfiles() ([]SavedWifiProfile, error) {
 	var handle windows.Handle
 	ret, _, _ := procWlanOpenHandle.Call(2, 0, uintptr(unsafe.Pointer(&negotiated)), uintptr(unsafe.Pointer(&handle)))
 	if ret != 0 {
-		return nil, errors.New("служба WLAN недоступна")
+		return nil, errors.New(i18n.T("служба WLAN недоступна", "WLAN service unavailable"))
 	}
 	defer procWlanCloseHandle.Call(uintptr(handle), 0)
 
 	var ifListPtr *wlanInterfaceInfoList
 	ret, _, _ = procWlanEnumInterfaces.Call(uintptr(handle), 0, uintptr(unsafe.Pointer(&ifListPtr)))
 	if ret != 0 || ifListPtr == nil || ifListPtr.NumberOfItems == 0 {
-		return nil, errors.New("Wi-Fi адаптер не найден")
+		return nil, errors.New(i18n.T("Wi-Fi адаптер не найден", "Wi-Fi adapter not found"))
 	}
 	defer procWlanFreeMemory.Call(uintptr(unsafe.Pointer(ifListPtr)))
 
@@ -73,7 +74,7 @@ func ListSavedWifiProfiles() ([]SavedWifiProfile, error) {
 	var profListPtr *wlanProfileInfoList
 	ret, _, _ = procWlanGetProfileList.Call(uintptr(handle), uintptr(unsafe.Pointer(&guid)), 0, uintptr(unsafe.Pointer(&profListPtr)))
 	if ret != 0 || profListPtr == nil {
-		return nil, errors.New("не удалось прочитать список Wi-Fi профилей")
+		return nil, errors.New(i18n.T("не удалось прочитать список Wi-Fi профилей", "failed to read Wi-Fi profile list"))
 	}
 	defer procWlanFreeMemory.Call(uintptr(unsafe.Pointer(profListPtr)))
 
@@ -128,20 +129,20 @@ func ListSavedWifiProfiles() ([]SavedWifiProfile, error) {
 func DeleteSavedWifiProfile(name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return errors.New("пустое имя профиля")
+		return errors.New(i18n.T("пустое имя профиля", "empty profile name"))
 	}
 	var negotiated uint32
 	var handle windows.Handle
 	ret, _, _ := procWlanOpenHandle.Call(2, 0, uintptr(unsafe.Pointer(&negotiated)), uintptr(unsafe.Pointer(&handle)))
 	if ret != 0 {
-		return errors.New("служба WLAN недоступна")
+		return errors.New(i18n.T("служба WLAN недоступна", "WLAN service unavailable"))
 	}
 	defer procWlanCloseHandle.Call(uintptr(handle), 0)
 
 	var ifListPtr *wlanInterfaceInfoList
 	ret, _, _ = procWlanEnumInterfaces.Call(uintptr(handle), 0, uintptr(unsafe.Pointer(&ifListPtr)))
 	if ret != 0 || ifListPtr == nil || ifListPtr.NumberOfItems == 0 {
-		return errors.New("Wi-Fi адаптер не найден")
+		return errors.New(i18n.T("Wi-Fi адаптер не найден", "Wi-Fi adapter not found"))
 	}
 	defer procWlanFreeMemory.Call(uintptr(unsafe.Pointer(ifListPtr)))
 
@@ -154,7 +155,7 @@ func DeleteSavedWifiProfile(name string) error {
 	}
 	ret, _, _ = procWlanDeleteProfile.Call(uintptr(handle), uintptr(unsafe.Pointer(&guid)), uintptr(unsafe.Pointer(nameUTF16)), 0)
 	if ret != 0 {
-		return errors.New("не удалось удалить профиль Wi-Fi")
+		return errors.New(i18n.T("не удалось удалить профиль Wi-Fi", "failed to delete Wi-Fi profile"))
 	}
 	return nil
 }
@@ -170,7 +171,7 @@ func RevealSavedWifiPassword(name string) (string, error) {
 			return p.Password, nil
 		}
 	}
-	return "", errors.New("профиль Wi-Fi не найден")
+	return "", errors.New(i18n.T("профиль Wi-Fi не найден", "Wi-Fi profile not found"))
 }
 
 func formatWifiAuth(raw string) string {
@@ -184,7 +185,7 @@ func formatWifiAuth(raw string) string {
 	case "WPA2":
 		return "WPA2-Enterprise"
 	case "OPEN":
-		return "Открытая"
+		return i18n.T("Открытая", "Open")
 	default:
 		if raw == "" {
 			return "—"

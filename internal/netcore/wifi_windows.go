@@ -3,12 +3,12 @@
 package netcore
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"hopglass/internal/i18n"
 )
 
 var (
@@ -155,7 +155,7 @@ func ScanWiFi(triggerActiveScan bool) WifiStatus {
 	var st WifiStatus
 
 	if procWlanOpenHandle.Find() != nil {
-		st.Error = "Служба Wi-Fi (wlanapi.dll) недоступна на этой системе."
+		st.Error = i18n.T("Служба Wi-Fi (wlanapi.dll) недоступна на этой системе.", "Wi-Fi service (wlanapi.dll) is unavailable on this system.")
 		return st
 	}
 
@@ -163,7 +163,7 @@ func ScanWiFi(triggerActiveScan bool) WifiStatus {
 	var handle uintptr
 	r, _, _ := procWlanOpenHandle.Call(2, 0, uintptr(unsafe.Pointer(&negotiated)), uintptr(unsafe.Pointer(&handle)))
 	if r != 0 {
-		st.Error = fmt.Sprintf("Не удалось открыть WlanApi (код %d). Возможно, служба WLAN AutoConfig отключена.", r)
+		st.Error = i18n.Tf("Не удалось открыть WlanApi (код %d). Возможно, служба WLAN AutoConfig отключена.", "Failed to open WlanApi (code %d). WLAN AutoConfig service may be disabled.", r)
 		return st
 	}
 	defer procWlanCloseHandle.Call(handle, 0)
@@ -171,7 +171,7 @@ func ScanWiFi(triggerActiveScan bool) WifiStatus {
 	var ifListPtr *wlanInterfaceInfoList
 	r, _, _ = procWlanEnumInterfaces.Call(handle, 0, uintptr(unsafe.Pointer(&ifListPtr)))
 	if r != 0 || ifListPtr == nil || ifListPtr.NumberOfItems == 0 {
-		st.Error = "Активные Wi-Fi адаптеры не обнаружены."
+		st.Error = i18n.T("Активные Wi-Fi адаптеры не обнаружены.", "No active Wi-Fi adapters detected.")
 		return st
 	}
 	defer procWlanFreeMemory.Call(uintptr(unsafe.Pointer(ifListPtr)))
@@ -208,7 +208,7 @@ func ScanWiFi(triggerActiveScan bool) WifiStatus {
 	)
 	if r == uintptr(windows.ERROR_ACCESS_DENIED) {
 		st.LocationBlocked = true
-		st.Error = "Windows 11 блокирует доступ к данным Wi-Fi: включите службы геолокации в параметрах конфиденциальности."
+		st.Error = i18n.T("Windows 11 блокирует доступ к данным Wi-Fi: включите службы геолокации в параметрах конфиденциальности.", "Windows 11 is blocking Wi-Fi data access: enable Location Services in Privacy settings.")
 		return st
 	}
 	if r == 0 && connPtr != nil {
@@ -243,7 +243,7 @@ func ScanWiFi(triggerActiveScan bool) WifiStatus {
 	)
 	if r == uintptr(windows.ERROR_ACCESS_DENIED) {
 		st.LocationBlocked = true
-		st.Error = "Windows 11 требует разрешение геолокации для сканирования соседних Wi-Fi сетей."
+		st.Error = i18n.T("Windows 11 требует разрешение геолокации для сканирования соседних Wi-Fi сетей.", "Windows 11 requires Location permission to scan nearby Wi-Fi networks.")
 		return st
 	}
 	if r == 0 && bssListPtr != nil {
@@ -260,7 +260,7 @@ func ScanWiFi(triggerActiveScan bool) WifiStatus {
 			}
 			ssid := strings.TrimSpace(string(e.Dot11Ssid.SSID[:n]))
 			if ssid == "" {
-				ssid = "<Скрытая сеть>"
+				ssid = HiddenSSIDLabel()
 			}
 			bssid := formatBSSID(e.Dot11Bssid)
 			band, ch, mhz := freqKHzToBandChannel(e.ChCenterFrequency)

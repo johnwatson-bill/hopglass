@@ -13,6 +13,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 )
 
@@ -44,7 +45,8 @@ type lanTab struct {
 	wolMACEd   widget.Editor
 	wolBcastEd widget.Editor
 	wolSendBtn widget.Clickable
-	wolStatus  string
+	wolErr     string
+	wolSentMAC string
 }
 
 func newLANTab(defaultCIDR string) *lanTab {
@@ -144,7 +146,8 @@ func (t *lanTab) layout(gtx C, a *App) D {
 	hosts := append([]netcore.LANHost(nil), t.hosts...)
 	arpEntries := append([]netcore.ARPEntry(nil), t.arpEntries...)
 	arpLoaded := t.arpLoaded
-	wolStatus := t.wolStatus
+	wolErr := t.wolErr
+	wolSentMAC := t.wolSentMAC
 	t.mu.Unlock()
 
 	if t.subIdx == 1 && !arpLoaded {
@@ -165,11 +168,13 @@ func (t *lanTab) layout(gtx C, a *App) D {
 		bcast := t.wolBcastEd.Text()
 		if err := netcore.SendWakeOnLAN(mac, bcast, a.currentBinding()); err != nil {
 			t.mu.Lock()
-			t.wolStatus = "Ошибка: " + err.Error()
+			t.wolErr = err.Error()
+			t.wolSentMAC = ""
 			t.mu.Unlock()
 		} else {
 			t.mu.Lock()
-			t.wolStatus = "Magic Packet отправлен на " + mac
+			t.wolErr = ""
+			t.wolSentMAC = mac
 			t.mu.Unlock()
 		}
 	}
@@ -177,8 +182,8 @@ func (t *lanTab) layout(gtx C, a *App) D {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx C) D {
 			d, _ := SmallSegmentedControl(gtx, th, []string{
-				fmt.Sprintf("IP-сканер подсети (%d)", len(hosts)),
-				fmt.Sprintf("ARP-таблица (%d)", len(arpEntries)),
+				i18n.Tf("IP-сканер подсети (%d)", "IP Scanner (%d)", len(hosts)),
+				i18n.Tf("ARP-таблица (%d)", "ARP Table (%d)", len(arpEntries)),
 				"Wake-on-LAN (WoL)",
 			}, t.subClicks[:], &t.subIdx)
 			return d
@@ -191,7 +196,7 @@ func (t *lanTab) layout(gtx C, a *App) D {
 			case 1:
 				return t.layoutARP(gtx, a, arpEntries)
 			default:
-				return t.layoutWOL(gtx, th, wolStatus)
+				return t.layoutWOL(gtx, th, wolErr, wolSentMAC)
 			}
 		}),
 	)
@@ -209,19 +214,19 @@ func (t *lanTab) layoutScanner(gtx C, a *App, scanning bool, scanned, total int,
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return TextInput(gtx, th, &t.cidrEd, "Подсеть CIDR (например: 192.168.1.0/24)", true)
+						return TextInput(gtx, th, &t.cidrEd, i18n.T("Подсеть CIDR (например: 192.168.1.0/24)", "Subnet CIDR (e.g. 192.168.1.0/24)"), true)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						if scanning {
 							return PillButton(gtx, th, &t.scanBtn, "Stop", BtnDanger)
 						}
-						return PillButton(gtx, th, &t.scanBtn, "Сканировать LAN", BtnPrimary)
+						return PillButton(gtx, th, &t.scanBtn, i18n.T("Сканировать LAN", "Scan LAN"), BtnPrimary)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						if total > 0 {
-							return Badge(gtx, th, fmt.Sprintf("%d/%d · найдено %d", scanned, total, len(hosts)), p.AccentSoft, p.Accent)
+							return Badge(gtx, th, i18n.Tf("%d/%d · найдено %d", "%d/%d · found %d", scanned, total, len(hosts)), p.AccentSoft, p.Accent)
 						}
 						return D{}
 					}),
@@ -255,7 +260,9 @@ func (t *lanTab) layoutScanner(gtx C, a *App, scanning bool, scanned, total int,
 							return ClippedFixed(gtx, 72, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "RTT") })
 						}),
 						layout.Rigid(func(gtx C) D {
-							return ClippedFixed(gtx, 82, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Метод") })
+							return ClippedFixed(gtx, 82, func(gtx C) D {
+								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Метод", "Method"))
+							})
 						}),
 						layout.Rigid(func(gtx C) D {
 							return ClippedFixed(gtx, 62, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "WoL") })
@@ -268,7 +275,7 @@ func (t *lanTab) layoutScanner(gtx C, a *App, scanning bool, scanned, total int,
 			layout.Flexed(1, func(gtx C) D {
 				if len(hosts) == 0 {
 					return layout.Center.Layout(gtx, func(gtx C) D {
-						return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, "Нажмите «Сканировать LAN» для обнаружения устройств в локальной сети (ICMP + ARP)")
+						return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, i18n.T("Нажмите «Сканировать LAN» для обнаружения устройств в локальной сети (ICMP + ARP)", "Click Scan LAN to discover devices on your local network (ICMP + ARP)"))
 					})
 				}
 				return material.List(th.Mat, &t.scanList).Layout(gtx, len(hosts), func(gtx C, i int) D {
@@ -334,11 +341,13 @@ func (t *lanTab) layoutARP(gtx C, a *App, entries []netcore.ARPEntry) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, "Таблица соседей ARP (IPv4)")
+						return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, i18n.T("Таблица соседей ARP (IPv4)", "ARP Neighbor Table (IPv4)"))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Flexed(1, func(gtx C) D { return D{} }),
-					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.arpRefreshBtn, "Обновить ARP", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return CompactButton(gtx, th, &t.arpRefreshBtn, i18n.T("Обновить ARP", "Refresh ARP"), BtnSecondary)
+					}),
 				)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
@@ -355,11 +364,13 @@ func (t *lanTab) layoutARP(gtx C, a *App, entries []netcore.ARPEntry) D {
 							return ClippedFixed(gtx, 130, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Vendor") })
 						}),
 						layout.Rigid(func(gtx C) D {
-							return ClippedFixed(gtx, 90, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Тип") })
+							return ClippedFixed(gtx, 90, func(gtx C) D {
+								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Тип", "Type"))
+							})
 						}),
 						layout.Flexed(1, func(gtx C) D {
 							return ClippedFlex(gtx, func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Интерфейс")
+								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Интерфейс", "Interface"))
 							})
 						}),
 					)
@@ -402,23 +413,26 @@ func (t *lanTab) layoutARP(gtx C, a *App, entries []netcore.ARPEntry) D {
 	})
 }
 
-func (t *lanTab) layoutWOL(gtx C, th *Theme, status string) D {
+func (t *lanTab) layoutWOL(gtx C, th *Theme, wolErr, wolSentMAC string) D {
 	p := th.Palette
 	return GlassCard(gtx, p, unit.Dp(18), func(gtx C) D {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx C) D {
-				return SingleLineSans(gtx, th, unit.Sp(15), font.Bold, p.Text, "Wake-on-LAN (Удалённое включение ПК)")
+				return SingleLineSans(gtx, th, unit.Sp(15), font.Bold, p.Text, i18n.T("Wake-on-LAN (Удалённое включение ПК)", "Wake-on-LAN (Remote Power On)"))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(6)}.Layout),
 			layout.Rigid(func(gtx C) D {
 				return Label(gtx, th, unit.Sp(12), font.Normal, p.TextMuted,
-					"Отправляет стандартный Magic Packet (UDP порт 9) через выбранный сетевой интерфейс для пробуждения устройства по MAC-адресу.")
+					i18n.T(
+						"Отправляет стандартный Magic Packet (UDP порт 9) через выбранный сетевой интерфейс для пробуждения устройства по MAC-адресу.",
+						"Sends a standard Magic Packet (UDP port 9) over the selected network interface to wake a device by MAC address.",
+					))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(14)}.Layout),
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return TextInput(gtx, th, &t.wolMACEd, "MAC-адрес (например: AA:BB:CC:DD:EE:FF)", true)
+						return TextInput(gtx, th, &t.wolMACEd, i18n.T("MAC-адрес (например: AA:BB:CC:DD:EE:FF)", "MAC address (e.g. AA:BB:CC:DD:EE:FF)"), true)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 					layout.Rigid(func(gtx C) D {
@@ -428,17 +442,19 @@ func (t *lanTab) layoutWOL(gtx C, th *Theme, status string) D {
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return PillButton(gtx, th, &t.wolSendBtn, "Разбудить (Magic Packet)", BtnPrimary)
+						return PillButton(gtx, th, &t.wolSendBtn, i18n.T("Разбудить (Magic Packet)", "Wake (Magic Packet)"), BtnPrimary)
 					}),
 				)
 			}),
 			layout.Rigid(func(gtx C) D {
-				if status == "" {
+				if wolErr == "" && wolSentMAC == "" {
 					return D{}
 				}
 				col := p.Green
-				if len(status) >= 6 && status[:6] == "Ошибка" {
+				status := i18n.Tf("Magic Packet отправлен на %s", "Magic Packet sent to %s", wolSentMAC)
+				if wolErr != "" {
 					col = p.Red
+					status = i18n.T("Ошибка: ", "Error: ") + wolErr
 				}
 				return layout.Inset{Top: unit.Dp(12)}.Layout(gtx, func(gtx C) D {
 					return Label(gtx, th, unit.Sp(12.5), font.Medium, col, status)

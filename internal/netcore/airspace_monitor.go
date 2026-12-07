@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // AirspaceEventKind classifies radio airspace change events.
@@ -199,7 +201,7 @@ func (m *AirspaceMonitor) ingestWifiLocked(now time.Time, wifi *WifiStatus) {
 		seen[id] = true
 		title := ap.SSID
 		if title == "" {
-			title = "<Скрытая сеть>"
+			title = HiddenSSIDLabel()
 		}
 		if tr, exists := m.wifiTracked[id]; exists {
 			tr.lastSeen = now
@@ -218,10 +220,10 @@ func (m *AirspaceMonitor) ingestWifiLocked(now time.Time, wifi *WifiStatus) {
 		if !isBaseline {
 			dist := EstimateWifiDistanceMeters(ap.RSSI, ap.FrequencyMHz)
 			sev := SeverityInfo
-			evTitle := "Новая Wi-Fi точка: " + title
+			evTitle := i18n.T("Новая Wi-Fi точка: ", "New Wi-Fi AP: ") + title
 			if dist > 0 && dist < closeProximityMeters {
 				sev = SeverityWarn
-				evTitle = "Новая Wi-Fi точка вплотную: " + title
+				evTitle = i18n.T("Новая Wi-Fi точка вплотную: ", "New Wi-Fi AP nearby: ") + title
 			}
 			m.prependEventLocked(AirspaceEvent{
 				Time:     now,
@@ -265,10 +267,10 @@ func (m *AirspaceMonitor) ingestBLELocked(now time.Time, ble *BLEStatus) {
 		}
 		if !isBaseline {
 			sev := SeverityInfo
-			evTitle := "Новый BLE гаджет: " + title
+			evTitle := i18n.T("Новый BLE гаджет: ", "New BLE gadget: ") + title
 			if dev.DistanceM > 0 && dev.DistanceM < closeProximityMeters {
 				sev = SeverityWarn
-				evTitle = "Новый BLE гаджет вплотную: " + title
+				evTitle = i18n.T("Новый BLE гаджет вплотную: ", "New BLE gadget nearby: ") + title
 			}
 			m.prependEventLocked(AirspaceEvent{
 				Time:     now,
@@ -277,7 +279,7 @@ func (m *AirspaceMonitor) ingestBLELocked(now time.Time, ble *BLEStatus) {
 				Source:   "BLE",
 				DeviceID: id,
 				Title:    evTitle,
-				Detail:   fmt.Sprintf("%s · %d dBm (%s)", string(dev.Class), dev.RSSI, FormatWifiDistance(dev.DistanceM)),
+				Detail:   fmt.Sprintf("%s · %d dBm (%s)", dev.Class.Label(), dev.RSSI, FormatWifiDistance(dev.DistanceM)),
 			})
 		}
 	}
@@ -305,7 +307,7 @@ func (m *AirspaceMonitor) processMissesLocked(now time.Time, tbl map[string]*tra
 			Severity: SeverityInfo,
 			Source:   tr.source,
 			DeviceID: tr.id,
-			Title:    "Исчезло из эфира: " + tr.title,
+			Title:    i18n.T("Исчезло из эфира: ", "Disappeared from air: ") + tr.title,
 			Detail:   fmt.Sprintf("%s · %s", tr.source, tr.id),
 		})
 	}
@@ -345,23 +347,23 @@ func detectAirspaceAlerts(wifi *WifiStatus, ble *BLEStatus) []AirspaceAlert {
 		for _, ap := range wifi.APs {
 			id := strings.ToUpper(strings.TrimSpace(ap.BSSID))
 			// 1. Evil Twin detection (only when connected to a protected non-hidden SSID)
-			if curProtected && !ap.IsCurrent && ap.SSID != "" && ap.SSID != "<Скрытая сеть>" &&
+			if curProtected && !ap.IsCurrent && !isHiddenSSIDLabel(ap.SSID) &&
 				strings.EqualFold(ap.SSID, wifi.CurrentSSID) {
 				downgraded := isWeakSecurity(ap.Security)
 				foreignVendor := curVendor != "" && strings.TrimSpace(ap.Vendor) != "" &&
 					!strings.EqualFold(curVendor, strings.TrimSpace(ap.Vendor)) &&
 					(curOUI == "" || len(ap.BSSID) < 8 || !strings.EqualFold(curOUI, ap.BSSID[:8]))
 				if downgraded || foreignVendor {
-					reason := "пониженная защита (" + fallbackEmpty(ap.Security, "Open") + " вместо " + curSec + ")"
+					reason := i18n.Tf("пониженная защита (%s вместо %s)", "downgraded security (%s instead of %s)", fallbackEmpty(ap.Security, "Open"), curSec)
 					if !downgraded && foreignVendor {
-						reason = "чужой производитель (" + ap.Vendor + " вместо " + curVendor + ")"
+						reason = i18n.Tf("чужой производитель (%s вместо %s)", "foreign vendor (%s instead of %s)", ap.Vendor, curVendor)
 					}
 					alerts = append(alerts, AirspaceAlert{
 						Kind:     "evil_twin",
 						Severity: SeverityAlert,
 						Source:   "Wi-Fi",
 						DeviceID: id,
-						Title:    "Возможный «злой двойник» (Evil Twin): " + ap.SSID,
+						Title:    i18n.T("Возможный «злой двойник» (Evil Twin): ", "Possible Evil Twin AP: ") + ap.SSID,
 						Detail:   fmt.Sprintf("BSSID %s · %s · %s Ch %d (%d dBm)", id, reason, ap.Band, ap.Channel, ap.RSSI),
 					})
 				}
@@ -379,7 +381,7 @@ func detectAirspaceAlerts(wifi *WifiStatus, ble *BLEStatus) []AirspaceAlert {
 					Severity: SeverityWarn,
 					Source:   "Wi-Fi",
 					DeviceID: id,
-					Title:    "Обнаружен дрон по Wi-Fi: " + ap.SSID,
+					Title:    i18n.T("Обнаружен дрон по Wi-Fi: ", "Wi-Fi drone detected: ") + ap.SSID,
 					Detail:   det,
 				})
 			}
@@ -395,7 +397,7 @@ func detectAirspaceAlerts(wifi *WifiStatus, ble *BLEStatus) []AirspaceAlert {
 					Severity: SeverityWarn,
 					Source:   "BLE",
 					DeviceID: id,
-					Title:    "Трекер рядом: " + dev.DisplayTitle(),
+					Title:    i18n.T("Трекер рядом: ", "Tracker nearby: ") + dev.DisplayTitle(),
 					Detail:   fmt.Sprintf("%s · %d dBm (%s)", id, dev.RSSI, FormatWifiDistance(dev.DistanceM)),
 				})
 			}

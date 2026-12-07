@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // PortResult describes the outcome of checking a single TCP port.
@@ -74,7 +76,7 @@ var commonServices = map[int]string{
 func ParsePorts(spec string) ([]int, error) {
 	spec = strings.TrimSpace(spec)
 	if spec == "" {
-		return nil, errors.New("укажите хотя бы один порт (например: 80, 443, 22, 8000-8010)")
+		return nil, errors.New(i18n.T("укажите хотя бы один порт (например: 80, 443, 22, 8000-8010)", "specify at least one port (e.g. 80, 443, 22, 8000-8010)"))
 	}
 	seen := make(map[int]bool)
 	var ports []int
@@ -90,7 +92,7 @@ func ParsePorts(spec string) ([]int, error) {
 			a, err1 := strconv.Atoi(strings.TrimSpace(bounds[0]))
 			b, err2 := strconv.Atoi(strings.TrimSpace(bounds[1]))
 			if err1 != nil || err2 != nil || a < 1 || b > 65535 || a > b {
-				return nil, fmt.Errorf("некорректный диапазон портов: %q", token)
+				return nil, fmt.Errorf(i18n.T("некорректный диапазон портов: %q", "invalid port range: %q"), token)
 			}
 			for p := a; p <= b; p++ {
 				if !seen[p] {
@@ -98,13 +100,13 @@ func ParsePorts(spec string) ([]int, error) {
 					ports = append(ports, p)
 				}
 				if len(ports) > 1024 {
-					return nil, errors.New("максимум 1024 порта за одну проверку")
+					return nil, errors.New(i18n.T("максимум 1024 порта за одну проверку", "maximum 1024 ports per scan"))
 				}
 			}
 		} else {
 			p, err := strconv.Atoi(token)
 			if err != nil || p < 1 || p > 65535 {
-				return nil, fmt.Errorf("некорректный порт: %q", token)
+				return nil, fmt.Errorf(i18n.T("некорректный порт: %q", "invalid port: %q"), token)
 			}
 			if !seen[p] {
 				seen[p] = true
@@ -114,7 +116,7 @@ func ParsePorts(spec string) ([]int, error) {
 	}
 
 	if len(ports) == 0 {
-		return nil, errors.New("список портов пуст")
+		return nil, errors.New(i18n.T("список портов пуст", "port list is empty"))
 	}
 	sort.Ints(ports)
 	return ports, nil
@@ -124,7 +126,7 @@ func ParsePorts(spec string) ([]int, error) {
 func ScanTCPPorts(ctx context.Context, host string, ports []int, bind SourceBinding, timeout time.Duration, onProgress func([]PortResult)) ([]PortResult, string, error) {
 	host = CleanHostInput(host)
 	if host == "" {
-		return nil, "", errors.New("введите хост или IP-адрес")
+		return nil, "", errors.New(i18n.T("введите хост или IP-адрес", "enter host or IP address"))
 	}
 	if timeout <= 0 {
 		timeout = 1500 * time.Millisecond
@@ -132,7 +134,7 @@ func ScanTCPPorts(ctx context.Context, host string, ports []int, bind SourceBind
 
 	dstIP, err := ResolveIPv4(ctx, host, bind)
 	if err != nil {
-		return nil, "", fmt.Errorf("не удалось разрешить %s: %w", host, err)
+		return nil, "", fmt.Errorf(i18n.T("не удалось разрешить %s: %w", "failed to resolve %s: %w"), host, err)
 	}
 
 	results := make([]PortResult, len(ports))
@@ -220,13 +222,13 @@ func DiscoverPathMTU(ctx context.Context, host string, bind SourceBinding, onSte
 	host = CleanHostInput(host)
 	res := MTUResult{Target: host}
 	if host == "" {
-		res.Error = "введите целевой хост или IP-адрес"
+		res.Error = i18n.T("введите целевой хост или IP-адрес", "enter target host or IP address")
 		return res
 	}
 
 	dstIP, err := ResolveIPv4(ctx, host, bind)
 	if err != nil {
-		res.Error = fmt.Sprintf("не удалось разрешить %s: %v", host, err)
+		res.Error = i18n.Tf("не удалось разрешить %s: %v", "failed to resolve %s: %v", host, err)
 		return res
 	}
 	res.ResolvedIP = dstIP.String()
@@ -283,7 +285,7 @@ func DiscoverPathMTU(ctx context.Context, host string, bind SourceBinding, onSte
 	if ok1500 {
 		res.OptimalMTU = 1500
 		res.MaxPayload = 1500 - 28
-		res.SummaryNote = "Стандартный Ethernet MTU 1500 байт проходит без фрагментации."
+		res.SummaryNote = i18n.T("Стандартный Ethernet MTU 1500 байт проходит без фрагментации.", "Standard Ethernet MTU 1500 bytes passes without fragmentation.")
 		emit()
 		return res
 	}
@@ -301,7 +303,7 @@ func DiscoverPathMTU(ctx context.Context, host string, bind SourceBinding, onSte
 		res.Steps = append(res.Steps, stTiny)
 		emit()
 		if !okTiny {
-			res.Error = "Узел не отвечает на ICMP Echo (возможно, ICMP заблокирован фаерволом)."
+			res.Error = i18n.T("Узел не отвечает на ICMP Echo (возможно, ICMP заблокирован фаерволом).", "Host does not reply to ICMP Echo (ICMP may be blocked by firewall).")
 			emit()
 			return res
 		}
@@ -331,11 +333,11 @@ func DiscoverPathMTU(ctx context.Context, host string, bind SourceBinding, onSte
 	res.MaxPayload = best - 28
 	switch {
 	case best >= 1492 && best < 1500:
-		res.SummaryNote = fmt.Sprintf("Оптимальный Path MTU: %d байт (типично для PPPoE).", best)
+		res.SummaryNote = i18n.Tf("Оптимальный Path MTU: %d байт (типично для PPPoE).", "Optimal Path MTU: %d bytes (typical for PPPoE).", best)
 	case best >= 1400 && best <= 1440:
-		res.SummaryNote = fmt.Sprintf("Оптимальный Path MTU: %d байт (типично для WireGuard / VPN-туннеля).", best)
+		res.SummaryNote = i18n.Tf("Оптимальный Path MTU: %d байт (типично для WireGuard / VPN-туннеля).", "Optimal Path MTU: %d bytes (typical for WireGuard / VPN tunnel).", best)
 	default:
-		res.SummaryNote = fmt.Sprintf("Оптимальный Path MTU: %d байт (макс. ICMP payload %d байт без фрагментации).", best, best-28)
+		res.SummaryNote = i18n.Tf("Оптимальный Path MTU: %d байт (макс. ICMP payload %d байт без фрагментации).", "Optimal Path MTU: %d bytes (max ICMP payload %d bytes without fragmentation).", best, best-28)
 	}
 	emit()
 	return res

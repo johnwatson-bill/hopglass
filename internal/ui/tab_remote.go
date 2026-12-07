@@ -20,6 +20,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 	"hopglass/internal/settings"
@@ -35,6 +36,13 @@ type sshTabEntry struct {
 
 var sshQuickSnippets = []string{"uptime", "df -h", "free -m", "ip a", "ss -tulpn", "uname -a"}
 
+type rdpLaunchResult struct {
+	errMsg    string
+	host      string
+	port      int
+	autoLogin bool
+}
+
 type remoteTab struct {
 	mu               sync.Mutex
 	pendingKeyPath   string
@@ -47,7 +55,7 @@ type remoteTab struct {
 	pendingSavedID   string
 	pendingSavedName string
 	hasPendingSaved  bool
-	pendingRDPStatus string
+	pendingRDPRes    *rdpLaunchResult
 	hasPendingRDP    bool
 	onUpdate         func()
 
@@ -97,7 +105,7 @@ type remoteTab struct {
 	sshClearBtn     widget.Clickable
 	sshCopyBtn      widget.Clickable
 	sshSnipClicks   [6]widget.Clickable
-	sshCopyNotice   string
+	sshCopied       bool
 
 	// RDP settings
 	rdpResIdx     int // 0: 1280x720, 1: 1600x900, 2: 1920x1080, 3: Fullscreen
@@ -106,7 +114,7 @@ type remoteTab struct {
 	rdpClipBool   widget.Bool
 	rdpDrivesBool widget.Bool
 	rdpLaunchBtn  widget.Clickable
-	rdpStatus     string
+	rdpRes        *rdpLaunchResult
 
 	// VNC
 	vnc          *netcore.VNCSession
@@ -212,7 +220,7 @@ func (t *remoteTab) clearEditorForNew() {
 	t.passEd.SetText("")
 	t.keyEd.SetText("")
 	t.applyDefaultPort(t.protoIdx)
-	t.profileFeedback = "Новый сервер — заполните поля и нажмите «Сохранить»"
+	t.profileFeedback = i18n.T("Новый сервер — заполните поля и нажмите «Сохранить»", "New server — fill in fields and click Save")
 }
 
 func (t *remoteTab) loadProfile(pr settings.RemoteProfile) {
@@ -248,7 +256,7 @@ func (t *remoteTab) loadProfile(pr settings.RemoteProfile) {
 					t.pendingPass = plain
 					t.hasPendingPass = true
 				} else {
-					t.pendingFeedback = "Пароль: " + err.Error()
+					t.pendingFeedback = i18n.T("Пароль: ", "Password: ") + err.Error()
 					t.hasPendingFb = true
 				}
 			}
@@ -278,7 +286,7 @@ func (t *remoteTab) saveCurrentProfile(a *App) {
 	defaultPorts := []int{22, 3389, 5900, 23}
 	host := strings.TrimSpace(t.hostEd.Text())
 	if host == "" {
-		t.profileFeedback = "Введите хост или IP перед сохранением"
+		t.profileFeedback = i18n.T("Введите хост или IP перед сохранением", "Enter a host or IP before saving")
 		return
 	}
 	name := strings.TrimSpace(t.profNameEd.Text())
@@ -301,14 +309,14 @@ func (t *remoteTab) saveCurrentProfile(a *App) {
 		RDPClipboard:  t.rdpClipBool.Value,
 		RDPDrives:     t.rdpDrivesBool.Value,
 	}
-	t.profileFeedback = "Сохранение..."
+	t.profileFeedback = i18n.T("Сохранение...", "Saving...")
 	go func() {
 		var fb string
 		if rawPass != "" {
 			enc, err := platform.ProtectString(rawPass)
 			if err != nil {
 				t.mu.Lock()
-				t.pendingFeedback = "Ошибка шифрования пароля: " + err.Error()
+				t.pendingFeedback = i18n.T("Ошибка шифрования пароля: ", "Password encryption error: ") + err.Error()
 				t.hasPendingFb = true
 				t.mu.Unlock()
 				a.invalidate()
@@ -322,9 +330,9 @@ func (t *remoteTab) saveCurrentProfile(a *App) {
 			if platform.IsMacOS() {
 				vault = "Keychain"
 			}
-			fb = fmt.Sprintf("Сохранено (пароль зашифрован %s): %s", vault, saved.Name)
+			fb = i18n.Tf("Сохранено (пароль зашифрован %s): %s", "Saved (password encrypted via %s): %s", vault, saved.Name)
 		} else {
-			fb = "Сохранено: " + saved.Name
+			fb = i18n.T("Сохранено: ", "Saved: ") + saved.Name
 		}
 		t.mu.Lock()
 		t.pendingSavedID = saved.ID
@@ -399,22 +407,18 @@ func (t *remoteTab) quickLaunchProfile(a *App, pr settings.RemoteProfile) {
 				RedirectClipboard: pr.RDPClipboard,
 				RedirectDrives:    pr.RDPDrives,
 			}
-			var status string
+			var rdpRes *rdpLaunchResult
 			if err := netcore.LaunchRDP(cfg); err != nil {
-				status = "Ошибка: " + err.Error()
+				rdpRes = &rdpLaunchResult{errMsg: err.Error()}
 			} else {
-				auto := ""
-				if cfg.Password != "" && !platform.IsMacOS() {
-					auto = " (автологин DPAPI)"
+				rdpRes = &rdpLaunchResult{
+					host:      cfg.Host,
+					port:      cfg.Port,
+					autoLogin: cfg.Password != "" && !platform.IsMacOS(),
 				}
-				clientName := "Windows RDP"
-				if platform.IsMacOS() {
-					clientName = "RDP (Windows App)"
-				}
-				status = fmt.Sprintf("Запущен %s для %s:%d%s", clientName, cfg.Host, cfg.Port, auto)
 			}
 			t.mu.Lock()
-			t.pendingRDPStatus = status
+			t.pendingRDPRes = rdpRes
 			t.hasPendingRDP = true
 			t.mu.Unlock()
 			a.invalidate()
@@ -465,17 +469,13 @@ func (t *remoteTab) launchCurrentRDP() {
 		RedirectDrives:    t.rdpDrivesBool.Value,
 	}
 	if err := netcore.LaunchRDP(cfg); err != nil {
-		t.rdpStatus = "Ошибка: " + err.Error()
+		t.rdpRes = &rdpLaunchResult{errMsg: err.Error()}
 	} else {
-		auto := ""
-		if cfg.Password != "" && !platform.IsMacOS() {
-			auto = " (автологин DPAPI)"
+		t.rdpRes = &rdpLaunchResult{
+			host:      cfg.Host,
+			port:      cfg.Port,
+			autoLogin: cfg.Password != "" && !platform.IsMacOS(),
 		}
-		clientName := "Windows RDP"
-		if platform.IsMacOS() {
-			clientName = "RDP (Windows App)"
-		}
-		t.rdpStatus = fmt.Sprintf("Запущен %s для %s:%d%s", clientName, cfg.Host, cfg.Port, auto)
 	}
 }
 
@@ -513,7 +513,8 @@ func (t *remoteTab) layout(gtx C, a *App) D {
 		t.hasPendingFb = false
 	}
 	if t.hasPendingRDP {
-		t.rdpStatus = t.pendingRDPStatus
+		t.rdpRes = t.pendingRDPRes
+		t.pendingRDPRes = nil
 		t.hasPendingRDP = false
 	}
 	t.mu.Unlock()
@@ -527,16 +528,17 @@ func (t *remoteTab) layout(gtx C, a *App) D {
 	if t.delProfBtn.Clicked(gtx) && t.selectedProfID != "" {
 		a.deleteRemoteProfile(t.selectedProfID)
 		t.selectedProfID = ""
-		t.profileFeedback = "Сервер удалён"
+		t.profileFeedback = i18n.T("Сервер удалён", "Server deleted")
 	}
 	if t.toggleEditBtn.Clicked(gtx) {
 		t.showEditor = !t.showEditor
 	}
 	if t.sshBrowseKeyBtn.Clicked(gtx) {
+		dialogTitle := i18n.T("Выберите SSH-ключ (.ppk, .pem, .key, id_ed25519)", "Select SSH Key (.ppk, .pem, .key, id_ed25519)")
 		go func() {
 			path, ok := platform.OpenFileDialog(
 				0,
-				"Выберите SSH-ключ (.ppk, .pem, .key, id_ed25519)",
+				dialogTitle,
 				"SSH Keys (*.ppk;*.pem;*.key;id_*)", "*.ppk;*.pem;*.key;id_*",
 				"PuTTY Private Keys (*.ppk)", "*.ppk",
 				"All Files (*.*)", "*.*",
@@ -585,19 +587,19 @@ func (t *remoteTab) layout(gtx C, a *App) D {
 										}),
 										layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 										layout.Flexed(1, func(gtx C) D {
-											return TextInput(gtx, th, &t.profNameEd, "Название сервера (например: Prod VPS)", false)
+											return TextInput(gtx, th, &t.profNameEd, i18n.T("Название сервера (например: Prod VPS)", "Server name (e.g. Prod VPS)"), false)
 										}),
 										layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 										layout.Rigid(func(gtx C) D {
 											gtx.Constraints.Min.X = gtx.Dp(unit.Dp(96))
 											gtx.Constraints.Max.X = gtx.Dp(unit.Dp(96))
-											return TextInput(gtx, th, &t.profGroupEd, "Группа", false)
+											return TextInput(gtx, th, &t.profGroupEd, i18n.T("Группа", "Group"), false)
 										}),
 										layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 										layout.Rigid(func(gtx C) D {
-											lbl := "Сохранить"
+											lbl := i18n.T("Сохранить", "Save")
 											if t.selectedProfID != "" {
-												lbl = "Обновить"
+												lbl = i18n.T("Обновить", "Update")
 											}
 											return PillButton(gtx, th, &t.saveProfBtn, lbl, BtnPrimary)
 										}),
@@ -606,7 +608,7 @@ func (t *remoteTab) layout(gtx C, a *App) D {
 												return D{}
 											}
 											return layout.Inset{Left: unit.Dp(8)}.Layout(gtx, func(gtx C) D {
-												return PillButton(gtx, th, &t.delProfBtn, "Удалить", BtnDanger)
+												return PillButton(gtx, th, &t.delProfBtn, i18n.T("Удалить", "Delete"), BtnDanger)
 											})
 										}),
 									)
@@ -615,12 +617,12 @@ func (t *remoteTab) layout(gtx C, a *App) D {
 								// Row 2: Host, Port, User, Domain(RDP), Password
 								layout.Rigid(func(gtx C) D {
 									return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-										layout.Flexed(1, func(gtx C) D { return TextInput(gtx, th, &t.hostEd, "Хост или IP", true) }),
+										layout.Flexed(1, func(gtx C) D { return TextInput(gtx, th, &t.hostEd, i18n.T("Хост или IP", "Host or IP"), true) }),
 										layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 										layout.Rigid(func(gtx C) D {
 											gtx.Constraints.Min.X = gtx.Dp(unit.Dp(68))
 											gtx.Constraints.Max.X = gtx.Dp(unit.Dp(68))
-											return TextInput(gtx, th, &t.portEd, "Порт", true)
+											return TextInput(gtx, th, &t.portEd, i18n.T("Порт", "Port"), true)
 										}),
 										layout.Rigid(func(gtx C) D {
 											if t.protoIdx == 2 || t.protoIdx == 3 {
@@ -629,7 +631,7 @@ func (t *remoteTab) layout(gtx C, a *App) D {
 											return layout.Inset{Left: unit.Dp(8)}.Layout(gtx, func(gtx C) D {
 												gtx.Constraints.Min.X = gtx.Dp(unit.Dp(118))
 												gtx.Constraints.Max.X = gtx.Dp(unit.Dp(118))
-												return TextInput(gtx, th, &t.userEd, "Логин", true)
+												return TextInput(gtx, th, &t.userEd, i18n.T("Логин", "Username"), true)
 											})
 										}),
 										layout.Rigid(func(gtx C) D {
@@ -639,7 +641,7 @@ func (t *remoteTab) layout(gtx C, a *App) D {
 											return layout.Inset{Left: unit.Dp(8)}.Layout(gtx, func(gtx C) D {
 												gtx.Constraints.Min.X = gtx.Dp(unit.Dp(100))
 												gtx.Constraints.Max.X = gtx.Dp(unit.Dp(100))
-												return TextInput(gtx, th, &t.domainEd, "Домен", true)
+												return TextInput(gtx, th, &t.domainEd, i18n.T("Домен", "Domain"), true)
 											})
 										}),
 										layout.Rigid(func(gtx C) D {
@@ -649,7 +651,7 @@ func (t *remoteTab) layout(gtx C, a *App) D {
 											return layout.Inset{Left: unit.Dp(8)}.Layout(gtx, func(gtx C) D {
 												gtx.Constraints.Min.X = gtx.Dp(unit.Dp(130))
 												gtx.Constraints.Max.X = gtx.Dp(unit.Dp(130))
-												return TextInput(gtx, th, &t.passEd, "Пароль (DPAPI)", false)
+												return TextInput(gtx, th, &t.passEd, i18n.T("Пароль", "Password"), false)
 											})
 										}),
 									)
@@ -659,13 +661,25 @@ func (t *remoteTab) layout(gtx C, a *App) D {
 									if t.protoIdx != 0 {
 										return D{}
 									}
+									keyHint := i18n.T(
+										"SSH-ключ (.ppk / .pem / id_ed25519) — или автоподхват из Pageant / Agent",
+										"SSH key (.ppk / .pem / id_ed25519) — or auto from Pageant / Agent",
+									)
+									if platform.IsMacOS() {
+										keyHint = i18n.T(
+											"SSH-ключ (.ppk / .pem / id_ed25519) — или автоподхват из SSH Agent",
+											"SSH key (.ppk / .pem / id_ed25519) — or auto from SSH Agent",
+										)
+									}
 									return layout.Inset{Top: unit.Dp(10)}.Layout(gtx, func(gtx C) D {
 										return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 											layout.Flexed(1, func(gtx C) D {
-												return TextInput(gtx, th, &t.keyEd, "SSH-ключ (.ppk / .pem / id_ed25519) — или автоподхват из PuTTY Pageant", true)
+												return TextInput(gtx, th, &t.keyEd, keyHint, true)
 											}),
 											layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-											layout.Rigid(func(gtx C) D { return PillButton(gtx, th, &t.sshBrowseKeyBtn, "Обзор...", BtnSecondary) }),
+											layout.Rigid(func(gtx C) D {
+												return PillButton(gtx, th, &t.sshBrowseKeyBtn, i18n.T("Обзор...", "Browse..."), BtnSecondary)
+											}),
 											layout.Rigid(func(gtx C) D {
 												if strings.TrimSpace(t.keyEd.Text()) == "" {
 													return D{}
@@ -757,29 +771,29 @@ func (t *remoteTab) layoutServersColumn(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(12), font.Bold, p.TextMuted, fmt.Sprintf("СЕРВЕРЫ (%d)", len(filtered)))
+						return SingleLineSans(gtx, th, unit.Sp(12), font.Bold, p.TextMuted, i18n.Tf("СЕРВЕРЫ (%d)", "SERVERS (%d)", len(filtered)))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Flexed(1, func(gtx C) D { return D{} }),
 					layout.Rigid(func(gtx C) D {
-						return CompactButton(gtx, th, &t.newProfBtn, "+ Новый", BtnSecondary)
+						return CompactButton(gtx, th, &t.newProfBtn, i18n.T("+ Новый", "+ New"), BtnSecondary)
 					}),
 				)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 			layout.Rigid(func(gtx C) D {
-				return TextInput(gtx, th, &t.searchEd, "Поиск по имени, IP, группе...", false)
+				return TextInput(gtx, th, &t.searchEd, i18n.T("Поиск по имени, IP, группе...", "Search name, IP, group..."), false)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 			layout.Rigid(func(gtx C) D {
-				d, _ := SmallSegmentedControl(gtx, th, []string{"Все", "SSH", "RDP", "VNC"}, t.filterClicks[:], &t.filterIdx)
+				d, _ := SmallSegmentedControl(gtx, th, []string{i18n.T("Все", "All"), "SSH", "RDP", "VNC"}, t.filterClicks[:], &t.filterIdx)
 				return d
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 			layout.Flexed(1, func(gtx C) D {
 				if len(filtered) == 0 {
 					return layout.Center.Layout(gtx, func(gtx C) D {
-						return Label(gtx, th, unit.Sp(11.5), font.Normal, p.TextDim, "Нет сохранённых серверов")
+						return Label(gtx, th, unit.Sp(11.5), font.Normal, p.TextDim, i18n.T("Нет сохранённых серверов", "No saved servers"))
 					})
 				}
 				return material.List(th.Mat, &t.profList).Layout(gtx, len(filtered), func(gtx C, i int) D {
@@ -833,7 +847,7 @@ func (t *remoteTab) layoutServersColumn(gtx C, a *App) D {
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 									layout.Rigid(func(gtx C) D {
-										return CompactButton(gtx, th, &t.profLaunchBtns[i], "Старт", BtnPrimary)
+										return CompactButton(gtx, th, &t.profLaunchBtns[i], i18n.T("Старт", "Start"), BtnPrimary)
 									}),
 								)
 							})
@@ -945,7 +959,7 @@ func (t *remoteTab) layoutSSH(gtx C, a *App) D {
 	if t.sshCopyBtn.Clicked(gtx) {
 		if txt := curTab.session.PlainOutput(); txt != "" {
 			if err := platform.CopyToClipboard(txt); err == nil {
-				t.sshCopyNotice = "Скопировано!"
+				t.sshCopied = true
 			}
 		}
 	}
@@ -1012,7 +1026,9 @@ func (t *remoteTab) layoutSSH(gtx C, a *App) D {
 					}))
 				}
 				tabWidgets = append(tabWidgets,
-					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshNewTabBtn, "+ Вкладка", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return CompactButton(gtx, th, &t.sshNewTabBtn, i18n.T("+ Вкладка", "+ Tab"), BtnSecondary)
+					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(14)}.Layout), // Guaranteed minimum 14dp breathing room!
 					layout.Flexed(1, func(gtx C) D { return D{} }),
 					layout.Rigid(func(gtx C) D {
@@ -1020,7 +1036,7 @@ func (t *remoteTab) layoutSSH(gtx C, a *App) D {
 						if connected {
 							bg, fg = p.GreenSoft, p.Green
 						}
-						return Badge(gtx, th, status, bg, fg)
+						return Badge(gtx, th, localizeRemoteStatus(status), bg, fg)
 					}),
 				)
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, tabWidgets...)
@@ -1034,34 +1050,46 @@ func (t *remoteTab) layoutSSH(gtx C, a *App) D {
 				if t.sshAgentSummary.TotalKeys() > 0 {
 					agentBg, agentFg = p.GreenSoft, p.Green
 				}
-				editLbl := "Параметры"
+				editLbl := i18n.T("Параметры", "Config")
 				if t.showEditor {
-					editLbl = "Скрыть"
+					editLbl = i18n.T("Скрыть", "Hide")
+				}
+				termLbl := i18n.T("PuTTY / Терм.", "PuTTY / Term")
+				if platform.IsMacOS() {
+					termLbl = i18n.T("Терминал", "Terminal")
 				}
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
 						if connected {
-							return CompactButton(gtx, th, &t.sshConnBtn, "Отключить", BtnDanger)
+							return CompactButton(gtx, th, &t.sshConnBtn, i18n.T("Отключить", "Disconnect"), BtnDanger)
 						}
-						return CompactButton(gtx, th, &t.sshConnBtn, "Подключить SSH", BtnPrimary)
+						return CompactButton(gtx, th, &t.sshConnBtn, i18n.T("Подключить SSH", "Connect SSH"), BtnPrimary)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.toggleEditBtn, editLbl, BtnSecondary) }),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshPasteBtn, "Вставить", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return CompactButton(gtx, th, &t.sshPasteBtn, i18n.T("Вставить", "Paste"), BtnSecondary)
+					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshCopyBtn, "Копировать", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return CompactButton(gtx, th, &t.sshCopyBtn, i18n.T("Копировать", "Copy"), BtnSecondary)
+					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshCtrlCBtn, "Ctrl+C", BtnSecondary) }),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshClearBtn, "Очистить", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return CompactButton(gtx, th, &t.sshClearBtn, i18n.T("Очистить", "Clear"), BtnSecondary)
+					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshTermBtn, "PuTTY / Терм.", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshTermBtn, termLbl, BtnSecondary) }),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Flexed(1, func(gtx C) D { return D{} }),
-					layout.Rigid(func(gtx C) D { return Badge(gtx, th, t.sshAgentSummary.SummaryText(), agentBg, agentFg) }),
+					layout.Rigid(func(gtx C) D { return Badge(gtx, th, formatSSHAgentSummary(t.sshAgentSummary), agentBg, agentFg) }),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
-					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshAgentRefBtn, "Обновить", BtnGhost) }),
+					layout.Rigid(func(gtx C) D {
+						return CompactButton(gtx, th, &t.sshAgentRefBtn, i18n.T("Обновить", "Refresh"), BtnGhost)
+					}),
 				)
 			}),
 
@@ -1070,7 +1098,9 @@ func (t *remoteTab) layoutSSH(gtx C, a *App) D {
 			// Row 3: Quick SSH Snippets (clean 8dp gaps)
 			layout.Rigid(func(gtx C) D {
 				children := []layout.FlexChild{
-					layout.Rigid(func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Normal, p.TextDim, "Быстро:") }),
+					layout.Rigid(func(gtx C) D {
+						return SingleLineSans(gtx, th, unit.Sp(11), font.Normal, p.TextDim, i18n.T("Быстро:", "Quick:"))
+					}),
 				}
 				for i, s := range sshQuickSnippets {
 					idx := i
@@ -1080,11 +1110,13 @@ func (t *remoteTab) layoutSSH(gtx C, a *App) D {
 						layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshSnipClicks[idx], cmd, BtnSecondary) }),
 					)
 				}
-				if t.sshCopyNotice != "" {
+				if t.sshCopied {
 					children = append(children,
 						layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 						layout.Flexed(1, func(gtx C) D { return D{} }),
-						layout.Rigid(func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.Green, t.sshCopyNotice) }),
+						layout.Rigid(func(gtx C) D {
+							return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.Green, i18n.T("Скопировано!", "Copied!"))
+						}),
 					)
 				}
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
@@ -1119,29 +1151,35 @@ func (t *remoteTab) layoutRDP(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						rdpTitle := "Параметры RDP-сессии (Windows mstsc.exe)"
+						rdpTitle := i18n.T("Параметры RDP-сессии (Windows mstsc.exe)", "RDP Session Settings (Windows mstsc.exe)")
 						if platform.IsMacOS() {
-							rdpTitle = "Параметры RDP-сессии (Windows App / macOS)"
+							rdpTitle = i18n.T("Параметры RDP-сессии (Windows App / macOS)", "RDP Session Settings (Windows App / macOS)")
 						}
 						return SingleLineSans(gtx, th, unit.Sp(15), font.Bold, p.Text, rdpTitle)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						if hasPass && !platform.IsMacOS() {
-							return Badge(gtx, th, "Автологин DPAPI активен", p.GreenSoft, p.Green)
+							return Badge(gtx, th, i18n.T("Автологин DPAPI активен", "DPAPI Auto-login Active"), p.GreenSoft, p.Green)
 						}
 						if hasPass && platform.IsMacOS() {
-							return Badge(gtx, th, "Пароль в macOS Keychain", p.GreenSoft, p.Green)
+							return Badge(gtx, th, i18n.T("Пароль в macOS Keychain", "Saved in macOS Keychain"), p.GreenSoft, p.Green)
 						}
-						return Badge(gtx, th, "Запрос пароля при входе", p.SegmentBg, p.TextMuted)
+						return Badge(gtx, th, i18n.T("Запрос пароля при входе", "Prompt for password"), p.SegmentBg, p.TextMuted)
 					}),
 				)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 			layout.Rigid(func(gtx C) D {
-				desc := "Сохраняйте RDP-серверы с логином, доменом, зашифрованным паролем (Windows DPAPI) и настройками экрана. Кнопка «Старт» в списке слева запускает сеанс в 1 клик."
+				desc := i18n.T(
+					"Сохраняйте RDP-серверы с логином, доменом, зашифрованным паролем (Windows DPAPI) и настройками экрана. Кнопка «Старт» в списке слева запускает сеанс в 1 клик.",
+					"Save RDP servers with username, domain, encrypted password (Windows DPAPI), and display settings. Click Start in the left list for 1-click launch.",
+				)
 				if platform.IsMacOS() {
-					desc = "Сохраняйте RDP-серверы с логином, доменом, зашифрованным паролем (macOS Keychain) и настройками экрана. Кнопка «Старт» открывает сеанс в Windows App."
+					desc = i18n.T(
+						"Сохраняйте RDP-серверы с логином, доменом, зашифрованным паролем (macOS Keychain) и настройками экрана. Кнопка «Старт» открывает сеанс в Windows App.",
+						"Save RDP servers with username, domain, encrypted password (macOS Keychain), and display settings. Click Start to launch in Windows App.",
+					)
 				}
 				return Label(gtx, th, unit.Sp(12), font.Normal, p.TextMuted, desc)
 			}),
@@ -1149,11 +1187,11 @@ func (t *remoteTab) layoutRDP(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(12), font.Normal, p.TextMuted, "Разрешение экрана:")
+						return SingleLineSans(gtx, th, unit.Sp(12), font.Normal, p.TextMuted, i18n.T("Разрешение экрана:", "Resolution:"))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						d, _ := SmallSegmentedControl(gtx, th, []string{"1280×720", "1600×900", "1920×1080", "Полный экран"}, t.rdpResClicks[:], &t.rdpResIdx)
+						d, _ := SmallSegmentedControl(gtx, th, []string{"1280×720", "1600×900", "1920×1080", i18n.T("Полный экран", "Fullscreen")}, t.rdpResClicks[:], &t.rdpResIdx)
 						return d
 					}),
 				)
@@ -1161,29 +1199,45 @@ func (t *remoteTab) layoutRDP(gtx C, a *App) D {
 			layout.Rigid(layout.Spacer{Height: unit.Dp(16)}.Layout),
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-					layout.Rigid(func(gtx C) D { return ToggleSwitch(gtx, th, &t.rdpClipBool, "Общий буфер обмена") }),
-					layout.Rigid(layout.Spacer{Width: unit.Dp(20)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return ToggleSwitch(gtx, th, &t.rdpAdminBool, "Консоль администратора (/admin)")
+						return ToggleSwitch(gtx, th, &t.rdpClipBool, i18n.T("Общий буфер обмена", "Shared clipboard"))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(20)}.Layout),
-					layout.Rigid(func(gtx C) D { return ToggleSwitch(gtx, th, &t.rdpDrivesBool, "Проброс дисков") }),
+					layout.Rigid(func(gtx C) D {
+						return ToggleSwitch(gtx, th, &t.rdpAdminBool, i18n.T("Консоль администратора (/admin)", "Admin console (/admin)"))
+					}),
+					layout.Rigid(layout.Spacer{Width: unit.Dp(20)}.Layout),
+					layout.Rigid(func(gtx C) D {
+						return ToggleSwitch(gtx, th, &t.rdpDrivesBool, i18n.T("Проброс дисков", "Drive redirection"))
+					}),
 				)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(20)}.Layout),
 			layout.Rigid(func(gtx C) D {
-				return PillButton(gtx, th, &t.rdpLaunchBtn, "Подключиться по RDP", BtnPrimary)
+				return PillButton(gtx, th, &t.rdpLaunchBtn, i18n.T("Подключиться по RDP", "Connect RDP"), BtnPrimary)
 			}),
 			layout.Rigid(func(gtx C) D {
-				if t.rdpStatus == "" {
+				if t.rdpRes == nil {
 					return D{}
 				}
 				col := p.Green
-				if strings.HasPrefix(t.rdpStatus, "Ошибка") {
+				var status string
+				if t.rdpRes.errMsg != "" {
 					col = p.Red
+					status = i18n.T("Ошибка: ", "Error: ") + t.rdpRes.errMsg
+				} else {
+					auto := ""
+					if t.rdpRes.autoLogin {
+						auto = i18n.T(" (автологин DPAPI)", " (DPAPI auto-login)")
+					}
+					clientName := "Windows RDP"
+					if platform.IsMacOS() {
+						clientName = "RDP (Windows App)"
+					}
+					status = i18n.Tf("Запущен %s для %s:%d%s", "Launched %s for %s:%d%s", clientName, t.rdpRes.host, t.rdpRes.port, auto)
 				}
 				return layout.Inset{Top: unit.Dp(12)}.Layout(gtx, func(gtx C) D {
-					return Label(gtx, th, unit.Sp(12), font.Medium, col, t.rdpStatus)
+					return Label(gtx, th, unit.Sp(12), font.Medium, col, status)
 				})
 			}),
 		)
@@ -1233,9 +1287,9 @@ func (t *remoteTab) layoutVNC(gtx C, a *App) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
 						if connected {
-							return PillButton(gtx, th, &t.vncConnBtn, "Отключить VNC", BtnDanger)
+							return PillButton(gtx, th, &t.vncConnBtn, i18n.T("Отключить VNC", "Disconnect VNC"), BtnDanger)
 						}
-						return PillButton(gtx, th, &t.vncConnBtn, "Подключить VNC", BtnPrimary)
+						return PillButton(gtx, th, &t.vncConnBtn, i18n.T("Подключить VNC", "Connect VNC"), BtnPrimary)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Rigid(func(gtx C) D {
@@ -1243,7 +1297,7 @@ func (t *remoteTab) layoutVNC(gtx C, a *App) D {
 						if connected {
 							bg, fg = p.GreenSoft, p.Green
 						}
-						return Badge(gtx, th, status, bg, fg)
+						return Badge(gtx, th, localizeRemoteStatus(status), bg, fg)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Flexed(1, func(gtx C) D { return D{} }),
@@ -1261,7 +1315,10 @@ func (t *remoteTab) layoutVNC(gtx C, a *App) D {
 					if fbImg == nil {
 						return layout.Center.Layout(gtx, func(gtx C) D {
 							return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim,
-								"Встроенный VNC-клиент (протокол RFB: None / VNC Password).\nУкажите хост, порт (5900), пароль и нажмите «Подключить VNC».")
+								i18n.T(
+									"Встроенный VNC-клиент (протокол RFB: None / VNC Password).\nУкажите хост, порт (5900), пароль и нажмите «Подключить VNC».",
+									"Built-in VNC client (RFB protocol: None / VNC Password).\nEnter host, port (5900), password, and click Connect VNC.",
+								))
 						})
 					}
 					return t.layoutVNCCanvas(gtx, fbImg)
@@ -1271,11 +1328,11 @@ func (t *remoteTab) layoutVNC(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return TextInput(gtx, th, &t.vncTextEd, "Отправить текст на удалённый экран (Enter = ввод)...", false)
+						return TextInput(gtx, th, &t.vncTextEd, i18n.T("Отправить текст на удалённый экран (Enter = ввод)...", "Send text to remote screen (Enter = send)..."), false)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return PillButton(gtx, th, &t.vncSendTxt, "Отправить текст", BtnSecondary)
+						return PillButton(gtx, th, &t.vncSendTxt, i18n.T("Отправить текст", "Send Text"), BtnSecondary)
 					}),
 				)
 			}),
@@ -1368,9 +1425,9 @@ func (t *remoteTab) layoutTelnet(gtx C, a *App) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
 						if connected {
-							return PillButton(gtx, th, &t.telConnBtn, "Отключить", BtnDanger)
+							return PillButton(gtx, th, &t.telConnBtn, i18n.T("Отключить", "Disconnect"), BtnDanger)
 						}
-						return PillButton(gtx, th, &t.telConnBtn, "Подключить Telnet / TCP", BtnPrimary)
+						return PillButton(gtx, th, &t.telConnBtn, i18n.T("Подключить Telnet / TCP", "Connect Telnet / TCP"), BtnPrimary)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Rigid(func(gtx C) D {
@@ -1378,7 +1435,7 @@ func (t *remoteTab) layoutTelnet(gtx C, a *App) D {
 						if connected {
 							bg, fg = p.GreenSoft, p.Green
 						}
-						return Badge(gtx, th, status, bg, fg)
+						return Badge(gtx, th, localizeRemoteStatus(status), bg, fg)
 					}),
 				)
 			}),
@@ -1387,7 +1444,10 @@ func (t *remoteTab) layoutTelnet(gtx C, a *App) D {
 				return GlassCardColored(gtx, p.InputBg, p.Border, color.NRGBA{}, unit.Dp(10), unit.Dp(10), func(gtx C) D {
 					txt := output
 					if txt == "" {
-						txt = "Telnet / Raw TCP консоль для диагностики сетевого оборудования, роутеров и текстовых протоколов."
+						txt = i18n.T(
+							"Telnet / Raw TCP консоль для диагностики сетевого оборудования, роутеров и текстовых протоколов.",
+							"Telnet / Raw TCP console for troubleshooting network gear, routers, and text protocols.",
+						)
 					}
 					lines := strings.Split(txt, "\n")
 					return material.List(th.Mat, &t.telOutList).Layout(gtx, len(lines), func(gtx C, i int) D {
@@ -1399,12 +1459,44 @@ func (t *remoteTab) layoutTelnet(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return TextInput(gtx, th, &t.telCmdEd, "Отправить строку (Enter)...", true)
+						return TextInput(gtx, th, &t.telCmdEd, i18n.T("Отправить строку (Enter)...", "Send line (Enter)..."), true)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-					layout.Rigid(func(gtx C) D { return PillButton(gtx, th, &t.telSendBtn, "Отправить", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return PillButton(gtx, th, &t.telSendBtn, i18n.T("Отправить", "Send"), BtnSecondary)
+					}),
 				)
 			}),
 		)
 	})
+}
+
+func localizeRemoteStatus(status string) string {
+	if status == "Отключено" || status == "Disconnected" {
+		return i18n.T("Отключено", "Disconnected")
+	}
+	return status
+}
+
+func formatSSHAgentSummary(s netcore.SSHAgentSummary) string {
+	if !i18n.IsEnglish() {
+		return s.SummaryText()
+	}
+	enKeysWord := func(n int) string {
+		if n == 1 {
+			return "key"
+		}
+		return "keys"
+	}
+	var parts []string
+	if s.PageantRunning {
+		parts = append(parts, fmt.Sprintf("Pageant: %d %s (auto)", s.PageantKeys, enKeysWord(s.PageantKeys)))
+	}
+	if s.OpenSSHRunning {
+		parts = append(parts, fmt.Sprintf("OpenSSH: %d %s (auto)", s.OpenSSHKeys, enKeysWord(s.OpenSSHKeys)))
+	}
+	if len(parts) == 0 {
+		return "No SSH agent"
+	}
+	return strings.Join(parts, " · ")
 }

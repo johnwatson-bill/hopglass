@@ -13,6 +13,8 @@ import (
 	"sort"
 	"strings"
 	"unsafe"
+
+	"hopglass/internal/i18n"
 )
 
 // RequestWifiLocationPermission triggers the macOS CoreLocation prompt so HopGlass appears
@@ -31,7 +33,7 @@ func ScanWiFi(triggerActiveScan bool) WifiStatus {
 
 	raw := C.hopglass_wifi_scan(active)
 	if raw == nil {
-		st.Error = "Не удалось выделить буфер для сканирования CoreWLAN."
+		st.Error = i18n.T("Не удалось выделить буфер для сканирования CoreWLAN.", "Failed to allocate CoreWLAN scan buffer.")
 		return st
 	}
 	defer C.hopglass_wifi_free(raw)
@@ -45,7 +47,7 @@ func ScanWiFi(triggerActiveScan bool) WifiStatus {
 	}
 	if !st.Available {
 		if st.Error == "" {
-			st.Error = "Wi-Fi адаптер не найден на этом Mac."
+			st.Error = i18n.T("Wi-Fi адаптер не найден на этом Mac.", "No Wi-Fi adapter found on this Mac.")
 		}
 		return st
 	}
@@ -106,7 +108,10 @@ func ScanWiFi(triggerActiveScan bool) WifiStatus {
 		(len(st.APs) > 0 && hiddenSSIDCount == len(st.APs)) {
 		st.LocationBlocked = true
 		if st.Error == "" {
-			st.Error = "macOS скрыла названия Wi-Fi сетей (SSID) и MAC-адреса (BSSID). Откройте «Системные настройки → Конфиденциальность и безопасность → Службы геолокации», включите доступ для HopGlass и нажмите «Повторить скан»."
+			st.Error = i18n.T(
+				"macOS скрыла названия Wi-Fi сетей (SSID) и MAC-адреса (BSSID). Откройте «Системные настройки → Конфиденциальность и безопасность → Службы геолокации», включите доступ для HopGlass и нажмите «Повторить скан».",
+				"macOS redacted Wi-Fi names (SSID) and MAC addresses (BSSID). Open System Settings → Privacy & Security → Location Services, enable access for HopGlass, and click Retry scan.",
+			)
 		}
 	}
 

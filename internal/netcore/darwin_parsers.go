@@ -598,7 +598,7 @@ func buildDarwinWifiAP(
 ) WifiAP {
 	ssid = strings.TrimSpace(ssid)
 	if ssid == "" {
-		ssid = "<Скрытая сеть>"
+		ssid = HiddenSSIDLabel()
 	}
 	bssid = strings.ToUpper(strings.TrimSpace(bssid))
 	band := darwinBandName(bandCode)
@@ -620,7 +620,7 @@ func buildDarwinWifiAP(
 		PhyType:         darwinPHYModeName(phyCode),
 		Security:        darwinSecurityName(secCode),
 		Vendor:          vendor,
-		IsCurrent:       connected && ((bssid != "" && bssid == curBSSID) || (bssid == "" && ssid != "<Скрытая сеть>" && ssid == curSSID)),
+		IsCurrent:       connected && ((bssid != "" && bssid == curBSSID) || (bssid == "" && !isHiddenSSIDLabel(ssid) && ssid == curSSID)),
 	}
 
 	if len(ieBytes) > 0 {

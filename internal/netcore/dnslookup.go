@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/miekg/dns"
+	"hopglass/internal/i18n"
 )
 
 // DNSRecord represents one parsed answer record from a DNS query.
@@ -75,7 +76,7 @@ func parseRecordType(recType string) (uint16, error) {
 	case "CNAME":
 		return dns.TypeCNAME, nil
 	default:
-		return 0, fmt.Errorf("неподдерживаемый тип записи: %s", recType)
+		return 0, fmt.Errorf(i18n.T("неподдерживаемый тип записи: %s", "unsupported record type: %s"), recType)
 	}
 }
 
@@ -94,7 +95,7 @@ func LookupDNS(ctx context.Context, domain, recordType, dnsServer string, bind S
 	}
 
 	if domain == "" {
-		res.Error = "введите доменное имя (например, cloudflare.com)"
+		res.Error = i18n.T("введите доменное имя (например, cloudflare.com)", "enter a domain name (e.g. cloudflare.com)")
 		return res
 	}
 
@@ -137,9 +138,9 @@ func LookupDNS(ctx context.Context, domain, recordType, dnsServer string, bind S
 	}
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
-			res.Error = "Запрос отменён"
+			res.Error = i18n.T("Запрос отменён", "Request canceled")
 		} else {
-			res.Error = fmt.Sprintf("Ошибка DNS-запроса к %s: %v", server, err)
+			res.Error = i18n.Tf("Ошибка DNS-запроса к %s: %v", "DNS query to %s failed: %v", server, err)
 		}
 		return res
 	}

@@ -14,6 +14,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // SpeedProvider selects the speedtest backend engine.
@@ -92,7 +94,7 @@ func NewSpeedTestRunner(onUpdate func()) *SpeedTestRunner {
 		onUpdate: onUpdate,
 		snap: SpeedSnapshot{
 			Phase:     SpeedIdle,
-			PhaseText: "Готов к замеру скорости",
+			PhaseText: i18n.T("Готов к замеру скорости", "Ready to run speedtest"),
 		},
 	}
 }
@@ -138,7 +140,7 @@ func (r *SpeedTestRunner) Stop() {
 	if r.snap.Running {
 		r.snap.Running = false
 		r.snap.Phase = SpeedIdle
-		r.snap.PhaseText = "Остановлено пользователем"
+		r.snap.PhaseText = i18n.T("Остановлено пользователем", "Stopped by user")
 		r.snap.CurrentMbps = 0
 	}
 	r.mu.Unlock()
@@ -160,14 +162,14 @@ func (r *SpeedTestRunner) Start(provider SpeedProvider, bind SourceBinding) {
 	r.cancel = cancel
 	r.gen++
 	myGen := r.gen
-	provLabel := "Яндекс Интернетометр"
+	provLabel := i18n.T("Яндекс Интернетометр", "Yandex Internetometer")
 	if provider == SpeedProviderCloudflare {
 		provLabel = "Cloudflare CDN"
 	}
 	r.snap = SpeedSnapshot{
 		Running:      true,
 		Phase:        SpeedDiscovering,
-		PhaseText:    "Поиск ближайшего узла (" + provLabel + ")...",
+		PhaseText:    i18n.Tf("Поиск ближайшего узла (%s)...", "Finding nearest node (%s)...", provLabel),
 		Progress:     0.03,
 		ProviderName: provLabel,
 	}
@@ -197,6 +199,7 @@ func (r *SpeedTestRunner) update(gen uint64, fn func(*SpeedSnapshot)) bool {
 
 type speedPlan struct {
 	providerName string
+	isYandex     bool
 	serverHost   string
 	pingURLs     []string
 	downURLs     []string
@@ -315,7 +318,7 @@ func discoverYandexPlan(ctx context.Context, client *http.Client) (*speedPlan, e
 	}
 
 	if len(pingURLs) == 0 || len(downURLs) == 0 || len(upURLs) == 0 {
-		return nil, errors.New("yandex get-probes вернул неполный список узлов")
+		return nil, errors.New(i18n.T("yandex get-probes вернул неполный список узлов", "yandex get-probes returned an incomplete node list"))
 	}
 
 	serverHost := "cdn.yandex.net"
@@ -324,7 +327,8 @@ func discoverYandexPlan(ctx context.Context, client *http.Client) (*speedPlan, e
 	}
 
 	return &speedPlan{
-		providerName: "Яндекс Интернетометр",
+		providerName: i18n.T("Яндекс Интернетометр", "Yandex Internetometer"),
+		isYandex:     true,
 		serverHost:   serverHost,
 		pingURLs:     pingURLs,
 		downURLs:     downURLs,
@@ -362,7 +366,7 @@ func (r *SpeedTestRunner) run(ctx context.Context, gen uint64, provider SpeedPro
 				return
 			}
 			plan = cloudflarePlan()
-			fallbackNote = "Узел Яндекса недоступен (" + err.Error() + ") — переключено на Cloudflare CDN"
+			fallbackNote = i18n.Tf("Узел Яндекса недоступен (%s) — переключено на Cloudflare CDN", "Yandex node unavailable (%s) — switched to Cloudflare CDN", err.Error())
 		}
 	} else {
 		plan = cloudflarePlan()
@@ -373,7 +377,7 @@ func (r *SpeedTestRunner) run(ctx context.Context, gen uint64, provider SpeedPro
 		s.ServerHost = plan.serverHost
 		s.FallbackNote = fallbackNote
 		s.Phase = SpeedPing
-		s.PhaseText = "Измерение задержки (Ping / Jitter)..."
+		s.PhaseText = i18n.T("Измерение задержки (Ping / Jitter)...", "Measuring latency (Ping / Jitter)...")
 		s.Progress = 0.08
 	}) {
 		return
@@ -386,7 +390,7 @@ func (r *SpeedTestRunner) run(ctx context.Context, gen uint64, provider SpeedPro
 		ipCtx, ipCancel := context.WithTimeout(ctx, 6*time.Second)
 		defer ipCancel()
 		var obsIP string
-		if plan.providerName == "Яндекс Интернетометр" {
+		if plan.isYandex {
 			obsIP = FetchYandexObservedIP(ipCtx, bind)
 		} else {
 			obsIP, _ = FetchCloudflareObservedIP(ipCtx, bind)
@@ -408,14 +412,14 @@ func (r *SpeedTestRunner) run(ctx context.Context, gen uint64, provider SpeedPro
 		if ctx.Err() != nil {
 			return
 		}
-		r.fail(gen, "Ошибка замера задержки: "+err.Error())
+		r.fail(gen, i18n.T("Ошибка замера задержки: ", "Ping measurement error: ")+err.Error())
 		return
 	}
 	if !r.update(gen, func(s *SpeedSnapshot) {
 		s.PingMs = pingMs
 		s.JitterMs = jitterMs
 		s.Phase = SpeedDownload
-		s.PhaseText = "Измерение скорости приёма (Download, 4 потока)..."
+		s.PhaseText = i18n.T("Измерение скорости приёма (Download, 4 потока)...", "Measuring download speed (4 streams)...")
 		s.Progress = 0.16
 	}) {
 		return
@@ -427,7 +431,7 @@ func (r *SpeedTestRunner) run(ctx context.Context, gen uint64, provider SpeedPro
 		if ctx.Err() != nil {
 			return
 		}
-		r.fail(gen, "Ошибка замера приёма: "+err.Error())
+		r.fail(gen, i18n.T("Ошибка замера приёма: ", "Download measurement error: ")+err.Error())
 		return
 	}
 	if !r.update(gen, func(s *SpeedSnapshot) {
@@ -436,7 +440,7 @@ func (r *SpeedTestRunner) run(ctx context.Context, gen uint64, provider SpeedPro
 		s.DownloadedBytes = dlBytes
 		s.CurrentMbps = 0
 		s.Phase = SpeedUpload
-		s.PhaseText = "Измерение скорости отдачи (Upload, 4 потока)..."
+		s.PhaseText = i18n.T("Измерение скорости отдачи (Upload, 4 потока)...", "Measuring upload speed (4 streams)...")
 		s.Progress = 0.58
 	}) {
 		return
@@ -448,7 +452,7 @@ func (r *SpeedTestRunner) run(ctx context.Context, gen uint64, provider SpeedPro
 		if ctx.Err() != nil {
 			return
 		}
-		r.fail(gen, "Ошибка замера отдачи: "+err.Error())
+		r.fail(gen, i18n.T("Ошибка замера отдачи: ", "Upload measurement error: ")+err.Error())
 		return
 	}
 
@@ -468,7 +472,7 @@ func (r *SpeedTestRunner) run(ctx context.Context, gen uint64, provider SpeedPro
 		}
 		r.snap.Running = false
 		r.snap.Phase = SpeedDone
-		r.snap.PhaseText = "Замер завершён"
+		r.snap.PhaseText = i18n.T("Замер завершён", "Test completed")
 		r.snap.Progress = 1.0
 		r.snap.CurrentMbps = 0
 		r.snap.UploadMbps = ulMbps
@@ -505,7 +509,7 @@ func (r *SpeedTestRunner) fail(gen uint64, msg string) {
 	r.update(gen, func(s *SpeedSnapshot) {
 		s.Running = false
 		s.Phase = SpeedError
-		s.PhaseText = "Ошибка замера"
+		s.PhaseText = i18n.T("Ошибка замера", "Measurement error")
 		s.Error = msg
 		s.CurrentMbps = 0
 	})
@@ -538,7 +542,7 @@ func measureSpeedPing(ctx context.Context, client *http.Client, plan *speedPlan)
 		cancel()
 	}
 	if activeURL == "" {
-		return 0, 0, errors.New("не удалось подключиться к узлу пинга")
+		return 0, 0, errors.New(i18n.T("не удалось подключиться к узлу пинга", "failed to connect to ping node"))
 	}
 
 	var samples []float64
@@ -562,7 +566,7 @@ func measureSpeedPing(ctx context.Context, client *http.Client, plan *speedPlan)
 		cancel()
 	}
 	if len(samples) == 0 {
-		return 0, 0, errors.New("нет ответа на ping-запросы")
+		return 0, 0, errors.New(i18n.T("нет ответа на ping-запросы", "no reply to ping probes"))
 	}
 
 	// Jitter = average absolute difference between consecutive samples
@@ -651,7 +655,7 @@ func (r *SpeedTestRunner) measureDownload(ctx context.Context, gen uint64, clien
 			end := time.Now()
 			finalBytes := atomic.LoadInt64(&totalBytes)
 			if finalBytes == 0 {
-				return 0, 0, 0, errors.New("не удалось получить данные приёма от сервера")
+				return 0, 0, 0, errors.New(i18n.T("не удалось получить данные приёма от сервера", "failed to receive download data from server"))
 			}
 			if warmupRecorded && end.Sub(warmupAt) >= 1200*time.Millisecond && finalBytes > warmupBytes {
 				avgMbps = float64(finalBytes-warmupBytes) * 8.0 / (end.Sub(warmupAt).Seconds() * 1e6)
@@ -811,7 +815,7 @@ func (r *SpeedTestRunner) measureUpload(ctx context.Context, gen uint64, client 
 			end := time.Now()
 			finalBytes := atomic.LoadInt64(&totalBytes)
 			if finalBytes == 0 {
-				return 0, 0, 0, errors.New("не удалось передать данные отдачи на сервер")
+				return 0, 0, 0, errors.New(i18n.T("не удалось передать данные отдачи на сервер", "failed to transmit upload data to server"))
 			}
 			if warmupRecorded && end.Sub(warmupAt) >= 1200*time.Millisecond && finalBytes > warmupBytes {
 				avgMbps = float64(finalBytes-warmupBytes) * 8.0 / (end.Sub(warmupAt).Seconds() * 1e6)

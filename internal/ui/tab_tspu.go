@@ -15,6 +15,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 )
@@ -44,7 +45,7 @@ type tspuTab struct {
 	runBtn     widget.Clickable
 	copyBtn    widget.Clickable
 	openExtBtn widget.Clickable
-	copyMsg    string
+	copied     bool
 
 	scrollList widget.List
 }
@@ -88,7 +89,7 @@ func (t *tspuTab) syncCompareInterfaces(a *App) {
 	}
 
 	var opts []netcore.InterfaceInfo
-	names := []string{"Нет"}
+	names := []string{i18n.T("Нет", "None")}
 	for _, inf := range ifaces {
 		if !inf.IsUp || inf.IPv4Addr == "" {
 			continue
@@ -164,7 +165,7 @@ func (t *tspuTab) runCheck(a *App) {
 	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
 	t.cancel = cancel
 	t.running = true
-	t.copyMsg = ""
+	t.copied = false
 	t.mu.Unlock()
 	if t.onInvalidate != nil {
 		t.onInvalidate()
@@ -228,7 +229,7 @@ func (t *tspuTab) layout(gtx C, a *App) D {
 	t.mu.Lock()
 	running := t.running
 	res := t.result
-	copyMsg := t.copyMsg
+	copied := t.copied
 	t.mu.Unlock()
 
 	if t.runBtn.Clicked(gtx) {
@@ -247,7 +248,7 @@ func (t *tspuTab) layout(gtx C, a *App) D {
 		report := formatTSPUReport(*res)
 		if err := platform.CopyToClipboard(report); err == nil {
 			t.mu.Lock()
-			t.copyMsg = "Отчёт скопирован!"
+			t.copied = true
 			t.mu.Unlock()
 		}
 	}
@@ -255,14 +256,14 @@ func (t *tspuTab) layout(gtx C, a *App) D {
 		go platform.OpenURL(res.ExternalLink)
 	}
 
-	portHint := "Порт (443)"
+	portHint := i18n.T("Порт (443)", "Port (443)")
 	switch t.modeIdx {
 	case 1:
-		portHint = "Порт (80)"
+		portHint = i18n.T("Порт (80)", "Port (80)")
 	case 2:
-		portHint = "Порт (22)"
+		portHint = i18n.T("Порт (22)", "Port (22)")
 	case 3:
-		portHint = "Порт"
+		portHint = i18n.T("Порт", "Port")
 	}
 
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -279,7 +280,7 @@ func (t *tspuTab) layout(gtx C, a *App) D {
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Flexed(1, func(gtx C) D {
-								return TextInput(gtx, th, &t.targetEd, "Сайт, URL или IP:порт (например: discord.com или 185.10.20.30:22)", true)
+								return TextInput(gtx, th, &t.targetEd, i18n.T("Сайт, URL или IP:порт (например: discord.com или 185.10.20.30:22)", "Domain, URL or IP:port (e.g. discord.com or 185.10.20.30:22)"), true)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
@@ -292,9 +293,9 @@ func (t *tspuTab) layout(gtx C, a *App) D {
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
 								if running {
-									return PillButton(gtx, th, &t.runBtn, "Остановить", BtnDanger)
+									return PillButton(gtx, th, &t.runBtn, i18n.T("Остановить", "Stop"), BtnDanger)
 								}
-								return PillButton(gtx, th, &t.runBtn, "Проверить ТСПУ", BtnPrimary)
+								return PillButton(gtx, th, &t.runBtn, i18n.T("Проверить ТСПУ", "Check DPI"), BtnPrimary)
 							}),
 						)
 					}),
@@ -303,7 +304,7 @@ func (t *tspuTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return ToggleSwitch(gtx, th, &t.useExternal, "Внешняя проверка (Европа/США)")
+								return ToggleSwitch(gtx, th, &t.useExternal, i18n.T("Внешняя проверка (Европа/США)", "External probes (EU/US)"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
 							layout.Rigid(func(gtx C) D {
@@ -312,7 +313,7 @@ func (t *tspuTab) layout(gtx C, a *App) D {
 								}
 								return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 									layout.Rigid(func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Сравнить с:")
+										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Сравнить с:", "Compare:"))
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 									layout.Rigid(func(gtx C) D {
@@ -327,9 +328,9 @@ func (t *tspuTab) layout(gtx C, a *App) D {
 								if res == nil || !res.Done {
 									return D{}
 								}
-								lbl := "Копировать отчёт"
-								if copyMsg != "" {
-									lbl = copyMsg
+								lbl := i18n.T("Копировать отчёт", "Copy Report")
+								if copied {
+									lbl = i18n.T("Отчёт скопирован!", "Report copied!")
 								}
 								return CompactButton(gtx, th, &t.copyBtn, lbl, BtnSecondary)
 							}),
@@ -368,27 +369,39 @@ func (t *tspuTab) layoutEmptyState(gtx C, th *Theme) D {
 	return GlassCard(gtx, p, unit.Dp(18), func(gtx C) D {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx C) D {
-				return Label(gtx, th, unit.Sp(14), font.Bold, p.Text, "Проверка блокировок ТСПУ / DPI — сайт, IP или SSH")
+				return Label(gtx, th, unit.Sp(14), font.Bold, p.Text, i18n.T("Проверка блокировок ТСПУ / DPI — сайт, IP или SSH", "DPI / Block Check — Domain, IP, or SSH"))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 			layout.Rigid(func(gtx C) D {
 				return Label(gtx, th, unit.Sp(12.5), font.Normal, p.TextMuted,
-					"Выберите прямой адаптер (Wi-Fi / Ethernet) в шапке окна, введите проблемный сайт или IP:порт и нажмите «Проверить ТСПУ»:")
+					i18n.T(
+						"Выберите прямой адаптер (Wi-Fi / Ethernet) в шапке окна, введите проблемный сайт или IP:порт и нажмите «Проверить ТСПУ»:",
+						"Select a direct adapter (Wi-Fi / Ethernet) in the top bar, enter a target domain or IP:port, and click Check DPI:",
+					))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 			layout.Rigid(func(gtx C) D {
 				return Label(gtx, th, unit.Sp(12), font.Normal, p.TextDim,
-					"1. Сайты (HTTPS / HTTP): сверка DNS с шифрованным DoH, контрольный SNI-тест на том же IP, детектор зависания на 16 КБ и страниц-заглушек.")
+					i18n.T(
+						"1. Сайты (HTTPS / HTTP): сверка DNS с шифрованным DoH, контрольный SNI-тест на том же IP, детектор зависания на 16 КБ и страниц-заглушек.",
+						"1. Websites (HTTPS / HTTP): compares DNS against encrypted DoH, runs a control SNI probe on the same IP, detects 16 KB stalls and block pages.",
+					))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
 			layout.Rigid(func(gtx C) D {
 				return Label(gtx, th, unit.Sp(12), font.Normal, p.TextDim,
-					"2. Голый IP / SSH / TCP-сервис: пинг, подключение к порту, проверка SSH-баннера и удержания TCP-канала.")
+					i18n.T(
+						"2. Голый IP / SSH / TCP-сервис: пинг, подключение к порту, проверка SSH-баннера и удержания TCP-канала.",
+						"2. Raw IP / SSH / TCP service: ping, TCP port connect, SSH banner verification, and TCP stream stability check.",
+					))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(4)}.Layout),
 			layout.Rigid(func(gtx C) D {
 				return Label(gtx, th, unit.Sp(12), font.Normal, p.TextDim,
-					"3. Точный вердикт (ТСПУ vs упавший сервер): независимая проверка с узлов в Европе/США и сравнение со вторым адаптером (например, VPN).")
+					i18n.T(
+						"3. Точный вердикт (ТСПУ vs упавший сервер): независимая проверка с узлов в Европе/США и сравнение со вторым адаптером (например, VPN).",
+						"3. Accurate verdict (DPI block vs server outage): independent checks from EU/US nodes and comparison against a second adapter (e.g. VPN).",
+					))
 			}),
 		)
 	})
@@ -397,15 +410,15 @@ func (t *tspuTab) layoutEmptyState(gtx C, th *Theme) D {
 func verdictPalette(p Palette, code netcore.TSPUVerdictCode) (badgeText string, bg, fg, cardBg, cardBorder color.NRGBA) {
 	switch code {
 	case netcore.VerdictAccessible:
-		return "ДОСТУПНО", p.GreenSoft, p.Green, p.Card, p.Green
+		return i18n.T("ДОСТУПНО", "ACCESSIBLE"), p.GreenSoft, p.Green, p.Card, p.Green
 	case netcore.VerdictTSPUBlocked:
-		return "БЛОКИРОВКА ТСПУ", p.RedSoft, p.Red, p.Card, p.Red
+		return i18n.T("БЛОКИРОВКА ТСПУ", "DPI BLOCKED"), p.RedSoft, p.Red, p.Card, p.Red
 	case netcore.VerdictTargetDown:
-		return "СЕРВЕР НЕ РАБОТАЕТ", p.AmberSoft, p.Amber, p.Card, p.Amber
+		return i18n.T("СЕРВЕР НЕ РАБОТАЕТ", "SERVER DOWN"), p.AmberSoft, p.Amber, p.Card, p.Amber
 	case netcore.VerdictRunning:
-		return "ДИАГНОСТИКА...", p.AccentSoft, p.Accent, p.Card, p.Accent
+		return i18n.T("ДИАГНОСТИКА...", "CHECKING..."), p.AccentSoft, p.Accent, p.Card, p.Accent
 	default:
-		return "НУЖНЫ ДАННЫЕ", p.AmberSoft, p.Amber, p.Card, p.Border
+		return i18n.T("НУЖНЫ ДАННЫЕ", "INCONCLUSIVE"), p.AmberSoft, p.Amber, p.Card, p.Border
 	}
 }
 
@@ -431,11 +444,11 @@ func (t *tspuTab) layoutVerdictCard(gtx C, th *Theme, res *netcore.TSPUCheckResu
 						if res.Verdict.Confidence == "" || running {
 							return D{}
 						}
-						return Badge(gtx, th, "Уверенность: "+res.Verdict.Confidence, p.SegmentBg, p.TextMuted)
+						return Badge(gtx, th, i18n.T("Уверенность: ", "Confidence: ")+res.Verdict.Confidence, p.SegmentBg, p.TextMuted)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return SingleLineMono(gtx, th, unit.Sp(12), font.Medium, p.TextMuted, fmt.Sprintf("%.1f с", elapsed.Seconds()))
+						return SingleLineMono(gtx, th, unit.Sp(12), font.Medium, p.TextMuted, i18n.Tf("%.1f с", "%.1f s", elapsed.Seconds()))
 					}),
 				)
 			}),
@@ -464,13 +477,13 @@ func (t *tspuTab) layoutVerdictCard(gtx C, th *Theme, res *netcore.TSPUCheckResu
 					ipDisp = "—"
 				}
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-					layout.Flexed(1, func(gtx C) D { return InspectorField(gtx, th, "ЦЕЛЬ", res.Host, true) }),
-					layout.Flexed(1, func(gtx C) D { return InspectorField(gtx, th, "IP-АДРЕС", ipDisp, true) }),
+					layout.Flexed(1, func(gtx C) D { return InspectorField(gtx, th, i18n.T("ЦЕЛЬ", "TARGET"), res.Host, true) }),
+					layout.Flexed(1, func(gtx C) D { return InspectorField(gtx, th, i18n.T("IP-АДРЕС", "IP ADDRESS"), ipDisp, true) }),
 					layout.Flexed(0.7, func(gtx C) D {
-						return InspectorField(gtx, th, "РЕЖИМ / ПОРТ", fmt.Sprintf("%s : %d", strings.ToUpper(string(res.Mode)), res.Port), true)
+						return InspectorField(gtx, th, i18n.T("РЕЖИМ / ПОРТ", "MODE / PORT"), fmt.Sprintf("%s : %d", strings.ToUpper(string(res.Mode)), res.Port), true)
 					}),
 					layout.Flexed(1, func(gtx C) D {
-						return InspectorField(gtx, th, "ОСНОВНОЙ АДАПТЕР", res.Signals.LocalInterfaceLabel, false)
+						return InspectorField(gtx, th, i18n.T("ОСНОВНОЙ АДАПТЕР", "PRIMARY ADAPTER"), res.Signals.LocalInterfaceLabel, false)
 					}),
 				)
 			}),
@@ -483,17 +496,17 @@ func stageBadgeStyle(p Palette, st netcore.TSPUStageStatus) (lbl string, bg, fg 
 	case netcore.TSPUStageOK:
 		return "OK", p.GreenSoft, p.Green
 	case netcore.TSPUStageBlocked:
-		return "ТСПУ", p.RedSoft, p.Red
+		return i18n.T("ТСПУ", "DPI"), p.RedSoft, p.Red
 	case netcore.TSPUStageError:
-		return "ОШИБКА", p.RedSoft, p.Red
+		return i18n.T("ОШИБКА", "ERROR"), p.RedSoft, p.Red
 	case netcore.TSPUStageWarn:
-		return "ВНИМАНИЕ", p.AmberSoft, p.Amber
+		return i18n.T("ВНИМАНИЕ", "WARN"), p.AmberSoft, p.Amber
 	case netcore.TSPUStageRunning:
-		return "ИДЁТ...", p.AccentSoft, p.Accent
+		return i18n.T("ИДЁТ...", "RUNNING"), p.AccentSoft, p.Accent
 	case netcore.TSPUStageSkipped:
-		return "ПРОПУСК", p.SegmentBg, p.TextDim
+		return i18n.T("ПРОПУСК", "SKIPPED"), p.SegmentBg, p.TextDim
 	default:
-		return "ЖДЁТ", p.SegmentBg, p.TextDim
+		return i18n.T("ЖДЁТ", "PENDING"), p.SegmentBg, p.TextDim
 	}
 }
 
@@ -503,7 +516,7 @@ func (t *tspuTab) layoutStagesCard(gtx C, th *Theme, res *netcore.TSPUCheckResul
 		var rows []layout.FlexChild
 		rows = append(rows,
 			layout.Rigid(func(gtx C) D {
-				return SingleLineSans(gtx, th, unit.Sp(13), font.Bold, p.Text, "Этапы диагностики")
+				return SingleLineSans(gtx, th, unit.Sp(13), font.Bold, p.Text, i18n.T("Этапы диагностики", "Diagnostic Stages"))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 		)
@@ -542,7 +555,7 @@ func (t *tspuTab) layoutStagesCard(gtx C, th *Theme, res *netcore.TSPUCheckResul
 								if stage.DurationMs <= 0 {
 									return D{}
 								}
-								return SingleLineMono(gtx, th, unit.Sp(11.5), font.Normal, p.TextDim, fmt.Sprintf("%.0f мс", stage.DurationMs))
+								return SingleLineMono(gtx, th, unit.Sp(11.5), font.Normal, p.TextDim, i18n.Tf("%.0f мс", "%.0f ms", stage.DurationMs))
 							}),
 						)
 					}),
@@ -570,13 +583,13 @@ func (t *tspuTab) layoutExternalNodesCard(gtx C, th *Theme, res *netcore.TSPUChe
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(13), font.Bold, p.Text, "Внешняя проверка из-за рубежа (check-host.net)")
+						return SingleLineSans(gtx, th, unit.Sp(13), font.Bold, p.Text, i18n.T("Внешняя проверка из-за рубежа (check-host.net)", "External Check Abroad (check-host.net)"))
 					}),
 					layout.Rigid(func(gtx C) D {
 						if res.ExternalLink == "" {
 							return D{}
 						}
-						return CompactButton(gtx, th, &t.openExtBtn, "Открыть отчёт в браузере", BtnSecondary)
+						return CompactButton(gtx, th, &t.openExtBtn, i18n.T("Открыть отчёт в браузере", "Open in Browser"), BtnSecondary)
 					}),
 				)
 			}),
@@ -587,9 +600,9 @@ func (t *tspuTab) layoutExternalNodesCard(gtx C, th *Theme, res *netcore.TSPUChe
 			node := nr
 			idx := i
 			rows = append(rows, layout.Rigid(func(gtx C) D {
-				lbl, bg, fg := "НЕТ ОТВЕТА", p.RedSoft, p.Red
+				lbl, bg, fg := i18n.T("НЕТ ОТВЕТА", "NO REPLY"), p.RedSoft, p.Red
 				if node.OK {
-					lbl, bg, fg = "ДОСТУПНО", p.GreenSoft, p.Green
+					lbl, bg, fg = i18n.T("ДОСТУПНО", "REACHABLE"), p.GreenSoft, p.Green
 				}
 				loc := node.Country
 				if node.City != "" {
@@ -597,7 +610,7 @@ func (t *tspuTab) layoutExternalNodesCard(gtx C, th *Theme, res *netcore.TSPUChe
 				}
 				timeTxt := "—"
 				if node.TimeMs > 0 {
-					timeTxt = fmt.Sprintf("%.0f мс", node.TimeMs)
+					timeTxt = i18n.Tf("%.0f мс", "%.0f ms", node.TimeMs)
 				}
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
@@ -638,31 +651,35 @@ func (t *tspuTab) layoutExternalNodesCard(gtx C, th *Theme, res *netcore.TSPUChe
 
 func formatTSPUReport(res netcore.TSPUCheckResult) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "=== HopGlass: Проверка ТСПУ / DPI ===\n")
-	fmt.Fprintf(&b, "Цель: %s (IP: %s, режим: %s, порт: %d)\n", res.Host, res.ResolvedIP, strings.ToUpper(string(res.Mode)), res.Port)
-	fmt.Fprintf(&b, "Основной адаптер: %s\n", res.Signals.LocalInterfaceLabel)
-	fmt.Fprintf(&b, "Вердикт: %s (уверенность: %s)\n", res.Verdict.Title, res.Verdict.Confidence)
+	b.WriteString(i18n.T("=== HopGlass: Проверка ТСПУ / DPI ===\n", "=== HopGlass: DPI / Block Check ===\n"))
+	b.WriteString(i18n.Tf(
+		"Цель: %s (IP: %s, режим: %s, порт: %d)\n",
+		"Target: %s (IP: %s, mode: %s, port: %d)\n",
+		res.Host, res.ResolvedIP, strings.ToUpper(string(res.Mode)), res.Port,
+	))
+	b.WriteString(i18n.Tf("Основной адаптер: %s\n", "Primary adapter: %s\n", res.Signals.LocalInterfaceLabel))
+	b.WriteString(i18n.Tf("Вердикт: %s (уверенность: %s)\n", "Verdict: %s (confidence: %s)\n", res.Verdict.Title, res.Verdict.Confidence))
 	if res.Verdict.Explanation != "" {
-		fmt.Fprintf(&b, "Пояснение: %s\n", res.Verdict.Explanation)
+		b.WriteString(i18n.Tf("Пояснение: %s\n", "Details: %s\n", res.Verdict.Explanation))
 	}
-	fmt.Fprintf(&b, "\nЭтапы:\n")
+	b.WriteString(i18n.T("\nЭтапы:\n", "\nStages:\n"))
 	for _, st := range res.Stages {
-		fmt.Fprintf(&b, "  [%s] %s — %s (%.0f мс)\n", strings.ToUpper(string(st.Status)), st.Name, st.Summary, st.DurationMs)
+		b.WriteString(i18n.Tf("  [%s] %s — %s (%.0f мс)\n", "  [%s] %s — %s (%.0f ms)\n", strings.ToUpper(string(st.Status)), st.Name, st.Summary, st.DurationMs))
 		if st.Detail != "" {
 			fmt.Fprintf(&b, "       %s\n", st.Detail)
 		}
 	}
 	if len(res.ExternalNodes) > 0 {
-		fmt.Fprintf(&b, "\nВнешняя проверка (check-host.net):\n")
+		b.WriteString(i18n.T("\nВнешняя проверка (check-host.net):\n", "\nExternal check (check-host.net):\n"))
 		for _, nr := range res.ExternalNodes {
 			status := "FAIL"
 			if nr.OK {
 				status = "OK"
 			}
-			fmt.Fprintf(&b, "  [%s] %s (%s): %s (%.0f мс)\n", status, nr.Country, nr.City, nr.Detail, nr.TimeMs)
+			b.WriteString(i18n.Tf("  [%s] %s (%s): %s (%.0f мс)\n", "  [%s] %s (%s): %s (%.0f ms)\n", status, nr.Country, nr.City, nr.Detail, nr.TimeMs))
 		}
 		if res.ExternalLink != "" {
-			fmt.Fprintf(&b, "Отчёт: %s\n", res.ExternalLink)
+			b.WriteString(i18n.Tf("Отчёт: %s\n", "Report: %s\n", res.ExternalLink))
 		}
 	}
 	return b.String()

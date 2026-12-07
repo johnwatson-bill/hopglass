@@ -4,6 +4,8 @@ import (
 	"net"
 	"testing"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 func TestParseMacOSARPOutputAndMACNormalization(t *testing.T) {
@@ -191,10 +193,19 @@ func TestBuildDarwinWifiAPAndRawBLEAdv(t *testing.T) {
 	if ap.Band != "5 GHz" || ap.FrequencyMHz != 5180 || ap.ChannelWidthMHz != 80 || !ap.IsCurrent || ap.Vendor != "Keenetic" {
 		t.Fatalf("unexpected darwin WifiAP: %+v", ap)
 	}
+	origLang := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origLang) })
+
 	// Redacted macOS Sonoma/Sequoia network without Location permission must get synthetic BSSID & Hidden SSID
+	i18n.SetMode(i18n.ModeRU)
 	redacted := buildDarwinWifiAP("", "", 1, 6, 20, -70, 4, 4, nil, false, "", "", 2)
 	if redacted.SSID != "<Скрытая сеть>" || redacted.BSSID != "CH6-3" || redacted.FrequencyMHz != 2437 {
-		t.Fatalf("unexpected redacted WifiAP: %+v", redacted)
+		t.Fatalf("[RU] unexpected redacted WifiAP: %+v", redacted)
+	}
+	i18n.SetMode(i18n.ModeEN)
+	redactedEN := buildDarwinWifiAP("", "", 1, 6, 20, -70, 4, 4, nil, false, "", "", 2)
+	if redactedEN.SSID != "<Hidden network>" || redactedEN.BSSID != "CH6-3" || redactedEN.FrequencyMHz != 2437 {
+		t.Fatalf("[EN] unexpected redacted WifiAP: %+v", redactedEN)
 	}
 
 	// CoreBluetooth Apple FindMy AirTag packet (CompanyID 0x004C little-endian = 4C 00, type 0x12)

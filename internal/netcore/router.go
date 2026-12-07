@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // RouterInfo describes the detected local gateway / Wi-Fi router.
@@ -47,12 +49,12 @@ func (r RouterInfo) DisplayTitle() string {
 		return m
 	}
 	if v != "" {
-		return v + " (роутер / шлюз)"
+		return v + i18n.T(" (роутер / шлюз)", " (router / gateway)")
 	}
 	if r.GatewayIP != "" {
-		return "Локальный роутер (" + r.GatewayIP + ")"
+		return i18n.Tf("Локальный роутер (%s)", "Local router (%s)", r.GatewayIP)
 	}
-	return "Шлюз не обнаружен"
+	return i18n.T("Шлюз не обнаружен", "Gateway not detected")
 }
 
 // macVendorPrefixes maps common 3-byte MAC OUI prefixes (XX:XX:XX) to router & networking manufacturers.
@@ -201,7 +203,7 @@ func DiscoverRouter(ctx context.Context, bind SourceBinding) RouterInfo {
 		}
 	}
 	if info.GatewayIP == "" {
-		info.Error = "Шлюз по умолчанию не найден"
+		info.Error = i18n.T("Шлюз по умолчанию не найден", "Default gateway not found")
 		return info
 	}
 

@@ -19,6 +19,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 )
@@ -92,7 +93,6 @@ func newWifiTab() *wifiTab {
 		monitor:    netcore.NewAirspaceMonitor(),
 		finder:     netcore.NewSignalFinder(),
 		profReveal: make(map[string]bool),
-		bleStatus:  netcore.BLEStatus{StatusText: "BLE: ожидание скана"},
 	}
 	t.apList.Axis = layout.Vertical
 	t.radarList.Axis = layout.Vertical
@@ -114,7 +114,7 @@ func (t *wifiTab) stop() {
 	if t.bleStatus.Running {
 		t.bleStatus.Running = false
 		if t.bleStatus.Error == "" {
-			t.bleStatus.StatusText = "Остановлен"
+			t.bleStatus.StatusText = i18n.T("Остановлен", "Stopped")
 		}
 	}
 	onceCancel := t.bleOnceCancel
@@ -145,7 +145,7 @@ func (t *wifiTab) toggleLiveMonitor(onUpdate func()) {
 		t.ble = nil
 		t.bleStatus.Running = false
 		if t.bleStatus.Error == "" {
-			t.bleStatus.StatusText = "Остановлен"
+			t.bleStatus.StatusText = i18n.T("Остановлен", "Stopped")
 		}
 		t.mu.Unlock()
 		if ch != nil {
@@ -395,7 +395,7 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 	if st == nil {
 		return GlassCard(gtx, p, unit.Dp(20), func(gtx C) D {
 			return layout.Center.Layout(gtx, func(gtx C) D {
-				return Label(gtx, th, unit.Sp(13), font.Medium, p.Accent, "Сканирование Wi-Fi адаптера...")
+				return Label(gtx, th, unit.Sp(13), font.Medium, p.Accent, i18n.T("Сканирование Wi-Fi адаптера...", "Scanning Wi-Fi adapter..."))
 			})
 		})
 	}
@@ -404,17 +404,17 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 		return GlassCard(gtx, p, unit.Dp(20), func(gtx C) D {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 				layout.Rigid(func(gtx C) D {
-					bLbl := "ТРЕБУЕТСЯ РАЗРЕШЕНИЕ WINDOWS"
+					bLbl := i18n.T("ТРЕБУЕТСЯ РАЗРЕШЕНИЕ WINDOWS", "WINDOWS PERMISSION REQUIRED")
 					if platform.IsMacOS() {
-						bLbl = "ТРЕБУЕТСЯ РАЗРЕШЕНИЕ MACOS"
+						bLbl = i18n.T("ТРЕБУЕТСЯ РАЗРЕШЕНИЕ MACOS", "MACOS PERMISSION REQUIRED")
 					}
 					return Badge(gtx, th, bLbl, p.AmberSoft, p.Amber)
 				}),
 				layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 				layout.Rigid(func(gtx C) D {
-					locTitle := "Включите службы геолокации Windows для сканирования Wi-Fi"
+					locTitle := i18n.T("Включите службы геолокации Windows для сканирования Wi-Fi", "Enable Windows Location Services to scan Wi-Fi")
 					if platform.IsMacOS() {
-						locTitle = "Включите службы геолокации macOS для сканирования Wi-Fi"
+						locTitle = i18n.T("Включите службы геолокации macOS для сканирования Wi-Fi", "Enable macOS Location Services to scan Wi-Fi")
 					}
 					return Label(gtx, th, unit.Sp(14), font.Bold, p.Text, locTitle)
 				}),
@@ -426,10 +426,12 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 				layout.Rigid(func(gtx C) D {
 					return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 						layout.Rigid(func(gtx C) D {
-							return PillButton(gtx, th, &t.openLocBtn, "Открыть настройки геолокации", BtnPrimary)
+							return PillButton(gtx, th, &t.openLocBtn, i18n.T("Открыть настройки геолокации", "Open Location Settings"), BtnPrimary)
 						}),
 						layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-						layout.Rigid(func(gtx C) D { return PillButton(gtx, th, &t.scanBtn, "Повторить скан", BtnSecondary) }),
+						layout.Rigid(func(gtx C) D {
+							return PillButton(gtx, th, &t.scanBtn, i18n.T("Повторить скан", "Retry Scan"), BtnSecondary)
+						}),
 					)
 				}),
 			)
@@ -442,7 +444,7 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 				layout.Rigid(func(gtx C) D { return Label(gtx, th, unit.Sp(14), font.Medium, p.Amber, st.Error) }),
 				layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 				layout.Rigid(func(gtx C) D {
-					return PillButton(gtx, th, &t.scanBtn, "Повторить поиск адаптера", BtnSecondary)
+					return PillButton(gtx, th, &t.scanBtn, i18n.T("Повторить поиск адаптера", "Retry Adapter Scan"), BtnSecondary)
 				}),
 			)
 		})
@@ -461,18 +463,18 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 								layout.Rigid(func(gtx C) D {
 									return Label(gtx, th, unit.Sp(12.5), font.Bold, p.Amber,
-										"Имена Wi-Fi сетей (SSID) и MAC-адреса (BSSID) скрыты системой до включения геолокации")
+										i18n.T("Имена Wi-Fi сетей (SSID) и MAC-адреса (BSSID) скрыты системой до включения геолокации", "Wi-Fi names (SSID) and MAC addresses (BSSID) are hidden by the system until Location Services are enabled"))
 								}),
 								layout.Rigid(layout.Spacer{Height: unit.Dp(2)}.Layout),
 								layout.Rigid(func(gtx C) D {
 									return Label(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted,
-										"Разрешите доступ HopGlass в «Службах геолокации» и нажмите «Повторить скан» — каналы, уровень сигнала и BLE-радар уже доступны ниже.")
+										i18n.T("Разрешите доступ HopGlass в «Службах геолокации» и нажмите «Повторить скан» — каналы, уровень сигнала и BLE-радар уже доступны ниже.", "Allow HopGlass in Location Services and click \"Retry Scan\" — channels, signal strength and BLE radar are already available below."))
 								}),
 							)
 						}),
 						layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 						layout.Rigid(func(gtx C) D {
-							return CompactButton(gtx, th, &t.openLocBtn, "Открыть геолокацию", BtnPrimary)
+							return CompactButton(gtx, th, &t.openLocBtn, i18n.T("Открыть геолокацию", "Location Settings"), BtnPrimary)
 						}),
 					)
 				})
@@ -483,7 +485,12 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 				layout.Rigid(func(gtx C) D {
 					d, changed := SmallSegmentedControl(gtx, th,
-						[]string{"Эфир и каналы", "Карта Wi-Fi (Радар)", "Монитор сигнала", "Сохранённые пароли"},
+						[]string{
+							i18n.T("Эфир и каналы", "Spectrum & Channels"),
+							i18n.T("Карта Wi-Fi (Радар)", "Wi-Fi Radar"),
+							i18n.T("Монитор сигнала", "Signal Monitor"),
+							i18n.T("Сохранённые пароли", "Saved Passwords"),
+						},
 						t.subClicks[:], &t.subIdx)
 					if changed && t.subIdx == 3 && !profLoaded {
 						t.loadProfiles(func() { a.invalidateTab(2) })
@@ -495,22 +502,22 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 				layout.Rigid(func(gtx C) D {
 					if t.subIdx == 1 {
 						if liveRunning {
-							return CompactButton(gtx, th, &t.liveBtn, "Остановить радар", BtnDanger)
+							return CompactButton(gtx, th, &t.liveBtn, i18n.T("Остановить радар", "Stop Radar"), BtnDanger)
 						}
-						return CompactButton(gtx, th, &t.liveBtn, "Запустить Live-радар", BtnPrimary)
+						return CompactButton(gtx, th, &t.liveBtn, i18n.T("Запустить Live-радар", "Start Live Radar"), BtnPrimary)
 					}
 					if t.subIdx == 2 {
 						if liveRunning {
-							return CompactButton(gtx, th, &t.liveBtn, "Остановить мониторинг", BtnDanger)
+							return CompactButton(gtx, th, &t.liveBtn, i18n.T("Остановить мониторинг", "Stop Monitor"), BtnDanger)
 						}
-						return CompactButton(gtx, th, &t.liveBtn, "Запустить Live-монитор", BtnPrimary)
+						return CompactButton(gtx, th, &t.liveBtn, i18n.T("Запустить Live-монитор", "Start Live Monitor"), BtnPrimary)
 					}
 					if t.subIdx == 3 {
-						return CompactButton(gtx, th, &t.profRefBtn, "Обновить профили", BtnSecondary)
+						return CompactButton(gtx, th, &t.profRefBtn, i18n.T("Обновить профили", "Refresh Profiles"), BtnSecondary)
 					}
-					lbl := "Сканировать эфир"
+					lbl := i18n.T("Сканировать эфир", "Scan Wi-Fi")
 					if scanning {
-						lbl = "Сканирование..."
+						lbl = i18n.T("Сканирование...", "Scanning...")
 					}
 					return CompactButton(gtx, th, &t.scanBtn, lbl, BtnPrimary)
 				}),
@@ -541,7 +548,7 @@ func (t *wifiTab) layoutSpectrum(gtx C, a *App, st *netcore.WifiStatus) D {
 		layout.Rigid(func(gtx C) D {
 			ssid := st.CurrentSSID
 			if !st.Connected {
-				ssid = "Не подключено"
+				ssid = i18n.T("Не подключено", "Disconnected")
 			}
 			sigCol := p.Green
 			if st.SignalPct < 45 {
@@ -551,25 +558,25 @@ func (t *wifiTab) layoutSpectrum(gtx C, a *App, st *netcore.WifiStatus) D {
 			}
 			chStr := "—"
 			if st.CurrentChannel > 0 {
-				chStr = fmt.Sprintf("Канал %d", st.CurrentChannel)
+				chStr = i18n.Tf("Канал %d", "Channel %d", st.CurrentChannel)
 			}
 			return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Текущая Wi-Fi сеть", ssid, st.PhyType+" · "+st.Security, p.Text)
+					return MetricTile(gtx, th, i18n.T("Текущая Wi-Fi сеть", "Current Wi-Fi"), ssid, st.PhyType+" · "+st.Security, p.Text)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Уровень сигнала", fmt.Sprintf("%d%%", st.SignalPct),
+					return MetricTile(gtx, th, i18n.T("Уровень сигнала", "Signal Strength"), fmt.Sprintf("%d%%", st.SignalPct),
 						fmt.Sprintf("RSSI: %d dBm", st.RSSI), sigCol)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Скорость линка", fmt.Sprintf("%.0f Mbps", st.RxMbps),
-						fmt.Sprintf("Rx %.0f · Tx %.0f Мбит/с", st.RxMbps, st.TxMbps), p.Accent)
+					return MetricTile(gtx, th, i18n.T("Скорость линка", "Link Speed"), fmt.Sprintf("%.0f Mbps", st.RxMbps),
+						i18n.Tf("Rx %.0f · Tx %.0f Мбит/с", "Rx %.0f · Tx %.0f Mbps", st.RxMbps, st.TxMbps), p.Accent)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Диапазон и канал", chStr,
+					return MetricTile(gtx, th, i18n.T("Диапазон и канал", "Band & Channel"), chStr,
 						fmt.Sprintf("%s · %d MHz", fallbackDash(st.CurrentBand), st.CurrentFreqMHz), p.Accent)
 				}),
 			)
@@ -579,9 +586,9 @@ func (t *wifiTab) layoutSpectrum(gtx C, a *App, st *netcore.WifiStatus) D {
 
 		// Row 2: Smart Channel Recommendation Banner
 		layout.Rigid(func(gtx C) D {
-			bg, border, fg, badgeTxt := p.GreenSoft, color.NRGBA{R: p.Green.R, G: p.Green.G, B: p.Green.B, A: 0x50}, p.Green, "КАНАЛ СВОБОДЕН"
+			bg, border, fg, badgeTxt := p.GreenSoft, color.NRGBA{R: p.Green.R, G: p.Green.G, B: p.Green.B, A: 0x50}, p.Green, i18n.T("КАНАЛ СВОБОДЕН", "CHANNEL CLEAR")
 			if st.Congested {
-				bg, border, fg, badgeTxt = p.AmberSoft, color.NRGBA{R: p.Amber.R, G: p.Amber.G, B: p.Amber.B, A: 0x55}, p.Amber, "СМЕНИТЕ КАНАЛ"
+				bg, border, fg, badgeTxt = p.AmberSoft, color.NRGBA{R: p.Amber.R, G: p.Amber.G, B: p.Amber.B, A: 0x55}, p.Amber, i18n.T("СМЕНИТЕ КАНАЛ", "CHANGE CHANNEL")
 			}
 			return GlassCardColored(gtx, bg, border, color.NRGBA{}, unit.Dp(14), unit.Dp(14), func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
@@ -618,7 +625,7 @@ func (t *wifiTab) layoutSpectrum(gtx C, a *App, st *netcore.WifiStatus) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, "Загруженность Wi-Fi каналов (ниже столбец — чище канал)")
+								return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, i18n.T("Загруженность Wi-Fi каналов (ниже столбец — чище канал)", "Wi-Fi Channel Congestion (lower bar = cleaner channel)"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Flexed(1, func(gtx C) D { return D{} }),
@@ -648,7 +655,7 @@ func (t *wifiTab) layoutSpectrum(gtx C, a *App, st *netcore.WifiStatus) D {
 			return GlassCard(gtx, p, unit.Dp(14), func(gtx C) D {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, fmt.Sprintf("Точки доступа рядом (%d)", len(st.APs)))
+						return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, i18n.Tf("Точки доступа рядом (%d)", "Nearby Access Points (%d)", len(st.APs)))
 					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
@@ -662,30 +669,38 @@ func (t *wifiTab) layoutSpectrum(gtx C, a *App, st *netcore.WifiStatus) D {
 								}),
 								layout.Rigid(func(gtx C) D {
 									return ClippedFixed(gtx, 95, func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Производитель")
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Производитель", "Vendor"))
 									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 64, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Диапазон") })
+									return ClippedFixed(gtx, 64, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Диапазон", "Band"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 56, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Канал") })
+									return ClippedFixed(gtx, 56, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Канал", "Channel"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
 									return ClippedFixed(gtx, 108, func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Сигнал (RSSI)")
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Сигнал (RSSI)", "Signal (RSSI)"))
 									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 62, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "~Дист.") })
+									return ClippedFixed(gtx, 62, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("~Дист.", "~Dist."))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
 									return ClippedFixed(gtx, 98, func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Защита / Шир.")
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Защита / Шир.", "Sec / Width"))
 									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 74, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Стандарт") })
+									return ClippedFixed(gtx, 74, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Стандарт", "Standard"))
+									})
 								}),
 							)
 						})
@@ -712,7 +727,7 @@ func (t *wifiTab) layoutSpectrum(gtx C, a *App, st *netcore.WifiStatus) D {
 													layout.Rigid(func(gtx C) D { return DrawDot(gtx, unit.Dp(7), p.Accent) }),
 													layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 													layout.Rigid(func(gtx C) D {
-														return SingleLineSans(gtx, th, unit.Sp(12), font.Medium, p.Accent, ap.SSID+" (текущая)")
+														return SingleLineSans(gtx, th, unit.Sp(12), font.Medium, p.Accent, ap.SSID+i18n.T(" (текущая)", " (current)"))
 													}),
 												)
 											}
@@ -798,9 +813,9 @@ func (t *wifiTab) layoutLiveMonitor(gtx C, a *App, st *netcore.WifiStatus) D {
 
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx C) D {
-			minMaxStr := "Нажмите «Запустить Live-монитор»"
+			minMaxStr := i18n.T("Нажмите «Запустить Live-монитор»", "Click \"Start Live Monitor\"")
 			if cnt > 0 {
-				minMaxStr = fmt.Sprintf("Мин: %d dBm · Макс: %d dBm (%d точек)", rMin, rMax, cnt)
+				minMaxStr = i18n.Tf("Мин: %d dBm · Макс: %d dBm (%d точек)", "Min: %d dBm · Max: %d dBm (%d samples)", rMin, rMax, cnt)
 			}
 			sigCol := p.Green
 			if st.SignalPct < 45 {
@@ -810,15 +825,15 @@ func (t *wifiTab) layoutLiveMonitor(gtx C, a *App, st *netcore.WifiStatus) D {
 			}
 			return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Сигнал (сейчас)", fmt.Sprintf("%d%% · %d dBm", st.SignalPct, st.RSSI), minMaxStr, sigCol)
+					return MetricTile(gtx, th, i18n.T("Сигнал (сейчас)", "Current Signal"), fmt.Sprintf("%d%% · %d dBm", st.SignalPct, st.RSSI), minMaxStr, sigCol)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Точка доступа (BSSID)", bssid, "Производитель: "+vendor, p.Text)
+					return MetricTile(gtx, th, i18n.T("Точка доступа (BSSID)", "Access Point (BSSID)"), bssid, i18n.T("Производитель: ", "Vendor: ")+vendor, p.Text)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Канал и скорость", fmt.Sprintf("Ch %d · %.0f Mbps", st.CurrentChannel, st.RxMbps),
+					return MetricTile(gtx, th, i18n.T("Канал и скорость", "Channel & Rate"), fmt.Sprintf("Ch %d · %.0f Mbps", st.CurrentChannel, st.RxMbps),
 						fmt.Sprintf("%s · %s · %s", st.CurrentBand, st.PhyType, st.Security), p.Accent)
 				}),
 			)
@@ -830,9 +845,9 @@ func (t *wifiTab) layoutLiveMonitor(gtx C, a *App, st *netcore.WifiStatus) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								title := "Мониторинг качества сигнала Wi-Fi (%) и скорости линка (Mbps)"
+								title := i18n.T("Мониторинг качества сигнала Wi-Fi (%) и скорости линка (Mbps)", "Wi-Fi Signal Quality (%) & Link Rate (Mbps)")
 								if running {
-									title = "Live-мониторинг (обновление каждую 1 сек)"
+									title = i18n.T("Live-мониторинг (обновление каждую 1 сек)", "Live Monitor (updating every 1s)")
 								}
 								return SingleLineSans(gtx, th, unit.Sp(13.5), font.Medium, p.Text, title)
 							}),
@@ -843,13 +858,13 @@ func (t *wifiTab) layoutLiveMonitor(gtx C, a *App, st *netcore.WifiStatus) D {
 									layout.Rigid(func(gtx C) D { return DrawDot(gtx, unit.Dp(8), p.Accent) }),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(5)}.Layout),
 									layout.Rigid(func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Качество сигнала (%)")
+										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Качество сигнала (%)", "Signal Quality (%)"))
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 									layout.Rigid(func(gtx C) D { return DrawDot(gtx, unit.Dp(8), p.Green) }),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(5)}.Layout),
 									layout.Rigid(func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Линк Rx (Mbps)")
+										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Линк Rx (Mbps)", "Rx Link (Mbps)"))
 									}),
 								)
 							}),
@@ -858,7 +873,7 @@ func (t *wifiTab) layoutLiveMonitor(gtx C, a *App, st *netcore.WifiStatus) D {
 					layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						return Label(gtx, th, unit.Sp(12), font.Normal, p.TextDim,
-							"Удобно для поиска «мёртвых зон» Wi-Fi: запустите мониторинг и пройдитесь с ноутбуком по комнатам, отслеживая просадки dBm и скорости линка.")
+							i18n.T("Удобно для поиска «мёртвых зон» Wi-Fi: запустите мониторинг и пройдитесь с ноутбуком по комнатам, отслеживая просадки dBm и скорости линка.", "Great for finding Wi-Fi dead zones: start monitoring and walk through rooms with your laptop to track dBm drops and link rate."))
 					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
 					layout.Flexed(1, func(gtx C) D {
@@ -897,9 +912,10 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 			} else if pr.Protected {
 				name := pr.Name
 				t.mu.Lock()
-				t.profCopyMsg = "Запрос пароля «" + name + "» из Keychain..."
+				t.profCopyMsg = i18n.Tf("Запрос пароля «%s» из Keychain...", "Requesting password for \"%s\" from Keychain...", name)
 				t.profCopyUntil = time.Now().Add(4 * time.Second)
 				t.mu.Unlock()
+				retrievedMsg := i18n.Tf("Пароль от «%s» получен", "Password for \"%s\" retrieved", name)
 				go func() {
 					pw, err := netcore.RevealSavedWifiPassword(name)
 					t.mu.Lock()
@@ -914,7 +930,7 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 							}
 						}
 						t.profReveal[name] = true
-						t.profCopyMsg = "Пароль от «" + name + "» получен"
+						t.profCopyMsg = retrievedMsg
 						t.profCopyUntil = time.Now().Add(2 * time.Second)
 					}
 					t.mu.Unlock()
@@ -926,10 +942,11 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 			if pr.Password != "" {
 				pw := pr.Password
 				name := pr.Name
+				copiedMsg := i18n.Tf("Пароль от «%s» скопирован", "Password for \"%s\" copied", name)
 				go func() {
 					if err := platform.CopyToClipboard(pw); err == nil {
 						t.mu.Lock()
-						t.profCopyMsg = "Пароль от «" + name + "» скопирован"
+						t.profCopyMsg = copiedMsg
 						t.profCopyUntil = time.Now().Add(2 * time.Second)
 						t.mu.Unlock()
 						a.invalidate()
@@ -937,6 +954,7 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 				}()
 			} else if pr.Protected {
 				name := pr.Name
+				copiedMsg := i18n.Tf("Пароль от «%s» скопирован", "Password for \"%s\" copied", name)
 				go func() {
 					pw, err := netcore.RevealSavedWifiPassword(name)
 					if err != nil {
@@ -955,7 +973,7 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 							break
 						}
 					}
-					t.profCopyMsg = "Пароль от «" + name + "» скопирован"
+					t.profCopyMsg = copiedMsg
 					t.profCopyUntil = time.Now().Add(2 * time.Second)
 					t.mu.Unlock()
 					a.invalidate()
@@ -991,7 +1009,7 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 							osLabel = "macOS"
 						}
 						return SingleLineSans(gtx, th, unit.Sp(13.5), font.Medium, p.Text,
-							fmt.Sprintf("Сохранённые Wi-Fi сети %s (%d)", osLabel, len(profs)))
+							i18n.Tf("Сохранённые Wi-Fi сети %s (%d)", "Saved %s Wi-Fi Networks (%d)", osLabel, len(profs)))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Flexed(1, func(gtx C) D { return D{} }),
@@ -1009,19 +1027,23 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 						layout.Flexed(1, func(gtx C) D {
 							return ClippedFlex(gtx, func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Имя сети (SSID)")
+								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Имя сети (SSID)", "Network Name (SSID)"))
 							})
 						}),
 						layout.Rigid(func(gtx C) D {
-							return ClippedFixed(gtx, 120, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Защита") })
+							return ClippedFixed(gtx, 120, func(gtx C) D {
+								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Защита", "Security"))
+							})
 						}),
 						layout.Rigid(func(gtx C) D {
 							return ClippedFixed(gtx, 190, func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Пароль Wi-Fi")
+								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Пароль Wi-Fi", "Wi-Fi Password"))
 							})
 						}),
 						layout.Rigid(func(gtx C) D {
-							return ClippedFixed(gtx, 250, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Действия") })
+							return ClippedFixed(gtx, 250, func(gtx C) D {
+								return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Действия", "Actions"))
+							})
 						}),
 					)
 				})
@@ -1031,7 +1053,7 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 			layout.Flexed(1, func(gtx C) D {
 				if loading {
 					return layout.Center.Layout(gtx, func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(12.5), font.Medium, p.TextMuted, "Чтение сохранённых профилей Wi-Fi...")
+						return SingleLineSans(gtx, th, unit.Sp(12.5), font.Medium, p.TextMuted, i18n.T("Чтение сохранённых профилей Wi-Fi...", "Loading saved Wi-Fi profiles..."))
 					})
 				}
 				if errMsg != "" {
@@ -1041,7 +1063,7 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 				}
 				if len(profs) == 0 {
 					return layout.Center.Layout(gtx, func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, "Нет сохранённых Wi-Fi профилей")
+						return SingleLineSans(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, i18n.T("Нет сохранённых Wi-Fi профилей", "No saved Wi-Fi profiles"))
 					})
 				}
 				return material.List(th.Mat, &t.profList).Layout(gtx, len(profs), func(gtx C, i int) D {
@@ -1056,9 +1078,13 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 							passDisp = strings.Repeat("*", minInt(len(pr.Password), 12))
 						}
 					} else if pr.Protected {
-						passDisp = "Keychain (по запросу)"
-					} else if strings.EqualFold(pr.Auth, "Открытая") {
-						passDisp = "(без пароля)"
+						passDisp = i18n.T("Keychain (по запросу)", "Keychain (on demand)")
+					} else if strings.EqualFold(pr.Auth, "Открытая") || strings.EqualFold(pr.Auth, "Open") {
+						passDisp = i18n.T("(без пароля)", "(no password)")
+					}
+					authDisp := pr.Auth
+					if strings.EqualFold(authDisp, "Открытая") || strings.EqualFold(authDisp, "Open") {
+						authDisp = i18n.T("Открытая", "Open")
 					}
 					macro := op.Record(gtx.Ops)
 					d := layout.Inset{Left: unit.Dp(6), Right: unit.Dp(6), Top: unit.Dp(5), Bottom: unit.Dp(5)}.Layout(gtx, func(gtx C) D {
@@ -1070,7 +1096,7 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 							}),
 							layout.Rigid(func(gtx C) D {
 								return ClippedFixed(gtx, 120, func(gtx C) D {
-									return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, pr.Auth)
+									return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, authDisp)
 								})
 							}),
 							layout.Rigid(func(gtx C) D {
@@ -1089,9 +1115,9 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 											if !canReveal {
 												return D{}
 											}
-											lbl := "Показать"
+											lbl := i18n.T("Показать", "Show")
 											if revealed && pr.Password != "" {
-												lbl = "Скрыть"
+												lbl = i18n.T("Скрыть", "Hide")
 											}
 											return CompactButton(gtx, th, &t.profShowBtns[i], lbl, BtnSecondary)
 										}),
@@ -1105,11 +1131,11 @@ func (t *wifiTab) layoutSavedProfiles(gtx C, a *App) D {
 											if !canReveal {
 												return D{}
 											}
-											return CompactButton(gtx, th, &t.profCopyBtns[i], "Копир.", BtnSecondary)
+											return CompactButton(gtx, th, &t.profCopyBtns[i], i18n.T("Копир.", "Copy"), BtnSecondary)
 										}),
 										layout.Rigid(layout.Spacer{Width: unit.Dp(5)}.Layout),
 										layout.Rigid(func(gtx C) D {
-											return CompactButton(gtx, th, &t.profDelBtns[i], "Забыть", BtnDanger)
+											return CompactButton(gtx, th, &t.profDelBtns[i], i18n.T("Забыть", "Forget"), BtnDanger)
 										}),
 									)
 								})
@@ -1200,7 +1226,7 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 			if n.HasThreat || dev.IsTracker {
 				col = p.Red
 			}
-			sub := fmt.Sprintf("BLE · %d dBm · %s", dev.RSSI, string(dev.Class))
+			sub := fmt.Sprintf("BLE · %d dBm · %s", dev.RSSI, dev.Class.Label())
 			if dev.Vendor != "" {
 				sub += " · " + dev.Vendor
 			}
@@ -1229,7 +1255,7 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 		}
 		name := ap.SSID
 		if ap.IsCurrent {
-			name += " (текущая)"
+			name += i18n.T(" (текущая)", " (current)")
 		}
 		vendor := ap.Vendor
 		if vendor == "" {
@@ -1242,7 +1268,7 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 		}
 		clsTag := ""
 		if ap.DeviceClass != "" && ap.DeviceClass != netcore.WifiClassRouter {
-			clsTag = " · " + string(ap.DeviceClass)
+			clsTag = " · " + ap.DeviceClass.Label()
 		}
 		sub := fmt.Sprintf("%d dBm · %s Ch %d%s · %s%s", ap.RSSI, ap.Band, ap.Channel, wPart, sec, clsTag)
 		if vendor != "" && clsTag == "" {
@@ -1314,8 +1340,8 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 								layout.Rigid(func(gtx C) D {
 									d, _ := SmallSegmentedControl(gtx, th,
 										[]string{
-											fmt.Sprintf("Эфир (%d)", len(items)),
-											fmt.Sprintf("Журнал (%d)", len(rep.Events)),
+											i18n.Tf("Эфир (%d)", "Airspace (%d)", len(items)),
+											i18n.Tf("Журнал (%d)", "Events (%d)", len(rep.Events)),
 										},
 										t.radarSideClicks[:], &t.radarSideIdx)
 									return d
@@ -1323,15 +1349,15 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 								layout.Flexed(1, func(gtx C) D { return D{} }),
 								layout.Rigid(func(gtx C) D {
 									if t.radarSideIdx == 0 && t.radar.selectedID != "" {
-										return CompactButton(gtx, th, &t.finderQuickBtn, "Найти", BtnPrimary)
+										return CompactButton(gtx, th, &t.finderQuickBtn, i18n.T("Найти", "Find"), BtnPrimary)
 									}
 									if t.radarSideIdx == 1 && len(rep.Events) > 0 {
-										return CompactButton(gtx, th, &t.clearLogBtn, "Сброс", BtnGhost)
+										return CompactButton(gtx, th, &t.clearLogBtn, i18n.T("Сброс", "Clear"), BtnGhost)
 									}
 									if liveRunning {
 										return Badge(gtx, th, "LIVE", p.GreenSoft, p.Green)
 									}
-									return Badge(gtx, th, "СНИМОК", p.SegmentBg, p.TextMuted)
+									return Badge(gtx, th, i18n.T("СНИМОК", "SNAPSHOT"), p.SegmentBg, p.TextMuted)
 								}),
 							)
 						}),
@@ -1339,12 +1365,17 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 						// Honest BLE adapter status bar
 						layout.Rigid(func(gtx C) D {
 							bleMsg := bleSt.StatusText
+							if bleMsg == "" || bleMsg == "BLE: ожидание скана" {
+								bleMsg = i18n.T("BLE: ожидание скана", "BLE: waiting to scan")
+							} else if bleMsg == "Остановлен" || bleMsg == "Stopped" {
+								bleMsg = i18n.T("Остановлен", "Stopped")
+							}
 							bleMsgCol := p.TextDim
 							if bleSt.Error != "" {
 								bleMsg = bleSt.Error
 								bleMsgCol = p.Amber
 							} else if bleSt.Available {
-								bleMsg = fmt.Sprintf("Bluetooth BLE: %s (найдено %d)", bleSt.StatusText, len(bleSt.Devices))
+								bleMsg = i18n.Tf("Bluetooth BLE: %s (найдено %d)", "Bluetooth BLE: %s (%d found)", bleSt.StatusText, len(bleSt.Devices))
 								if bleSt.Running {
 									bleMsgCol = bleCol
 								}
@@ -1359,26 +1390,26 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 								if len(rep.Events) == 0 {
 									return layout.Center.Layout(gtx, func(gtx C) D {
 										return Label(gtx, th, unit.Sp(11.5), font.Normal, p.TextDim,
-											"Событий пока нет. Запустите Live-радар — новые и исчезнувшие устройства появятся здесь.")
+											i18n.T("Событий пока нет. Запустите Live-радар — новые и исчезнувшие устройства появятся здесь.", "No events yet. Start Live Radar to track new and vanished devices here."))
 									})
 								}
 								return material.List(th.Mat, &t.eventList).Layout(gtx, len(rep.Events), func(gtx C, i int) D {
 									ev := rep.Events[i]
-									tag := "НОВОЕ"
+									tag := i18n.T("НОВОЕ", "NEW")
 									tagCol := p.Green
 									tagBg := p.GreenSoft
 									switch ev.Kind {
 									case netcore.EventDisappeared:
-										tag = "УШЛО"
+										tag = i18n.T("УШЛО", "GONE")
 										tagCol = p.TextMuted
 										tagBg = p.SegmentBg
 									case netcore.EventThreat:
-										tag = "УГРОЗА"
+										tag = i18n.T("УГРОЗА", "THREAT")
 										tagCol = p.Red
 										tagBg = p.RedSoft
 									default:
 										if ev.Severity == netcore.SeverityWarn {
-											tag = "БЛИЗКО"
+											tag = i18n.T("БЛИЗКО", "NEAR")
 											tagCol = p.Amber
 											tagBg = p.AmberSoft
 										}
@@ -1417,7 +1448,7 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 
 							if len(items) == 0 {
 								return layout.Center.Layout(gtx, func(gtx C) D {
-									return Label(gtx, th, unit.Sp(12), font.Normal, p.TextDim, "Нет устройств в выбранном слое")
+									return Label(gtx, th, unit.Sp(12), font.Normal, p.TextDim, i18n.T("Нет устройств в выбранном слое", "No devices in selected layer"))
 								})
 							}
 							return material.List(th.Mat, &t.radarList).Layout(gtx, len(items), func(gtx C, i int) D {
@@ -1499,13 +1530,13 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 	}
 
 	topAlert := rep.Alerts[0]
-	bg, bdr, fg, badgeTxt := p.AmberSoft, color.NRGBA{R: p.Amber.R, G: p.Amber.G, B: p.Amber.B, A: 0x60}, p.Amber, "ВНИМАНИЕ ЭФИРА"
+	bg, bdr, fg, badgeTxt := p.AmberSoft, color.NRGBA{R: p.Amber.R, G: p.Amber.G, B: p.Amber.B, A: 0x60}, p.Amber, i18n.T("ВНИМАНИЕ ЭФИРА", "AIRSPACE NOTICE")
 	if topAlert.Severity == netcore.SeverityAlert {
-		bg, bdr, fg, badgeTxt = p.RedSoft, color.NRGBA{R: p.Red.R, G: p.Red.G, B: p.Red.B, A: 0x66}, p.Red, "УГРОЗА ЭФИРА"
+		bg, bdr, fg, badgeTxt = p.RedSoft, color.NRGBA{R: p.Red.R, G: p.Red.G, B: p.Red.B, A: 0x66}, p.Red, i18n.T("УГРОЗА ЭФИРА", "AIRSPACE THREAT")
 	}
 	extra := ""
 	if len(rep.Alerts) > 1 {
-		extra = fmt.Sprintf(" (+ещё %d)", len(rep.Alerts)-1)
+		extra = i18n.Tf(" (+ещё %d)", " (+%d more)", len(rep.Alerts)-1)
 	}
 
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -1558,42 +1589,42 @@ func (t *wifiTab) layoutSignalFinderPanel(gtx C, th *Theme, snap netcore.SignalF
 		hotCol = p.Red
 	}
 
-	trendTxt, trendBg, trendFg := "СБОР ДАННЫХ...", p.AccentSoft, p.Accent
+	trendTxt, trendBg, trendFg := i18n.T("СБОР ДАННЫХ...", "SAMPLING..."), p.AccentSoft, p.Accent
 	if snap.SourceError != "" {
-		trendTxt = "ОШИБКА АДАПТЕРА (" + string(snap.TargetSource) + ")"
+		trendTxt = i18n.Tf("ОШИБКА АДАПТЕРА (%s)", "ADAPTER ERROR (%s)", string(snap.TargetSource))
 		trendBg, trendFg = p.RedSoft, p.Red
 	} else {
 		switch snap.Trend {
 		case netcore.TrendWarming:
-			trendTxt = fmt.Sprintf("ТЕПЛЕЕ (+%.1f dB) — ПРИБЛИЖАЕТЕСЬ", snap.TrendDeltaDB)
+			trendTxt = i18n.Tf("ТЕПЛЕЕ (+%.1f dB) — ПРИБЛИЖАЕТЕСЬ", "WARMER (+%.1f dB) — CLOSER", snap.TrendDeltaDB)
 			trendBg, trendFg = p.GreenSoft, p.Green
 		case netcore.TrendCooling:
-			trendTxt = fmt.Sprintf("ХОЛОДНЕЕ (%.1f dB) — ОТДАЛЯЕТЕСЬ", snap.TrendDeltaDB)
+			trendTxt = i18n.Tf("ХОЛОДНЕЕ (%.1f dB) — ОТДАЛЯЕТЕСЬ", "COLDER (%.1f dB) — FARTHER", snap.TrendDeltaDB)
 			trendBg, trendFg = p.AccentSoft, p.Accent
 		case netcore.TrendSteady:
-			trendTxt = "СИГНАЛ СТАБИЛЕН (НА МЕСТЕ)"
+			trendTxt = i18n.T("СИГНАЛ СТАБИЛЕН (НА МЕСТЕ)", "SIGNAL STEADY")
 			trendBg, trendFg = p.SegmentBg, p.TextMuted
 		case netcore.TrendLost:
-			trendTxt = fmt.Sprintf("СИГНАЛ ПОТЕРЯН (%d с)", snap.LostSec)
+			trendTxt = i18n.Tf("СИГНАЛ ПОТЕРЯН (%d с)", "SIGNAL LOST (%d s)", snap.LostSec)
 			trendBg, trendFg = p.RedSoft, p.Red
 		}
 	}
 
-	soundLbl := "Звук: Выкл"
+	soundLbl := i18n.T("Звук: Выкл", "Sound: Off")
 	soundStyle := BtnSecondary
 	if soundOn {
-		soundLbl = "Звук: Вкл"
+		soundLbl = i18n.T("Звук: Вкл", "Sound: On")
 		soundStyle = BtnPrimary
 	}
 
 	elapsedStr := fmt.Sprintf("%02d:%02d", snap.ElapsedSec/60, snap.ElapsedSec%60)
 	rssiStr := "—"
 	distStr := "—"
-	peakStr := "Ожидание пика..."
+	peakStr := i18n.T("Ожидание пика...", "Waiting for peak...")
 	if snap.Samples > 0 {
 		rssiStr = fmt.Sprintf("%d dBm", snap.CurrentRSSI)
 		distStr = netcore.FormatWifiDistance(snap.CurrentDistM)
-		peakStr = fmt.Sprintf("Пик: %d dBm (%s) · мин: %d dBm",
+		peakStr = i18n.Tf("Пик: %d dBm (%s) · мин: %d dBm", "Peak: %d dBm (%s) · min: %d dBm",
 			snap.BestRSSI, netcore.FormatWifiDistance(snap.BestDistM), snap.WorstRSSI)
 	}
 
@@ -1603,7 +1634,7 @@ func (t *wifiTab) layoutSignalFinderPanel(gtx C, th *Theme, snap netcore.SignalF
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(13), font.Bold, p.Text, "Пеленгатор")
+						return SingleLineSans(gtx, th, unit.Sp(13), font.Bold, p.Text, i18n.T("Пеленгатор", "Signal Finder"))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 					layout.Rigid(func(gtx C) D {
@@ -1615,7 +1646,7 @@ func (t *wifiTab) layoutSignalFinderPanel(gtx C, th *Theme, snap netcore.SignalF
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(5)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return CompactButton(gtx, th, &t.finderCloseBtn, "Закрыть", BtnGhost)
+						return CompactButton(gtx, th, &t.finderCloseBtn, i18n.T("Закрыть", "Close"), BtnGhost)
 					}),
 				)
 			}),
@@ -1628,12 +1659,12 @@ func (t *wifiTab) layoutSignalFinderPanel(gtx C, th *Theme, snap netcore.SignalF
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(2)}.Layout),
 			layout.Rigid(func(gtx C) D {
-				liveTag := "пауза"
+				liveTag := i18n.T("пауза", "paused")
 				if liveRunning {
-					liveTag = "LIVE 1с"
+					liveTag = i18n.T("LIVE 1с", "LIVE 1s")
 				}
 				return SingleLineMono(gtx, th, unit.Sp(10), font.Normal, p.TextDim,
-					fmt.Sprintf("%s · поиск %s · замеров: %d · %s", snap.TargetID, elapsedStr, snap.Samples, liveTag))
+					i18n.Tf("%s · поиск %s · замеров: %d · %s", "%s · search %s · samples: %d · %s", snap.TargetID, elapsedStr, snap.Samples, liveTag))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 			// Trend banner
@@ -1693,7 +1724,7 @@ func (t *wifiTab) layoutSignalFinderPanel(gtx C, th *Theme, snap netcore.SignalF
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 			// Live signal history bar chart
 			layout.Rigid(func(gtx C) D {
-				return SingleLineSans(gtx, th, unit.Sp(10.5), font.Medium, p.TextDim, "История силы сигнала (последние 40 замеров)")
+				return SingleLineSans(gtx, th, unit.Sp(10.5), font.Medium, p.TextDim, i18n.T("История силы сигнала (последние 40 замеров)", "Signal Strength History (last 40 samples)"))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(5)}.Layout),
 			layout.Flexed(1, func(gtx C) D {

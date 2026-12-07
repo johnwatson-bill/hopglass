@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // MTRDiagnosis summarizes automated whilo-trace-style route health diagnostics.
@@ -50,7 +52,7 @@ func DiagnoseMTRRoute(snap MTRSnapshot) MTRDiagnosis {
 	if len(snap.Hops) == 0 || snap.Rounds == 0 {
 		return MTRDiagnosis{
 			Severity: "info",
-			Headline: "Запустите трассировку для автоматической диагностики маршрута",
+			Headline: i18n.T("Запустите трассировку для автоматической диагностики маршрута", "Start a trace for automatic route diagnostics"),
 		}
 	}
 
@@ -79,8 +81,8 @@ func DiagnoseMTRRoute(snap MTRSnapshot) MTRDiagnosis {
 	if targetIdx < 0 {
 		return MTRDiagnosis{
 			Severity:          "crit",
-			Headline:          "Ни один узел маршрута не отвечает",
-			Detail:            "Проверьте подключение к сети, выбранный адаптер или попробуйте режим TCP SYN.",
+			Headline:          i18n.T("Ни один узел маршрута не отвечает", "No route hops are responding"),
+			Detail:            i18n.T("Проверьте подключение к сети, выбранный адаптер или попробуйте режим TCP SYN.", "Check your network connection, selected adapter, or try TCP SYN mode."),
 			TotalRouteChanges: totalChanges,
 		}
 	}
@@ -119,7 +121,7 @@ func DiagnoseMTRRoute(snap MTRSnapshot) MTRDiagnosis {
 		} else {
 			diag.Severity = "warn"
 		}
-		diag.Headline = fmt.Sprintf("Потери пакетов (%.1f%%) начинаются с хопа #%d — %s", tgt.LossPct, prob.TTL, zone)
+		diag.Headline = i18n.Tf("Потери пакетов (%.1f%%) начинаются с хопа #%d — %s", "Packet loss (%.1f%%) starts at hop #%d — %s", tgt.LossPct, prob.TTL, zone)
 		where := prob.IP
 		if lbl := prob.Geo.ShortLabel(); lbl != "—" {
 			where += " · " + lbl
@@ -127,7 +129,7 @@ func DiagnoseMTRRoute(snap MTRSnapshot) MTRDiagnosis {
 		if prov := prob.Geo.ProviderShort(); prov != "" {
 			where += " · " + prov
 		}
-		diag.Detail = fmt.Sprintf("Проблемный узел: %s (потери %.1f%%). Это реальные потери, доходящие до цели.", where, prob.LossPct)
+		diag.Detail = i18n.Tf("Проблемный узел: %s (потери %.1f%%). Это реальные потери, доходящие до цели.", "Problem hop: %s (loss %.1f%%). Real packet loss reaching the destination.", where, prob.LossPct)
 		return diag
 	}
 
@@ -144,15 +146,15 @@ func DiagnoseMTRRoute(snap MTRSnapshot) MTRDiagnosis {
 	// 3. Check high jitter or high latency on destination
 	if tgt.Recv >= 3 && tgt.JitterMs >= 25.0 {
 		diag.Severity = "warn"
-		diag.Headline = fmt.Sprintf("Нестабильный пинг (джиттер %.1f ms, P95 %.1f ms)", tgt.JitterMs, tgt.P95Ms)
-		diag.Detail = "Потерь на цели нет, но задержка заметно скачет — возможна перегрузка Wi-Fi или канала."
+		diag.Headline = i18n.Tf("Нестабильный пинг (джиттер %.1f ms, P95 %.1f ms)", "Unstable ping (jitter %.1f ms, P95 %.1f ms)", tgt.JitterMs, tgt.P95Ms)
+		diag.Detail = i18n.T("Потерь на цели нет, но задержка заметно скачет — возможна перегрузка Wi-Fi или канала.", "No packet loss at destination, but latency spikes noticeably — possible Wi-Fi or link congestion.")
 		return diag
 	}
 
 	if totalChanges > 0 {
 		diag.Severity = "info"
-		diag.Headline = fmt.Sprintf("Маршрут стабилен, но были переключения пути (%d)", totalChanges)
-		diag.Detail = fmt.Sprintf("Цель отвечает без потерь (Avg %.1f ms, P95 %.1f ms). Балансировка или смена маршрута на промежуточных хопах.", tgt.AvgMs, tgt.P95Ms)
+		diag.Headline = i18n.Tf("Маршрут стабилен, но были переключения пути (%d)", "Route is stable, but path changes occurred (%d)", totalChanges)
+		diag.Detail = i18n.Tf("Цель отвечает без потерь (Avg %.1f ms, P95 %.1f ms). Балансировка или смена маршрута на промежуточных хопах.", "Destination responds with no loss (Avg %.1f ms, P95 %.1f ms). Load balancing or routing change on intermediate hops.", tgt.AvgMs, tgt.P95Ms)
 		return diag
 	}
 
@@ -162,36 +164,36 @@ func DiagnoseMTRRoute(snap MTRSnapshot) MTRDiagnosis {
 			nums = append(nums, fmt.Sprintf("#%d", ttl))
 		}
 		diag.Severity = "info"
-		diag.Headline = fmt.Sprintf("Маршрут исправен (ICMP rate-limit на %s)", strings.Join(nums, ", "))
-		diag.Detail = fmt.Sprintf("Промежуточный роутер ограничивает ответы на пинг, но трафик до цели идёт без потерь (Avg %.1f ms, P95 %.1f ms).", tgt.AvgMs, tgt.P95Ms)
+		diag.Headline = i18n.Tf("Маршрут исправен (ICMP rate-limit на %s)", "Route is healthy (ICMP rate-limit at %s)", strings.Join(nums, ", "))
+		diag.Detail = i18n.Tf("Промежуточный роутер ограничивает ответы на пинг, но трафик до цели идёт без потерь (Avg %.1f ms, P95 %.1f ms).", "An intermediate router rate-limits ICMP replies, while traffic to the destination has no loss (Avg %.1f ms, P95 %.1f ms).", tgt.AvgMs, tgt.P95Ms)
 		return diag
 	}
 
 	if !tgt.Reached && snap.Rounds >= 2 {
 		diag.Severity = "info"
-		diag.Headline = fmt.Sprintf("Доступно %d хопов (конечный сервер не отвечает на %s)", targetIdx+1, snap.Mode)
-		diag.Detail = "Сервер может блокировать ICMP — попробуйте переключить режим на TCP SYN (порт 443)."
+		diag.Headline = i18n.Tf("Доступно %d хопов (конечный сервер не отвечает на %s)", "%d hops reachable (destination does not reply to %s)", targetIdx+1, snap.Mode)
+		diag.Detail = i18n.T("Сервер может блокировать ICMP — попробуйте переключить режим на TCP SYN (порт 443).", "The server may block ICMP — try switching mode to TCP SYN (port 443).")
 		return diag
 	}
 
 	diag.Severity = "ok"
-	diag.Headline = fmt.Sprintf("Маршрут стабилен · Avg %.1f ms · P95 %.1f ms · Потери 0%%", tgt.AvgMs, tgt.P95Ms)
+	diag.Headline = i18n.Tf("Маршрут стабилен · Avg %.1f ms · P95 %.1f ms · Потери 0%%", "Route is stable · Avg %.1f ms · P95 %.1f ms · Loss 0%%", tgt.AvgMs, tgt.P95Ms)
 	if snap.Rounds < 5 {
-		diag.Detail = "Соберите 10–30 раундов для более точной диагностики."
+		diag.Detail = i18n.T("Соберите 10–30 раундов для более точной диагностики.", "Collect 10–30 rounds for a more accurate diagnosis.")
 	} else {
-		diag.Detail = fmt.Sprintf("Проверено %d раундов без потерь и смен маршрута.", snap.Rounds)
+		diag.Detail = i18n.Tf("Проверено %d раундов без потерь и смен маршрута.", "Checked %d rounds with no packet loss or route changes.", snap.Rounds)
 	}
 	return diag
 }
 
 func classifyProblemZone(h HopStats) string {
 	if h.Geo.Kind == GeoPrivate || h.TTL == 1 {
-		return "локальная сеть / ваш роутер"
+		return i18n.T("локальная сеть / ваш роутер", "local network / your router")
 	}
 	if h.Geo.Kind == GeoCGNAT || h.TTL <= 3 {
-		return "сеть вашего провайдера"
+		return i18n.T("сеть вашего провайдера", "your ISP network")
 	}
-	return "магистральный / удалённый участок"
+	return i18n.T("магистральный / удалённый участок", "backbone / remote segment")
 }
 
 // FormatISPReport formats a concise, ISP-ready diagnostic report (whilo-trace style)
@@ -200,20 +202,30 @@ func FormatISPReport(snap MTRSnapshot, privacyMode bool) string {
 	diag := DiagnoseMTRRoute(snap)
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "=== HopGlass Visual MTR — Отчёт для техподдержки провайдера ===\n")
-	fmt.Fprintf(&b, "Цель: %s (%s) | Режим: %s | Раундов: %d | Дата: %s\n",
-		snap.Target, snap.ResolvedIP, snap.Mode, snap.Rounds, time.Now().Format("2006-01-02 15:04:05"))
+	fmt.Fprintf(&b, "%s\n", i18n.T("=== HopGlass Visual MTR — Отчёт для техподдержки провайдера ===", "=== HopGlass Visual MTR — ISP Support Diagnostic Report ==="))
+	fmt.Fprintf(&b, "%s\n", i18n.Tf(
+		"Цель: %s (%s) | Режим: %s | Раундов: %d | Дата: %s",
+		"Target: %s (%s) | Mode: %s | Rounds: %d | Date: %s",
+		snap.Target, snap.ResolvedIP, snap.Mode, snap.Rounds, time.Now().Format("2006-01-02 15:04:05"),
+	))
 	if snap.Home.HasCoords && !privacyMode {
-		fmt.Fprintf(&b, "Точка старта: %s (%s) · %s %s\n", snap.Home.City, snap.Home.CountryCode, snap.Home.ASN, snap.Home.ISP)
+		fmt.Fprintf(&b, "%s\n", i18n.Tf(
+			"Точка старта: %s (%s) · %s %s",
+			"Origin: %s (%s) · %s %s",
+			snap.Home.City, snap.Home.CountryCode, snap.Home.ASN, snap.Home.ISP,
+		))
 	} else if privacyMode {
-		fmt.Fprintf(&b, "Режим приватности: включён (домашний IP и локальные узлы скрыты)\n")
+		fmt.Fprintf(&b, "%s\n", i18n.T(
+			"Режим приватности: включён (домашний IP и локальные узлы скрыты)",
+			"Privacy mode: enabled (home IP and local hops hidden)",
+		))
 	}
-	fmt.Fprintf(&b, "\nДиагноз: %s\n", diag.Headline)
+	fmt.Fprintf(&b, "\n%s: %s\n", i18n.T("Диагноз", "Diagnosis"), diag.Headline)
 	if diag.Detail != "" {
-		fmt.Fprintf(&b, "Детали:  %s\n", diag.Detail)
+		fmt.Fprintf(&b, "%s:  %s\n", i18n.T("Детали", "Details"), diag.Detail)
 	}
 	if diag.TotalRouteChanges > 0 {
-		fmt.Fprintf(&b, "Смены маршрута за сессию: %d\n", diag.TotalRouteChanges)
+		fmt.Fprintf(&b, "%s\n", i18n.Tf("Смены маршрута за сессию: %d", "Route changes during session: %d", diag.TotalRouteChanges))
 	}
 
 	b.WriteString("\n")
@@ -231,8 +243,8 @@ func FormatISPReport(snap MTRSnapshot, privacyMode bool) string {
 			if masked != h.IP {
 				ipStr = masked
 				if h.Geo.Kind == GeoPublic {
-					loc = "[скрыто]"
-					prov = "[скрыто]"
+					loc = i18n.T("[скрыто]", "[hidden]")
+					prov = i18n.T("[скрыто]", "[hidden]")
 				}
 			}
 		}

@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // PublicIPInfo aggregates the machine's current external IP, geolocation, ASN/ISP, PTR,
@@ -100,7 +102,7 @@ func (p PublicIPInfo) CoordsAndTZ() string {
 		parts = append(parts, tz)
 	}
 	if p.Postal != "" {
-		parts = append(parts, "индекс "+p.Postal)
+		parts = append(parts, i18n.T("индекс ", "ZIP ")+p.Postal)
 	}
 	if len(parts) == 0 {
 		return "—"
@@ -115,7 +117,7 @@ func (p PublicIPInfo) LocalSummary() string {
 		parts = append(parts, p.LocalIP)
 	}
 	if p.Gateway != "" {
-		parts = append(parts, "шлюз "+p.Gateway)
+		parts = append(parts, i18n.T("шлюз ", "gw ")+p.Gateway)
 	}
 	if p.InterfaceName != "" {
 		parts = append(parts, p.InterfaceName)
@@ -183,9 +185,9 @@ func FetchPublicIPInfo(ctx context.Context, bind SourceBinding) PublicIPInfo {
 
 	if info.IP == "" {
 		if lastErr != nil {
-			info.Error = "Не удалось определить внешний IP: " + lastErr.Error()
+			info.Error = i18n.T("Не удалось определить внешний IP: ", "Failed to detect external IP: ") + lastErr.Error()
 		} else {
-			info.Error = "Не удалось определить внешний IP (нет доступа в интернет)"
+			info.Error = i18n.T("Не удалось определить внешний IP (нет доступа в интернет)", "Failed to detect external IP (no internet access)")
 		}
 		return info
 	}
@@ -332,7 +334,7 @@ func parseLocPair(loc string) (lat, lon float64, ok bool) {
 
 func fetchFromIPWhois(ctx context.Context, client *http.Client, out *PublicIPInfo) error {
 	var resp ipWhoisAPIResponse
-	if err := doJSONGet(ctx, client, "https://ipwho.is/?lang=ru", &resp); err != nil {
+	if err := doJSONGet(ctx, client, "https://ipwho.is/?lang="+i18n.T("ru", "en"), &resp); err != nil {
 		return err
 	}
 	if !resp.Success || resp.IP == "" {
@@ -398,7 +400,7 @@ func fetchFromIPAPI(ctx context.Context, client *http.Client, out *PublicIPInfo)
 		Org         string  `json:"org"`
 		AS          string  `json:"as"`
 	}
-	if err := doJSONGet(ctx, client, "http://ip-api.com/json/?lang=ru", &resp); err != nil {
+	if err := doJSONGet(ctx, client, "http://ip-api.com/json/?lang="+i18n.T("ru", "en"), &resp); err != nil {
 		return err
 	}
 	if resp.Status != "success" || resp.Query == "" {

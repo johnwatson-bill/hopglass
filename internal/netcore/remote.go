@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"golang.org/x/crypto/ssh"
+	"hopglass/internal/i18n"
 )
 
 var reANSI = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07|\x1b[@-Z\\-_]`)
@@ -55,7 +56,7 @@ func NewSSHSession(label string, onUpdate func()) *SSHSession {
 		cols:     100,
 		rows:     32,
 		onUpdate: onUpdate,
-		status:   "Отключено",
+		status:   i18n.T("Отключено", "Disconnected"),
 	}
 	s.term.SetReplyHandler(func(resp []byte) {
 		s.WriteInput(resp)
@@ -166,7 +167,7 @@ func (s *SSHSession) Connect(host string, port int, user, password, keyPath stri
 	}
 	if host == "" || user == "" {
 		s.mu.Lock()
-		s.status = "Укажите хост и имя пользователя"
+		s.status = i18n.T("Укажите хост и имя пользователя", "Enter host and username")
 		s.mu.Unlock()
 		if s.onUpdate != nil {
 			s.onUpdate()
@@ -177,10 +178,10 @@ func (s *SSHSession) Connect(host string, port int, user, password, keyPath stri
 	s.mu.Lock()
 	s.gen++
 	myGen := s.gen
-	s.status = fmt.Sprintf("Подключение к %s@%s:%d...", user, host, port)
+	s.status = i18n.Tf("Подключение к %s@%s:%d...", "Connecting to %s@%s:%d...", user, host, port)
 	s.mu.Unlock()
 	s.term.Clear()
-	s.appendLocal(fmt.Sprintf("\x1b[90mПодключение к %s@%s:%d...\x1b[0m\n", user, host, port))
+	s.appendLocal(fmt.Sprintf("\x1b[90m%s\x1b[0m\n", i18n.Tf("Подключение к %s@%s:%d...", "Connecting to %s@%s:%d...", user, host, port)))
 
 	go func() {
 		isCurrent := func() bool {
@@ -199,12 +200,12 @@ func (s *SSHSession) Connect(host string, port int, user, password, keyPath stri
 			signer, kErr := LoadSSHKeyFile(keyPath, password)
 			if kErr != nil {
 				if isCurrent() {
-					s.setError("Ошибка ключа " + filepath.Base(keyPath) + ": " + kErr.Error())
+					s.setError(i18n.Tf("Ошибка ключа %s: %s", "Key error (%s): %s", filepath.Base(keyPath), kErr.Error()))
 				}
 				return
 			}
 			signers = append(signers, signer)
-			authNotes = append(authNotes, "файл "+filepath.Base(keyPath))
+			authNotes = append(authNotes, i18n.T("файл ", "file ")+filepath.Base(keyPath))
 		}
 
 		// 2. Automatically pick up keys from running PuTTY Pageant & Windows OpenSSH Agent!
@@ -237,18 +238,18 @@ func (s *SSHSession) Connect(host string, port int, user, password, keyPath stri
 				}
 				return ans, nil
 			}))
-			authNotes = append(authNotes, "пароль")
+			authNotes = append(authNotes, i18n.T("пароль", "password"))
 		}
 
 		if len(auths) == 0 {
 			if isCurrent() {
-				s.setError("Нет методов входа: введите пароль, выберите файл ключа (.ppk/.pem) или запустите PuTTY Pageant.")
+				s.setError(i18n.T("Нет методов входа: введите пароль, выберите файл ключа (.ppk/.pem) или запустите PuTTY Pageant.", "No auth methods: enter a password, select a key file (.ppk/.pem), or start an SSH agent."))
 			}
 			return
 		}
 
 		if isCurrent() {
-			s.appendLocal("\x1b[90mМетоды входа: " + strings.Join(authNotes, ", ") + "\x1b[0m\n")
+			s.appendLocal("\x1b[90m" + i18n.T("Методы входа: ", "Auth methods: ") + strings.Join(authNotes, ", ") + "\x1b[0m\n")
 		}
 
 		cfg := &ssh.ClientConfig{
@@ -262,7 +263,7 @@ func (s *SSHSession) Connect(host string, port int, user, password, keyPath stri
 		rawConn, err := MakeTCPDialer(bind, 10*time.Second, 0).Dial("tcp4", addr)
 		if err != nil {
 			if isCurrent() {
-				s.setError("TCP ошибка: " + err.Error())
+				s.setError(i18n.T("TCP ошибка: ", "TCP error: ") + err.Error())
 			}
 			return
 		}
@@ -274,7 +275,7 @@ func (s *SSHSession) Connect(host string, port int, user, password, keyPath stri
 		if err != nil {
 			_ = rawConn.Close()
 			if isCurrent() {
-				s.setError("SSH авторизация: " + err.Error())
+				s.setError(i18n.T("SSH авторизация: ", "SSH auth error: ") + err.Error())
 			}
 			return
 		}
@@ -283,7 +284,7 @@ func (s *SSHSession) Connect(host string, port int, user, password, keyPath stri
 		if err != nil {
 			_ = cli.Close()
 			if isCurrent() {
-				s.setError("SSH сессия: " + err.Error())
+				s.setError(i18n.T("SSH сессия: ", "SSH session error: ") + err.Error())
 			}
 			return
 		}
@@ -418,7 +419,7 @@ func (s *SSHSession) Connect(host string, port int, user, password, keyPath stri
 		readStream(stdout)
 
 		if isCurrent() {
-			s.appendLocal("\n\x1b[90m[Сеанс SSH завершён]\x1b[0m\n")
+			s.appendLocal("\n\x1b[90m" + i18n.T("[Сеанс SSH завершён]", "[SSH session closed]") + "\x1b[0m\n")
 			s.Disconnect()
 		}
 	}()
@@ -429,7 +430,7 @@ func (s *SSHSession) setError(msg string) {
 	s.connected = false
 	s.status = msg
 	s.mu.Unlock()
-	s.appendLocal("\x1b[91m[Ошибка] " + msg + "\x1b[0m\n")
+	s.appendLocal("\x1b[91m" + i18n.T("[Ошибка] ", "[Error] ") + msg + "\x1b[0m\n")
 }
 
 func (s *SSHSession) SendCommand(cmd string) {
@@ -450,7 +451,7 @@ func (s *SSHSession) Disconnect() {
 	s.stopCh = nil
 	s.connected = false
 	if wasConn {
-		s.status = "Отключено"
+		s.status = i18n.T("Отключено", "Disconnected")
 	}
 	s.mu.Unlock()
 	if stopCh != nil {
@@ -503,7 +504,7 @@ type TelnetSession struct {
 }
 
 func NewTelnetSession(onUpdate func()) *TelnetSession {
-	return &TelnetSession{onUpdate: onUpdate, status: "Отключено"}
+	return &TelnetSession{onUpdate: onUpdate, status: i18n.T("Отключено", "Disconnected")}
 }
 
 func (t *TelnetSession) Connect(host string, port int, bind SourceBinding) {
@@ -514,12 +515,12 @@ func (t *TelnetSession) Connect(host string, port int, bind SourceBinding) {
 	}
 	if host == "" {
 		t.mu.Lock()
-		t.status = "Укажите хост"
+		t.status = i18n.T("Укажите хост", "Enter host")
 		t.mu.Unlock()
 		return
 	}
 	t.mu.Lock()
-	t.status = fmt.Sprintf("Подключение TCP/Telnet %s:%d...", host, port)
+	t.status = i18n.Tf("Подключение TCP/Telnet %s:%d...", "Connecting TCP/Telnet %s:%d...", host, port)
 	t.logBuf.Reset()
 	t.mu.Unlock()
 	if t.onUpdate != nil {
@@ -531,8 +532,8 @@ func (t *TelnetSession) Connect(host string, port int, bind SourceBinding) {
 		conn, err := MakeTCPDialer(bind, 8*time.Second, 0).Dial("tcp4", addr)
 		if err != nil {
 			t.mu.Lock()
-			t.status = "Ошибка: " + err.Error()
-			t.logBuf.WriteString("[Ошибка] " + err.Error() + "\n")
+			t.status = i18n.T("Ошибка: ", "Error: ") + err.Error()
+			t.logBuf.WriteString(i18n.T("[Ошибка] ", "[Error] ") + err.Error() + "\n")
 			t.mu.Unlock()
 			if t.onUpdate != nil {
 				t.onUpdate()
@@ -542,8 +543,8 @@ func (t *TelnetSession) Connect(host string, port int, bind SourceBinding) {
 		t.mu.Lock()
 		t.connected = true
 		t.conn = conn
-		t.status = fmt.Sprintf("Подключено: %s", addr)
-		t.logBuf.WriteString(fmt.Sprintf("=== Telnet/TCP подключено к %s ===\n", addr))
+		t.status = i18n.Tf("Подключено: %s", "Connected: %s", addr)
+		t.logBuf.WriteString(i18n.Tf("=== Telnet/TCP подключено к %s ===", "=== Telnet/TCP connected to %s ===", addr) + "\n")
 		t.mu.Unlock()
 		if t.onUpdate != nil {
 			t.onUpdate()
@@ -625,7 +626,7 @@ func (t *TelnetSession) Disconnect() {
 	t.conn = nil
 	t.connected = false
 	if was {
-		t.status = "Отключено"
+		t.status = i18n.T("Отключено", "Disconnected")
 	}
 	t.mu.Unlock()
 	if c != nil {
@@ -660,7 +661,7 @@ type VNCSession struct {
 }
 
 func NewVNCSession(onUpdate func()) *VNCSession {
-	return &VNCSession{onUpdate: onUpdate, status: "Отключено"}
+	return &VNCSession{onUpdate: onUpdate, status: i18n.T("Отключено", "Disconnected")}
 }
 
 func (v *VNCSession) Connect(host string, port int, password string, bind SourceBinding) {
@@ -670,14 +671,14 @@ func (v *VNCSession) Connect(host string, port int, password string, bind Source
 		port = 5900
 	}
 	if host == "" {
-		v.setStatus("Укажите хост или IP VNC-сервера")
+		v.setStatus(i18n.T("Укажите хост или IP VNC-сервера", "Enter VNC server host or IP"))
 		return
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	v.mu.Lock()
 	v.cancel = cancel
-	v.status = fmt.Sprintf("Подключение VNC %s:%d...", host, port)
+	v.status = i18n.Tf("Подключение VNC %s:%d...", "Connecting VNC %s:%d...", host, port)
 	v.mu.Unlock()
 	v.notify()
 
@@ -706,7 +707,7 @@ func (v *VNCSession) Disconnect() {
 	v.conn = nil
 	v.connected = false
 	if was {
-		v.status = "Отключено"
+		v.status = i18n.T("Отключено", "Disconnected")
 	}
 	v.mu.Unlock()
 	if cancel != nil {
@@ -816,7 +817,7 @@ func (v *VNCSession) run(ctx context.Context, host string, port int, password st
 	addr := net.JoinHostPort(host, fmt.Sprintf("%d", port))
 	conn, err := MakeTCPDialer(bind, 10*time.Second, 0).DialContext(ctx, "tcp4", addr)
 	if err != nil {
-		v.setStatus("Ошибка подключения VNC: " + err.Error())
+		v.setStatus(i18n.T("Ошибка подключения VNC: ", "VNC connection error: ") + err.Error())
 		return
 	}
 	v.mu.Lock()
@@ -845,7 +846,7 @@ func (v *VNCSession) run(ctx context.Context, host string, port int, password st
 	if use38 {
 		nSec, err := rd.ReadByte()
 		if err != nil || nSec == 0 {
-			v.setStatus("VNC сервер отклонил подключение")
+			v.setStatus(i18n.T("VNC сервер отклонил подключение", "VNC server rejected the connection"))
 			return
 		}
 		secTypes := make([]byte, nSec)
@@ -863,7 +864,7 @@ func (v *VNCSession) run(ctx context.Context, host string, port int, password st
 			}
 		}
 		if chosenSec == 0 {
-			v.setStatus(fmt.Sprintf("VNC требует неподдерживаемый тип авторизации (доступны: %v; включите VNC Password на сервере)", secTypes))
+			v.setStatus(i18n.Tf("VNC требует неподдерживаемый тип авторизации (доступны: %v; включите VNC Password на сервере)", "VNC requires unsupported auth type (offered: %v; enable VNC Password on the server)", secTypes))
 			return
 		}
 		_, _ = conn.Write([]byte{chosenSec})
@@ -893,7 +894,7 @@ func (v *VNCSession) run(ctx context.Context, host string, port int, password st
 	if use38 || chosenSec == 2 {
 		var secRes uint32
 		if err := binary.Read(rd, binary.BigEndian, &secRes); err != nil || secRes != 0 {
-			v.setStatus("VNC авторизация не пройдена (проверьте пароль)")
+			v.setStatus(i18n.T("VNC авторизация не пройдена (проверьте пароль)", "VNC authentication failed (check password)"))
 			return
 		}
 	}
@@ -919,7 +920,7 @@ func (v *VNCSession) run(ctx context.Context, host string, port int, password st
 
 	w, h := int(srvInit.Width), int(srvInit.Height)
 	if w <= 0 || h <= 0 || w > 8192 || h > 8192 {
-		v.setStatus("Некорректный размер экрана VNC")
+		v.setStatus(i18n.T("Некорректный размер экрана VNC", "Invalid VNC framebuffer dimensions"))
 		return
 	}
 

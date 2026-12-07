@@ -17,13 +17,17 @@ import (
 	"hopglass/internal/settings"
 )
 
-// TestAllTabsLayoutNoPanic exercises all 9 navigation pages, both Dark & Light themes,
-// both standard (1320x840) and minimum (1040x680) sizes, plus floating popovers.
+// TestAllTabsLayoutNoPanic exercises all 13 navigation pages across BOTH RU & EN locales,
+// both Dark & Light themes, standard (1320x840) and minimum (1040x680) sizes,
+// HiDPI scales (1.0x, 1.5x, 2.0x), plus floating popovers.
 func TestAllTabsLayoutNoPanic(t *testing.T) {
+	origLang := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origLang) })
+
 	cfg := settings.Default()
 	a := &App{
 		theme:           NewTheme(true),
-		build:           BuildInfo{Version: "1.1.0", BuildDate: "2026-12-06", GitCommit: "test"},
+		build:           BuildInfo{Version: "2.6.0", BuildDate: "2026-12-07", GitCommit: "test"},
 		cfg:             cfg,
 		selectedIfIndex: -1,
 	}
@@ -50,86 +54,95 @@ func TestAllTabsLayoutNoPanic(t *testing.T) {
 		{X: 1320, Y: 840},
 		{X: 1040, Y: 680},
 	}
+	scales := []float32{1.0, 1.5, 2.0}
+	locales := []string{i18n.ModeRU, i18n.ModeEN}
 
 	var ops op.Ops
 	router := new(input.Router)
 
-	for _, dark := range []bool{true, false} {
-		a.cfg.DarkMode = dark
-		a.theme.SetDark(dark)
+	for _, lang := range locales {
+		i18n.SetMode(lang)
+		for _, dark := range []bool{true, false} {
+			a.cfg.DarkMode = dark
+			a.theme.SetDark(dark)
 
-		for _, sz := range sizes {
-			for tabIdx := 0; tabIdx < len(navItems); tabIdx++ {
-				a.activeTab = tabIdx
-				a.showIfMenu = false
-				a.showAbout = false
+			for _, scale := range scales {
+				metric := unit.Metric{PxPerDp: scale, PxPerSp: scale}
+				for _, sz := range sizes {
+					physSz := image.Pt(int(float32(sz.X)*scale), int(float32(sz.Y)*scale))
+					for tabIdx := 0; tabIdx < len(navItems); tabIdx++ {
+						a.activeTab = tabIdx
+						a.showIfMenu = false
+						a.showAbout = false
 
-				ops.Reset()
-				gtx := layout.Context{
-					Ops:         &ops,
-					Constraints: layout.Exact(sz),
-					Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
-					Source:      router.Source(),
-				}
-				d := a.layout(gtx)
-				if d.Size != sz {
-					t.Fatalf("tab %d (dark=%v, size=%v): got dims %v, want %v", tabIdx, dark, sz, d.Size, sz)
-				}
-			}
+						ops.Reset()
+						gtx := layout.Context{
+							Ops:         &ops,
+							Constraints: layout.Exact(physSz),
+							Metric:      metric,
+							Source:      router.Source(),
+						}
+						d := a.layout(gtx)
+						if d.Size != physSz {
+							t.Fatalf("tab %d (lang=%s, dark=%v, scale=%.1f, size=%v): got dims %v, want %v", tabIdx, lang, dark, scale, physSz, d.Size, physSz)
+						}
+					}
 
-			// Exercise TSPU tab with populated results (verdict + stages + external nodes)
-			a.tspu.result = &netcore.TSPUCheckResult{
-				Host:       "discord.com",
-				Port:       443,
-				Mode:       netcore.TSPUModeHTTPS,
-				ResolvedIP: "162.159.135.232",
-				Done:       true,
-				Verdict: netcore.TSPUVerdict{
-					Code:        netcore.VerdictTSPUBlocked,
-					Confidence:  "Высокая",
-					Title:       "Обнаружена блокировка ТСПУ / DPI",
-					Explanation: "Контрольный тест SNI подтвердил блокировку.",
-					Hint:        "Сам ресурс работает.",
-				},
-				Stages: []netcore.TSPUStage{
-					{ID: "dns", Name: "1. DNS и сверка с DoH", Status: netcore.TSPUStageOK, Summary: "IP: 162.159.135.232", DurationMs: 42},
-					{ID: "tls_sni", Name: "4. TLS и контрольный тест SNI", Status: netcore.TSPUStageBlocked, Summary: "ТСПУ блокирует по SNI", Detail: "Нейтральный SNI прошёл.", DurationMs: 510},
-				},
-				ExternalNodes: []netcore.ExternalNodeResult{
-					{Node: "de1", Country: "DE", City: "Frankfurt", OK: true, Detail: "HTTP 200 OK", TimeMs: 48},
-				},
-				ExternalLink: "https://check-host.net/check-report/test",
-			}
-			a.activeTab = 8
-			a.showIfMenu = false
-			a.showAbout = false
-			ops.Reset()
-			gtx := layout.Context{
-				Ops:         &ops,
-				Constraints: layout.Exact(sz),
-				Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
-				Source:      router.Source(),
-			}
-			if d := a.layout(gtx); d.Size != sz {
-				t.Fatalf("TSPU populated tab (dark=%v, size=%v): got dims %v, want %v", dark, sz, d.Size, sz)
-			}
-			a.tspu.result = nil
+					// Exercise TSPU tab with populated results (verdict + stages + external nodes)
+					a.tspu.result = &netcore.TSPUCheckResult{
+						Host:       "example.test",
+						Port:       443,
+						Mode:       netcore.TSPUModeHTTPS,
+						ResolvedIP: "198.51.100.10",
+						Done:       true,
+						Verdict: netcore.TSPUVerdict{
+							Code:        netcore.VerdictTSPUBlocked,
+							Confidence:  i18n.T("Высокая", "High"),
+							Title:       i18n.T("Обнаружена блокировка ТСПУ / DPI", "DPI / Censorship Block Detected"),
+							Explanation: i18n.T("Контрольный тест SNI подтвердил блокировку.", "Control SNI probe confirmed the block."),
+							Hint:        i18n.T("Сам ресурс работает.", "The target service itself is reachable."),
+						},
+						Stages: []netcore.TSPUStage{
+							{ID: "dns", Name: i18n.T("1. DNS и сверка с DoH", "1. DNS & DoH Check"), Status: netcore.TSPUStageOK, Summary: "IP: 198.51.100.10", DurationMs: 42},
+							{ID: "tls_sni", Name: i18n.T("4. TLS и контрольный тест SNI", "4. TLS & Control SNI Probe"), Status: netcore.TSPUStageBlocked, Summary: i18n.T("ТСПУ блокирует по SNI", "DPI blocks by SNI"), Detail: i18n.T("Нейтральный SNI прошёл.", "Neutral SNI succeeded."), DurationMs: 510},
+						},
+						ExternalNodes: []netcore.ExternalNodeResult{
+							{Node: "de1", Country: "DE", City: "Frankfurt", OK: true, Detail: "HTTP 200 OK", TimeMs: 48},
+						},
+						ExternalLink: "https://check-host.net/check-report/test",
+					}
+					a.activeTab = 8
+					a.showIfMenu = false
+					a.showAbout = false
+					ops.Reset()
+					gtx := layout.Context{
+						Ops:         &ops,
+						Constraints: layout.Exact(physSz),
+						Metric:      metric,
+						Source:      router.Source(),
+					}
+					if d := a.layout(gtx); d.Size != physSz {
+						t.Fatalf("TSPU populated tab (lang=%s, dark=%v, scale=%.1f, size=%v): got dims %v, want %v", lang, dark, scale, physSz, d.Size, physSz)
+					}
+					a.tspu.result = nil
 
-			// Exercise both popovers
-			a.activeTab = 0
-			for _, mode := range []string{"ifmenu", "about"} {
-				a.showIfMenu = mode == "ifmenu"
-				a.showAbout = mode == "about"
-				ops.Reset()
-				gtx := layout.Context{
-					Ops:         &ops,
-					Constraints: layout.Exact(sz),
-					Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
-					Source:      router.Source(),
-				}
-				d := a.layout(gtx)
-				if d.Size != sz {
-					t.Fatalf("popover %s: got dims %v, want %v", mode, d.Size, sz)
+					// Exercise both popovers
+					a.activeTab = 0
+					for _, mode := range []string{"ifmenu", "about"} {
+						a.showIfMenu = mode == "ifmenu"
+						a.showAbout = mode == "about"
+						ops.Reset()
+						gtx := layout.Context{
+							Ops:         &ops,
+							Constraints: layout.Exact(physSz),
+							Metric:      metric,
+							Source:      router.Source(),
+						}
+						d := a.layout(gtx)
+						if d.Size != physSz {
+							t.Fatalf("popover %s (lang=%s, scale=%.1f): got dims %v, want %v", mode, lang, scale, d.Size, physSz)
+						}
+					}
 				}
 			}
 		}

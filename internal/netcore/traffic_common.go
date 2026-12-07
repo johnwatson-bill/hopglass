@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // AdapterTrafficStats represents raw 64-bit counters for one network adapter.
@@ -164,7 +166,7 @@ func (m *TrafficMonitor) sampleOnce() {
 		return
 	}
 	if tIdx == 0 {
-		matchedName = "Все активные интерфейсы"
+		matchedName = i18n.T("Все активные интерфейсы", "All active interfaces")
 	}
 
 	now := time.Now()

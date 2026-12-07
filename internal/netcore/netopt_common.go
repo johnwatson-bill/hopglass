@@ -4,13 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // TCPStackState represents the official, safe OS TCP/IP & offload settings (Windows netsh / macOS sysctl).
@@ -35,14 +36,65 @@ type DNSPreset struct {
 	AutoDHCP  bool
 }
 
+// LocalizedName returns the preset name in the current UI language.
+func (p DNSPreset) LocalizedName() string {
+	switch p.ID {
+	case "dhcp":
+		return i18n.T("Авто (DHCP роутера)", "Auto (Router DHCP)")
+	case "yandex":
+		return i18n.T("Яндекс DNS", "Yandex DNS")
+	case "cloudflare":
+		return "Cloudflare DNS"
+	case "google":
+		return "Google Public DNS"
+	case "quad9":
+		return i18n.T("Quad9 (защита)", "Quad9 (Security)")
+	case "adguard":
+		return "AdGuard DNS"
+	default:
+		return p.Name
+	}
+}
+
+// LocalizedDesc returns the preset description in the current UI language.
+func (p DNSPreset) LocalizedDesc() string {
+	switch p.ID {
+	case "dhcp":
+		return i18n.T("Получать DNS автоматически от роутера/провайдера", "Obtain DNS automatically from router/ISP")
+	case "yandex":
+		return i18n.T("Быстрый базовый DNS по РФ и СНГ", "Fast base DNS for RU & CIS")
+	case "cloudflare":
+		return i18n.T("Минимальный пинг по миру, без фильтрации", "Lowest global ping, unfiltered")
+	case "google":
+		return i18n.T("Надёжный глобальный DNS", "Reliable global DNS")
+	case "quad9":
+		return i18n.T("Блокирует фишинг и вредоносные домены", "Blocks phishing and malicious domains")
+	case "adguard":
+		return i18n.T("Блокировка рекламы и трекеров на уровне DNS", "DNS-level ad and tracker blocking")
+	default:
+		return p.Desc
+	}
+}
+
+// GetBuiltinDNSPresets returns all built-in DNS presets with live localized names and descriptions.
+func GetBuiltinDNSPresets() []DNSPreset {
+	out := make([]DNSPreset, len(BuiltinDNSPresets))
+	for i, p := range BuiltinDNSPresets {
+		p.Name = p.LocalizedName()
+		p.Desc = p.LocalizedDesc()
+		out[i] = p
+	}
+	return out
+}
+
 // BuiltinDNSPresets lists trusted DNS presets for 1-click switching & live benchmarking.
 var BuiltinDNSPresets = []DNSPreset{
-	{ID: "dhcp", Name: "Авто (DHCP роутера)", Desc: "Получать DNS автоматически от роутера/провайдера", AutoDHCP: true},
-	{ID: "yandex", Name: "Яндекс DNS", Desc: "Быстрый базовый DNS по РФ и СНГ", Primary: "77.88.8.8", Secondary: "77.88.8.1"},
-	{ID: "cloudflare", Name: "Cloudflare DNS", Desc: "Минимальный пинг по миру, без фильтрации", Primary: "1.1.1.1", Secondary: "1.0.0.1"},
-	{ID: "google", Name: "Google Public DNS", Desc: "Надёжный глобальный DNS", Primary: "8.8.8.8", Secondary: "8.8.4.4"},
-	{ID: "quad9", Name: "Quad9 (защита)", Desc: "Блокирует фишинг и вредоносные домены", Primary: "9.9.9.9", Secondary: "149.112.112.112"},
-	{ID: "adguard", Name: "AdGuard DNS", Desc: "Блокировка рекламы и трекеров на уровне DNS", Primary: "94.140.14.14", Secondary: "94.140.15.15"},
+	{ID: "dhcp", Name: i18n.T("Авто (DHCP роутера)", "Auto (Router DHCP)"), Desc: i18n.T("Получать DNS автоматически от роутера/провайдера", "Obtain DNS automatically from router/ISP"), AutoDHCP: true},
+	{ID: "yandex", Name: i18n.T("Яндекс DNS", "Yandex DNS"), Desc: i18n.T("Быстрый базовый DNS по РФ и СНГ", "Fast base DNS for RU & CIS"), Primary: "77.88.8.8", Secondary: "77.88.8.1"},
+	{ID: "cloudflare", Name: "Cloudflare DNS", Desc: i18n.T("Минимальный пинг по миру, без фильтрации", "Lowest global ping, unfiltered"), Primary: "1.1.1.1", Secondary: "1.0.0.1"},
+	{ID: "google", Name: "Google Public DNS", Desc: i18n.T("Надёжный глобальный DNS", "Reliable global DNS"), Primary: "8.8.8.8", Secondary: "8.8.4.4"},
+	{ID: "quad9", Name: i18n.T("Quad9 (защита)", "Quad9 (Security)"), Desc: i18n.T("Блокирует фишинг и вредоносные домены", "Blocks phishing and malicious domains"), Primary: "9.9.9.9", Secondary: "149.112.112.112"},
+	{ID: "adguard", Name: "AdGuard DNS", Desc: i18n.T("Блокировка рекламы и трекеров на уровне DNS", "DNS-level ad and tracker blocking"), Primary: "94.140.14.14", Secondary: "94.140.15.15"},
 }
 
 // DNSBenchResult holds live benchmark latency for one DNS preset.
@@ -106,13 +158,13 @@ func EnsureTCPStackBackup(ctx context.Context) (*TCPStackState, error) {
 func RollbackTCPStack(ctx context.Context) (string, error) {
 	bak, ok := LoadTCPStackBackup()
 	if !ok {
-		return "", errors.New("резервная копия не найдена — изменения ещё не применялись")
+		return "", errors.New(i18n.T("резервная копия не найдена — изменения ещё не применялись", "backup not found — no changes have been applied yet"))
 	}
 	_, err := ApplyTCPStackState(ctx, *bak)
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("Откат выполнен к исходному снимку от %s", bak.CapturedAt.Format("02.01.2006 15:04")), nil
+	return i18n.Tf("Откат выполнен к исходному снимку от %s", "Rolled back to original snapshot from %s", bak.CapturedAt.Format("02.01.2006 15:04")), nil
 }
 
 // PresetLowLatencyTCP returns the safe gaming/low-latency profile.

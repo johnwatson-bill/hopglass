@@ -10,6 +10,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 func findDarwinWifiDevice() string {
@@ -33,7 +35,7 @@ func ListSavedWifiProfiles() ([]SavedWifiProfile, error) {
 	dev := findDarwinWifiDevice()
 	raw, err := runDarwinCmd(3*time.Second, "/usr/sbin/networksetup", "-listpreferredwirelessnetworks", dev)
 	if err != nil {
-		return nil, fmt.Errorf("не удалось прочитать сохранённые сети Wi-Fi (%s): %w", dev, err)
+		return nil, fmt.Errorf(i18n.T("не удалось прочитать сохранённые сети Wi-Fi (%s): %w", "failed to read saved Wi-Fi networks (%s): %w"), dev, err)
 	}
 	names := parseMacOSPreferredWifiNetworks(raw)
 	isRoot := os.Geteuid() == 0
@@ -66,14 +68,14 @@ func ListSavedWifiProfiles() ([]SavedWifiProfile, error) {
 func RevealSavedWifiPassword(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", errors.New("укажите имя сети Wi-Fi")
+		return "", errors.New(i18n.T("укажите имя сети Wi-Fi", "enter Wi-Fi network name"))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "/usr/bin/security", "find-generic-password",
 		"-D", "AirPort network password", "-a", name, "-w").CombinedOutput()
 	if err != nil {
-		return "", fmt.Errorf("Keychain отказал или пароль не найден для «%s»: %s", name, strings.TrimSpace(string(out)))
+		return "", fmt.Errorf(i18n.T("Keychain отказал или пароль не найден для «%s»: %s", "Keychain denied access or password not found for %q: %s"), name, strings.TrimSpace(string(out)))
 	}
 	return strings.TrimSpace(string(out)), nil
 }
@@ -82,14 +84,14 @@ func RevealSavedWifiPassword(name string) (string, error) {
 func DeleteSavedWifiProfile(name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return errors.New("укажите имя профиля Wi-Fi")
+		return errors.New(i18n.T("укажите имя профиля Wi-Fi", "enter Wi-Fi profile name"))
 	}
 	dev := findDarwinWifiDevice()
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "/usr/sbin/networksetup", "-removepreferredwirelessnetwork", dev, name).CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("не удалось удалить профиль %q (нужны права sudo): %s (%v)", name, strings.TrimSpace(string(out)), err)
+		return fmt.Errorf(i18n.T("не удалось удалить профиль %q (нужны права sudo): %s (%w)", "failed to delete profile %q (sudo required): %s (%w)"), name, strings.TrimSpace(string(out)), err)
 	}
 	return nil
 }

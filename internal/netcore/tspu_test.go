@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 func TestParseTSPUTarget(t *testing.T) {
@@ -61,65 +63,78 @@ func TestParseTSPUTarget(t *testing.T) {
 }
 
 func TestEvaluateTSPUVerdict(t *testing.T) {
+	origLang := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origLang) })
+
 	tests := []struct {
-		name     string
-		sig      tspuSignals
-		wantCode TSPUVerdictCode
-		wantConf string
+		name       string
+		sig        tspuSignals
+		wantCode   TSPUVerdictCode
+		wantConfRU string
+		wantConfEN string
 	}{
 		{
-			name:     "nxdomain",
-			sig:      tspuSignals{Mode: TSPUModeHTTPS, DNSNonExistent: true},
-			wantCode: VerdictTargetDown,
-			wantConf: "Высокая",
+			name:       "nxdomain",
+			sig:        tspuSignals{Mode: TSPUModeHTTPS, DNSNonExistent: true},
+			wantCode:   VerdictTargetDown,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
-			name:     "dns_blocked",
-			sig:      tspuSignals{Mode: TSPUModeHTTPS, DNSBlocked: true},
-			wantCode: VerdictTSPUBlocked,
-			wantConf: "Высокая",
+			name:       "dns_blocked",
+			sig:        tspuSignals{Mode: TSPUModeHTTPS, DNSBlocked: true},
+			wantCode:   VerdictTSPUBlocked,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
-			name:     "dns_spoofed",
-			sig:      tspuSignals{Mode: TSPUModeHTTPS, DNSSpoofed: true},
-			wantCode: VerdictTSPUBlocked,
-			wantConf: "Высокая",
+			name:       "dns_spoofed",
+			sig:        tspuSignals{Mode: TSPUModeHTTPS, DNSSpoofed: true},
+			wantCode:   VerdictTSPUBlocked,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
-			name:     "sni_control_proves_dpi",
-			sig:      tspuSignals{Mode: TSPUModeHTTPS, TCPOK: true, TLSRealTimeout: true, TLSControlOK: true},
-			wantCode: VerdictTSPUBlocked,
-			wantConf: "Высокая",
+			name:       "sni_control_proves_dpi",
+			sig:        tspuSignals{Mode: TSPUModeHTTPS, TCPOK: true, TLSRealTimeout: true, TLSControlOK: true},
+			wantCode:   VerdictTSPUBlocked,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
-			name:     "payload_16k_stall",
-			sig:      tspuSignals{Mode: TSPUModeHTTPS, TCPOK: true, TLSRealOK: true, Payload16KStall: true},
-			wantCode: VerdictTSPUBlocked,
-			wantConf: "Высокая",
+			name:       "payload_16k_stall",
+			sig:        tspuSignals{Mode: TSPUModeHTTPS, TCPOK: true, TLSRealOK: true, Payload16KStall: true},
+			wantCode:   VerdictTSPUBlocked,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
-			name:     "http_stub",
-			sig:      tspuSignals{Mode: TSPUModeHTTP, TCPOK: true, HTTPStubDetected: true},
-			wantCode: VerdictTSPUBlocked,
-			wantConf: "Высокая",
+			name:       "http_stub",
+			sig:        tspuSignals{Mode: TSPUModeHTTP, TCPOK: true, HTTPStubDetected: true},
+			wantCode:   VerdictTSPUBlocked,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
-			name:     "ssh_reset_after_banner",
-			sig:      tspuSignals{Mode: TSPUModeSSH, TCPOK: true, SSHResetAfterBanner: true},
-			wantCode: VerdictTSPUBlocked,
-			wantConf: "Высокая",
+			name:       "ssh_reset_after_banner",
+			sig:        tspuSignals{Mode: TSPUModeSSH, TCPOK: true, SSHResetAfterBanner: true},
+			wantCode:   VerdictTSPUBlocked,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
-			name:     "https_accessible",
-			sig:      tspuSignals{Mode: TSPUModeHTTPS, TCPOK: true, TLSRealOK: true, PayloadOK: true, LocalInterfaceLabel: "Wi-Fi"},
-			wantCode: VerdictAccessible,
-			wantConf: "Высокая",
+			name:       "https_accessible",
+			sig:        tspuSignals{Mode: TSPUModeHTTPS, TCPOK: true, TLSRealOK: true, PayloadOK: true, LocalInterfaceLabel: "Wi-Fi"},
+			wantCode:   VerdictAccessible,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
-			name:     "ssh_accessible",
-			sig:      tspuSignals{Mode: TSPUModeSSH, TCPOK: true, SSHOK: true, LocalInterfaceLabel: "Wi-Fi"},
-			wantCode: VerdictAccessible,
-			wantConf: "Высокая",
+			name:       "ssh_accessible",
+			sig:        tspuSignals{Mode: TSPUModeSSH, TCPOK: true, SSHOK: true, LocalInterfaceLabel: "Wi-Fi"},
+			wantCode:   VerdictAccessible,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
 			name: "raw_ip_timeout_locally_but_open_abroad",
@@ -132,8 +147,9 @@ func TestEvaluateTSPUVerdict(t *testing.T) {
 				ExternalOK:          4,
 				LocalInterfaceLabel: "Wi-Fi",
 			},
-			wantCode: VerdictTSPUBlocked,
-			wantConf: "Высокая",
+			wantCode:   VerdictTSPUBlocked,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
 			name: "raw_ip_timeout_locally_but_vpn_works",
@@ -146,8 +162,9 @@ func TestEvaluateTSPUVerdict(t *testing.T) {
 				CompareLabel:        "happ-xray",
 				LocalInterfaceLabel: "Wi-Fi",
 			},
-			wantCode: VerdictTSPUBlocked,
-			wantConf: "Высокая",
+			wantCode:   VerdictTSPUBlocked,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
 			name: "raw_ip_timeout_everywhere_means_target_down",
@@ -159,34 +176,50 @@ func TestEvaluateTSPUVerdict(t *testing.T) {
 				ExternalTotal:     4,
 				ExternalOK:        0,
 			},
-			wantCode: VerdictTargetDown,
-			wantConf: "Высокая",
+			wantCode:   VerdictTargetDown,
+			wantConfRU: "Высокая",
+			wantConfEN: "High",
 		},
 		{
-			name:     "tcp_refused_without_external",
-			sig:      tspuSignals{IsIP: true, Mode: TSPUModeTCP, TCPRefused: true},
-			wantCode: VerdictTargetDown,
-			wantConf: "Средняя",
+			name:       "tcp_refused_without_external",
+			sig:        tspuSignals{IsIP: true, Mode: TSPUModeTCP, TCPRefused: true},
+			wantCode:   VerdictTargetDown,
+			wantConfRU: "Средняя",
+			wantConfEN: "Medium",
 		},
 		{
-			name:     "raw_ip_timeout_without_external_or_vpn_is_inconclusive",
-			sig:      tspuSignals{IsIP: true, Mode: TSPUModeSSH, TCPTimeout: true},
-			wantCode: VerdictInconclusive,
-			wantConf: "Низкая",
+			name:       "raw_ip_timeout_without_external_or_vpn_is_inconclusive",
+			sig:        tspuSignals{IsIP: true, Mode: TSPUModeSSH, TCPTimeout: true},
+			wantCode:   VerdictInconclusive,
+			wantConfRU: "Низкая",
+			wantConfEN: "Low",
 		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			v := EvaluateTSPUVerdict(tc.sig)
-			if v.Code != tc.wantCode {
-				t.Fatalf("Verdict.Code = %q, want %q (title=%q)", v.Code, tc.wantCode, v.Title)
+			i18n.SetMode(i18n.ModeRU)
+			vRU := EvaluateTSPUVerdict(tc.sig)
+			if vRU.Code != tc.wantCode {
+				t.Fatalf("[RU] Verdict.Code = %q, want %q (title=%q)", vRU.Code, tc.wantCode, vRU.Title)
 			}
-			if v.Confidence != tc.wantConf {
-				t.Fatalf("Verdict.Confidence = %q, want %q", v.Confidence, tc.wantConf)
+			if vRU.Confidence != tc.wantConfRU {
+				t.Fatalf("[RU] Verdict.Confidence = %q, want %q", vRU.Confidence, tc.wantConfRU)
 			}
-			if v.Title == "" || v.Explanation == "" {
-				t.Fatalf("Verdict must have non-empty Title and Explanation: %+v", v)
+			if vRU.Title == "" || vRU.Explanation == "" {
+				t.Fatalf("[RU] Verdict must have non-empty Title and Explanation: %+v", vRU)
+			}
+
+			i18n.SetMode(i18n.ModeEN)
+			vEN := EvaluateTSPUVerdict(tc.sig)
+			if vEN.Code != tc.wantCode {
+				t.Fatalf("[EN] Verdict.Code = %q, want %q (title=%q)", vEN.Code, tc.wantCode, vEN.Title)
+			}
+			if vEN.Confidence != tc.wantConfEN {
+				t.Fatalf("[EN] Verdict.Confidence = %q, want %q", vEN.Confidence, tc.wantConfEN)
+			}
+			if vEN.Title == "" || vEN.Explanation == "" || vEN.Title == vRU.Title {
+				t.Fatalf("[EN] Verdict Title/Explanation invalid or untranslated: RU=%q EN=%q", vRU.Title, vEN.Title)
 			}
 		})
 	}

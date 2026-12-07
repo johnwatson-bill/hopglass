@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 func TestSignalFinderHotnessAndZoneBoundaries(t *testing.T) {
@@ -24,30 +26,58 @@ func TestSignalFinderHotnessAndZoneBoundaries(t *testing.T) {
 		t.Fatalf("-20 dBm got %d%%, want 100%%", got)
 	}
 
-	// Verify all ZoneHint branches and exact distance/RSSI thresholds
+	origLang := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origLang) })
+
+	// Verify all ZoneHint branches and exact distance/RSSI thresholds (RU and EN)
 	if h := finderZoneHint("Bluetooth выключен", false, 3, -50, 1.0); h != "Bluetooth выключен" {
 		t.Fatalf("sourceError hint got %q", h)
 	}
+
+	i18n.SetMode(i18n.ModeRU)
 	if h := finderZoneHint("", false, 3, -50, 1.0); !strings.Contains(h, "Сигнал пропал") {
-		t.Fatalf("lost hint got %q", h)
+		t.Fatalf("[RU] lost hint got %q", h)
 	}
 	if h := finderZoneHint("", false, 0, 0, 0); !strings.Contains(h, "Ожидание радиопакетов") {
-		t.Fatalf("calibrating hint got %q", h)
+		t.Fatalf("[RU] calibrating hint got %q", h)
 	}
 	if h := finderZoneHint("", true, 1, -48, 5.0); !strings.Contains(h, "ОЧЕНЬ БЛИЗКО") {
-		t.Fatalf("-48 dBm hint got %q", h)
+		t.Fatalf("[RU] -48 dBm hint got %q", h)
 	}
 	if h := finderZoneHint("", true, 1, -70, 1.2); !strings.Contains(h, "ОЧЕНЬ БЛИЗКО") {
-		t.Fatalf("1.2m boundary hint got %q", h)
+		t.Fatalf("[RU] 1.2m boundary hint got %q", h)
 	}
 	if h := finderZoneHint("", true, 1, -62, 5.0); !strings.Contains(h, "Рядом") {
-		t.Fatalf("-62 dBm hint got %q", h)
+		t.Fatalf("[RU] -62 dBm hint got %q", h)
 	}
 	if h := finderZoneHint("", true, 1, -76, 12.0); !strings.Contains(h, "Средний сигнал") {
-		t.Fatalf("-76 dBm hint got %q", h)
+		t.Fatalf("[RU] -76 dBm hint got %q", h)
 	}
 	if h := finderZoneHint("", true, 1, -85, 18.0); !strings.Contains(h, "Слабый сигнал") {
-		t.Fatalf("-85 dBm hint got %q", h)
+		t.Fatalf("[RU] -85 dBm hint got %q", h)
+	}
+
+	i18n.SetMode(i18n.ModeEN)
+	if h := finderZoneHint("", false, 3, -50, 1.0); !strings.Contains(h, "Signal lost") {
+		t.Fatalf("[EN] lost hint got %q", h)
+	}
+	if h := finderZoneHint("", false, 0, 0, 0); !strings.Contains(h, "Waiting for radio packets") {
+		t.Fatalf("[EN] calibrating hint got %q", h)
+	}
+	if h := finderZoneHint("", true, 1, -48, 5.0); !strings.Contains(h, "VERY CLOSE") {
+		t.Fatalf("[EN] -48 dBm hint got %q", h)
+	}
+	if h := finderZoneHint("", true, 1, -70, 1.2); !strings.Contains(h, "VERY CLOSE") {
+		t.Fatalf("[EN] 1.2m boundary hint got %q", h)
+	}
+	if h := finderZoneHint("", true, 1, -62, 5.0); !strings.Contains(h, "Nearby") {
+		t.Fatalf("[EN] -62 dBm hint got %q", h)
+	}
+	if h := finderZoneHint("", true, 1, -76, 12.0); !strings.Contains(h, "Medium signal") {
+		t.Fatalf("[EN] -76 dBm hint got %q", h)
+	}
+	if h := finderZoneHint("", true, 1, -85, 18.0); !strings.Contains(h, "Weak signal") {
+		t.Fatalf("[EN] -85 dBm hint got %q", h)
 	}
 }
 

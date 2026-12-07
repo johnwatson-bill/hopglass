@@ -15,6 +15,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 )
@@ -184,21 +185,21 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		t.refreshAll(a)
 	}
 	if t.lowLatBtn.Clicked(gtx) {
-		t.runAsyncAction(a, "Применение безопасного профиля «Низкий пинг»", func(ctx context.Context) (string, error) {
+		t.runAsyncAction(a, i18n.T("Применение безопасного профиля «Низкий пинг»", "Applying Low Latency profile"), func(ctx context.Context) (string, error) {
 			return netcore.ApplyTCPStackState(ctx, netcore.PresetLowLatencyTCP())
 		})
 	}
 	if t.winDefBtn.Clicked(gtx) {
-		lbl := "Восстановление стандарта Windows"
+		lbl := i18n.T("Восстановление стандарта Windows", "Restoring Windows defaults")
 		if platform.IsMacOS() {
-			lbl = "Восстановление стандарта macOS"
+			lbl = i18n.T("Восстановление стандарта macOS", "Restoring macOS defaults")
 		}
 		t.runAsyncAction(a, lbl, func(ctx context.Context) (string, error) {
 			return netcore.ApplyTCPStackState(ctx, netcore.PresetWindowsDefaultTCP())
 		})
 	}
 	if t.rollbackBtn.Clicked(gtx) {
-		t.runAsyncAction(a, "Откат TCP/IP к сохранённому снимку", func(ctx context.Context) (string, error) {
+		t.runAsyncAction(a, i18n.T("Откат TCP/IP к сохранённому снимку", "Rolling back TCP/IP to backup snapshot"), func(ctx context.Context) (string, error) {
 			return netcore.RollbackTCPStack(ctx)
 		})
 	}
@@ -209,7 +210,7 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		} else {
 			next.RSC = "enabled"
 		}
-		t.runAsyncAction(a, "Переключение RSC", func(ctx context.Context) (string, error) {
+		t.runAsyncAction(a, i18n.T("Переключение RSC", "Toggling RSC"), func(ctx context.Context) (string, error) {
 			return netcore.ApplyTCPStackState(ctx, next)
 		})
 	}
@@ -220,7 +221,7 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		} else {
 			next.ECN = "enabled"
 		}
-		t.runAsyncAction(a, "Переключение ECN", func(ctx context.Context) (string, error) {
+		t.runAsyncAction(a, i18n.T("Переключение ECN", "Toggling ECN"), func(ctx context.Context) (string, error) {
 			return netcore.ApplyTCPStackState(ctx, next)
 		})
 	}
@@ -231,7 +232,8 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		if i < len(t.dnsBtns) && t.dnsBtns[i].Clicked(gtx) {
 			preset := pr
 			ifIdx := a.currentBinding().IfIndex
-			t.runAsyncAction(a, "Применение "+preset.Name, func(ctx context.Context) (string, error) {
+			presetName, _ := localizedDNSPreset(preset)
+			t.runAsyncAction(a, i18n.T("Применение ", "Applying ")+presetName, func(ctx context.Context) (string, error) {
 				msg, err := netcore.ApplyAdapterDNS(ctx, ifIdx, preset)
 				if err == nil {
 					go func() { a.refreshInterfaces(); a.invalidate() }()
@@ -241,20 +243,20 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		}
 	}
 	if t.flushDNSBtn.Clicked(gtx) {
-		t.runAsyncAction(a, "Очистка кэша DNS", netcore.FlushWindowsDNSCache)
+		t.runAsyncAction(a, i18n.T("Очистка кэша DNS", "Flushing DNS cache"), netcore.FlushWindowsDNSCache)
 	}
 	if t.clearARPBtn.Clicked(gtx) {
-		t.runAsyncAction(a, "Очистка ARP-таблицы", netcore.ClearWindowsARPCache)
+		t.runAsyncAction(a, i18n.T("Очистка ARP-таблицы", "Clearing ARP cache"), netcore.ClearWindowsARPCache)
 	}
 	if t.renewDHCPBtn.Clicked(gtx) {
-		t.runAsyncAction(a, "Обновление IP по DHCP", netcore.RenewWindowsDHCP)
+		t.runAsyncAction(a, i18n.T("Обновление IP по DHCP", "Renewing DHCP lease"), netcore.RenewWindowsDHCP)
 	}
 	if t.openHostsBtn.Clicked(gtx) {
 		_ = platform.OpenTextFile(netcore.HostsFilePath())
 	}
 
 	// Current adapter DNS servers for display
-	curDNS := "Авто / системный"
+	curDNS := i18n.T("Авто / системный", "Auto / System")
 	a.mu.Lock()
 	var activeIf *netcore.InterfaceInfo
 	if a.selectedIfIndex >= 0 && a.selectedIfIndex < len(a.ifaces) {
@@ -270,7 +272,7 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		}
 	}
 	a.mu.Unlock()
-	adapterLabel := "Основной адаптер"
+	adapterLabel := i18n.T("Основной адаптер", "Primary Adapter")
 	if activeIf != nil {
 		adapterLabel = activeIf.Name
 		if len(activeIf.DNSServers) > 0 {
@@ -282,10 +284,10 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		// Section 1: Safe TCP/IP Stack Optimizer with Auto-Backup & 1-Click Rollback
 		func(gtx C) D {
 			return GlassCard(gtx, p, unit.Dp(16), func(gtx C) D {
-				bakBadge := "Бэкап создастся автоматически перед изменением"
+				bakBadge := i18n.T("Бэкап создастся автоматически перед изменением", "Auto-backup created before changes")
 				bakBg, bakFg := p.RowAltBg, p.TextDim
 				if bak != nil {
-					bakBadge = "Бэкап сохранён: " + bak.CapturedAt.Format("02.01 15:04")
+					bakBadge = i18n.T("Бэкап сохранён: ", "Backup saved: ") + bak.CapturedAt.Format("02.01 15:04")
 					bakBg, bakFg = p.GreenSoft, p.Green
 				}
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -294,17 +296,23 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 							layout.Rigid(func(gtx C) D {
 								return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 									layout.Rigid(func(gtx C) D {
-										title := "Безопасная оптимизация сетевого стека Windows (TCP/IP)"
+										title := i18n.T("Безопасная оптимизация сетевого стека Windows (TCP/IP)", "Safe Windows TCP/IP Stack Optimizer")
 										if platform.IsMacOS() {
-											title = "Безопасная оптимизация сетевого стека macOS (TCP/IP)"
+											title = i18n.T("Безопасная оптимизация сетевого стека macOS (TCP/IP)", "Safe macOS TCP/IP Stack Optimizer")
 										}
 										return SingleLineSans(gtx, th, unit.Sp(14), font.Bold, p.Text, title)
 									}),
 									layout.Rigid(layout.Spacer{Height: unit.Dp(2)}.Layout),
 									layout.Rigid(func(gtx C) D {
-										sub := "Только официальные команды Microsoft netsh — без рискованного мусора в реестре. Всегда можно откатить назад."
+										sub := i18n.T(
+											"Только официальные команды Microsoft netsh — без рискованного мусора в реестре. Всегда можно откатить назад.",
+											"Official Microsoft netsh commands only — no risky registry tweaks. One-click rollback anytime.",
+										)
 										if platform.IsMacOS() {
-											sub = "Только официальные параметры sysctl и networksetup — безопасно с автобэкапом и откатом в 1 клик."
+											sub = i18n.T(
+												"Только официальные параметры sysctl и networksetup — безопасно с автобэкапом и откатом в 1 клик.",
+												"Official sysctl & networksetup parameters only — safe auto-backup with one-click rollback.",
+											)
 										}
 										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, sub)
 									}),
@@ -319,13 +327,13 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return PillButton(gtx, th, &t.lowLatBtn, "Профиль «Низкий пинг / Без фризов»", BtnPrimary)
+								return PillButton(gtx, th, &t.lowLatBtn, i18n.T("Профиль «Низкий пинг / Без фризов»", "Low Latency Profile"), BtnPrimary)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								defLbl := "Стандарт Windows"
+								defLbl := i18n.T("Стандарт Windows", "Windows Defaults")
 								if platform.IsMacOS() {
-									defLbl = "Стандарт macOS"
+									defLbl = i18n.T("Стандарт macOS", "macOS Defaults")
 								}
 								return PillButton(gtx, th, &t.winDefBtn, defLbl, BtnSecondary)
 							}),
@@ -334,14 +342,14 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 								if bak == nil {
 									return D{}
 								}
-								return PillButton(gtx, th, &t.rollbackBtn, "Откатить к снимку", BtnDanger)
+								return PillButton(gtx, th, &t.rollbackBtn, i18n.T("Откатить к снимку", "Rollback Snapshot"), BtnDanger)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Flexed(1, func(gtx C) D { return D{} }),
 							layout.Rigid(func(gtx C) D {
-								lbl := "Прочитать состояние"
+								lbl := i18n.T("Прочитать состояние", "Refresh State")
 								if busy {
-									lbl = "Выполнение..."
+									lbl = i18n.T("Выполнение...", "Working...")
 								}
 								return CompactButton(gtx, th, &t.refreshBtn, lbl, BtnSecondary)
 							}),
@@ -377,15 +385,15 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 							layout.Rigid(func(gtx C) D {
 								return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 									layout.Flexed(1, func(gtx C) D {
-										return InspectorField(gtx, th, "AUTO-TUNING (ОКНО TCP)", autoTun+" (реком. normal)", true)
+										return InspectorField(gtx, th, i18n.T("AUTO-TUNING (ОКНО TCP)", "AUTO-TUNING (TCP WINDOW)"), autoTun+i18n.T(" (реком. normal)", " (rec. normal)"), true)
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
 									layout.Flexed(1, func(gtx C) D {
-										return InspectorField(gtx, th, "АЛГОРИТМ ПЕРЕГРУЗКИ", cong+" (реком. CUBIC)", true)
+										return InspectorField(gtx, th, i18n.T("АЛГОРИТМ ПЕРЕГРУЗКИ", "CONGESTION CONTROL"), cong+i18n.T(" (реком. CUBIC)", " (rec. CUBIC)"), true)
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
 									layout.Flexed(1, func(gtx C) D {
-										return InspectorField(gtx, th, "RSS (МНОГОЯДЕРНАЯ СЕТЬ)", rss+" (реком. enabled)", true)
+										return InspectorField(gtx, th, i18n.T("RSS (МНОГОЯДЕРНАЯ СЕТЬ)", "RSS (MULTI-CORE NET)"), rss+i18n.T(" (реком. enabled)", " (rec. enabled)"), true)
 									}),
 								)
 							}),
@@ -394,20 +402,28 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 								return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 									layout.Flexed(1, func(gtx C) D {
 										return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-											layout.Flexed(1, func(gtx C) D { return InspectorField(gtx, th, "RSC (СКЛЕЙКА ПАКЕТОВ WI-FI)", rsc, true) }),
-											layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.toggleRSCBtn, "Перекл.", BtnSecondary) }),
+											layout.Flexed(1, func(gtx C) D {
+												return InspectorField(gtx, th, i18n.T("RSC (СКЛЕЙКА ПАКЕТОВ WI-FI)", "RSC (WI-FI COALESCING)"), rsc, true)
+											}),
+											layout.Rigid(func(gtx C) D {
+												return CompactButton(gtx, th, &t.toggleRSCBtn, i18n.T("Перекл.", "Toggle"), BtnSecondary)
+											}),
 										)
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
 									layout.Flexed(1, func(gtx C) D {
 										return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-											layout.Flexed(1, func(gtx C) D { return InspectorField(gtx, th, "ECN (УВЕДОМЛ. ПЕРЕГРУЗКИ)", ecn, true) }),
-											layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.toggleECNBtn, "Перекл.", BtnSecondary) }),
+											layout.Flexed(1, func(gtx C) D {
+												return InspectorField(gtx, th, i18n.T("ECN (УВЕДОМЛ. ПЕРЕГРУЗКИ)", "ECN (CONGESTION NOTIFY)"), ecn, true)
+											}),
+											layout.Rigid(func(gtx C) D {
+												return CompactButton(gtx, th, &t.toggleECNBtn, i18n.T("Перекл.", "Toggle"), BtnSecondary)
+											}),
 										)
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
 									layout.Flexed(1, func(gtx C) D {
-										return InspectorField(gtx, th, "SCALING HEURISTICS", heur+" (реком. disabled)", true)
+										return InspectorField(gtx, th, "SCALING HEURISTICS", heur+i18n.T(" (реком. disabled)", " (rec. disabled)"), true)
 									}),
 								)
 							}),
@@ -427,21 +443,21 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 							layout.Rigid(func(gtx C) D {
 								return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 									layout.Rigid(func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(14), font.Bold, p.Text, "Быстрый переключатель DNS и DNS-бенчмарк")
+										return SingleLineSans(gtx, th, unit.Sp(14), font.Bold, p.Text, i18n.T("Быстрый переключатель DNS и DNS-бенчмарк", "Quick DNS Switcher & Benchmark"))
 									}),
 									layout.Rigid(layout.Spacer{Height: unit.Dp(2)}.Layout),
 									layout.Rigid(func(gtx C) D {
 										return SingleLineMono(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted,
-											fmt.Sprintf("Адаптер: %s  ·  Текущие DNS: %s", adapterLabel, curDNS))
+											i18n.Tf("Адаптер: %s  ·  Текущие DNS: %s", "Adapter: %s  ·  Current DNS: %s", adapterLabel, curDNS))
 									}),
 								)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Flexed(1, func(gtx C) D { return D{} }),
 							layout.Rigid(func(gtx C) D {
-								lbl := "Замерить пинг DNS"
+								lbl := i18n.T("Замерить пинг DNS", "Benchmark DNS")
 								if benching {
-									lbl = "Замер..."
+									lbl = i18n.T("Замер...", "Testing...")
 								}
 								return CompactButton(gtx, th, &t.benchBtn, lbl, BtnSecondary)
 							}),
@@ -455,8 +471,9 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 				for i, pr := range netcore.BuiltinDNSPresets {
 					idx := i
 					preset := pr
+					presetName, presetDesc := localizedDNSPreset(preset)
 					rows = append(rows, layout.Rigid(func(gtx C) D {
-						ipPair := "DHCP (от роутера)"
+						ipPair := i18n.T("DHCP (от роутера)", "DHCP (from router)")
 						if !preset.AutoDHCP {
 							ipPair = preset.Primary + ", " + preset.Secondary
 						}
@@ -473,7 +490,7 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 									pingCol = p.Red
 								}
 							} else {
-								pingTxt = "Таймаут"
+								pingTxt = i18n.T("Таймаут", "Timeout")
 								pingCol = p.Red
 							}
 						}
@@ -482,7 +499,7 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 							return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 								layout.Rigid(func(gtx C) D {
 									return ClippedFixed(gtx, 175, func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(12.5), font.Medium, p.Text, preset.Name)
+										return SingleLineSans(gtx, th, unit.Sp(12.5), font.Medium, p.Text, presetName)
 									})
 								}),
 								layout.Rigid(func(gtx C) D {
@@ -492,7 +509,7 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 								}),
 								layout.Flexed(1, func(gtx C) D {
 									return ClippedFlex(gtx, func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextDim, preset.Desc)
+										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextDim, presetDesc)
 									})
 								}),
 								layout.Rigid(func(gtx C) D {
@@ -501,7 +518,7 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return CompactButton(gtx, th, &t.dnsBtns[idx], "Применить", BtnSecondary)
+									return CompactButton(gtx, th, &t.dnsBtns[idx], i18n.T("Применить", "Apply"), BtnSecondary)
 								}),
 							)
 						})
@@ -524,38 +541,38 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 				var hostLines []string
 				for i, h := range hosts {
 					if i >= 12 {
-						hostLines = append(hostLines, fmt.Sprintf("... ещё %d записей", len(hosts)-i))
+						hostLines = append(hostLines, i18n.Tf("... ещё %d записей", "... %d more entries", len(hosts)-i))
 						break
 					}
 					hostLines = append(hostLines, fmt.Sprintf("%-16s -> %s", h.IP, h.Host))
 				}
-				hostsText := "Пользовательских записей в файле hosts нет."
+				hostsText := i18n.T("Пользовательских записей в файле hosts нет.", "No custom entries in hosts file.")
 				if len(hostLines) > 0 {
 					hostsText = strings.Join(hostLines, "\n")
 				}
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(14), font.Bold, p.Text, "Обслуживание сети («Скорая помощь») и файл hosts")
+						return SingleLineSans(gtx, th, unit.Sp(14), font.Bold, p.Text, i18n.T("Обслуживание сети («Скорая помощь») и файл hosts", "Network Maintenance & Hosts File"))
 					}),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return CompactButton(gtx, th, &t.flushDNSBtn, "Очистить кэш DNS", BtnSecondary)
+								return CompactButton(gtx, th, &t.flushDNSBtn, i18n.T("Очистить кэш DNS", "Flush DNS Cache"), BtnSecondary)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								return CompactButton(gtx, th, &t.clearARPBtn, "Очистить ARP-таблицу", BtnSecondary)
+								return CompactButton(gtx, th, &t.clearARPBtn, i18n.T("Очистить ARP-таблицу", "Clear ARP Cache"), BtnSecondary)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								return CompactButton(gtx, th, &t.renewDHCPBtn, "Обновить IP (DHCP Renew)", BtnSecondary)
+								return CompactButton(gtx, th, &t.renewDHCPBtn, i18n.T("Обновить IP (DHCP Renew)", "Renew DHCP Lease"), BtnSecondary)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								hostsLbl := "Открыть hosts в Блокноте"
+								hostsLbl := i18n.T("Открыть hosts в Блокноте", "Open hosts in Notepad")
 								if platform.IsMacOS() {
-									hostsLbl = "Открыть файл hosts"
+									hostsLbl = i18n.T("Открыть файл hosts", "Open hosts File")
 								}
 								return CompactButton(gtx, th, &t.openHostsBtn, hostsLbl, BtnSecondary)
 							}),
@@ -565,7 +582,7 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D { return HDivider(gtx, p.Divider) }),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return InspectorField(gtx, th, fmt.Sprintf("АКТИВНЫЕ ЗАПИСИ %s (%d)", netcore.HostsFilePath(), len(hosts)), hostsText, true)
+						return InspectorField(gtx, th, i18n.Tf("АКТИВНЫЕ ЗАПИСИ %s (%d)", "ACTIVE ENTRIES %s (%d)", netcore.HostsFilePath(), len(hosts)), hostsText, true)
 					}),
 				)
 			})
@@ -579,6 +596,31 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		}
 		return layout.Inset{Bottom: bottom}.Layout(gtx, sections[i])
 	})
+}
+
+func localizedDNSPreset(pr netcore.DNSPreset) (string, string) {
+	switch pr.ID {
+	case "dhcp":
+		return i18n.T("Авто (DHCP роутера)", "Auto (Router DHCP)"),
+			i18n.T("Получать DNS автоматически от роутера/провайдера", "Obtain DNS automatically from router / ISP")
+	case "yandex":
+		return i18n.T("Яндекс DNS", "Yandex DNS"),
+			i18n.T("Быстрый базовый DNS по РФ и СНГ", "Fast DNS for Russia & CIS")
+	case "cloudflare":
+		return "Cloudflare DNS",
+			i18n.T("Минимальный пинг по миру, без фильтрации", "Lowest global latency, unfiltered")
+	case "google":
+		return "Google Public DNS",
+			i18n.T("Надёжный глобальный DNS", "Reliable global public DNS")
+	case "quad9":
+		return i18n.T("Quad9 (защита)", "Quad9 (Security)"),
+			i18n.T("Блокирует фишинг и вредоносные домены", "Blocks phishing and malicious domains")
+	case "adguard":
+		return "AdGuard DNS",
+			i18n.T("Блокировка рекламы и трекеров на уровне DNS", "DNS-level ad and tracker blocking")
+	default:
+		return pr.Name, pr.Desc
+	}
 }
 
 var _ = color.NRGBA{}

@@ -5,6 +5,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // SignalSource identifies which radio subsystem provides packets for SignalFinder.
@@ -156,7 +158,7 @@ func (f *SignalFinder) Ingest(now time.Time, wifi *WifiStatus, ble *BLEStatus) S
 	case SignalSourceWiFi:
 		if wifi != nil {
 			if !wifi.Available {
-				f.sourceError = fallbackEmpty(wifi.Error, "Wi-Fi адаптер недоступен.")
+				f.sourceError = fallbackEmpty(wifi.Error, i18n.T("Wi-Fi адаптер недоступен.", "Wi-Fi adapter is unavailable."))
 				f.present = false
 			} else {
 				f.sourceError = ""
@@ -177,7 +179,7 @@ func (f *SignalFinder) Ingest(now time.Time, wifi *WifiStatus, ble *BLEStatus) S
 	case SignalSourceBLE:
 		if ble != nil {
 			if !ble.Available {
-				f.sourceError = fallbackEmpty(ble.Error, "Bluetooth адаптер выключен или недоступен.")
+				f.sourceError = fallbackEmpty(ble.Error, i18n.T("Bluetooth адаптер выключен или недоступен.", "Bluetooth adapter is off or unavailable."))
 				f.present = false
 			} else {
 				f.sourceError = ""
@@ -357,19 +359,19 @@ func finderZoneHint(sourceErr string, present bool, samples int, rssi int, distM
 		return sourceErr
 	}
 	if !present && samples > 0 {
-		return "Сигнал пропал — вернитесь на пару шагов назад, где сигнал был сильнее."
+		return i18n.T("Сигнал пропал — вернитесь на пару шагов назад, где сигнал был сильнее.", "Signal lost — take a few steps back toward where it was stronger.")
 	}
 	if samples == 0 {
-		return "Ожидание радиопакетов от цели... Пройдитесь медленно по комнате."
+		return i18n.T("Ожидание радиопакетов от цели... Пройдитесь медленно по комнате.", "Waiting for radio packets from target... Walk slowly around the room.")
 	}
 	switch {
 	case rssi >= -48 || (distM > 0 && distM <= 1.2):
-		return "ОЧЕНЬ БЛИЗКО! Устройство буквально в радиусе ~1 метра от ноутбука."
+		return i18n.T("ОЧЕНЬ БЛИЗКО! Устройство буквально в радиусе ~1 метра от ноутбука.", "VERY CLOSE! The device is within ~1 meter of your computer.")
 	case rssi >= -62 || (distM > 0 && distM <= 3.5):
-		return "Рядом (в этой комнате) — ведите ноутбуком вдоль полок, столов и стен."
+		return i18n.T("Рядом (в этой комнате) — ведите ноутбуком вдоль полок, столов и стен.", "Nearby (in this room) — sweep your computer along shelves, desks, and walls.")
 	case rssi >= -76 || (distM > 0 && distM <= 10.0):
-		return "Средний сигнал — за стеной, в соседней комнате или другом конце помещения."
+		return i18n.T("Средний сигнал — за стеной, в соседней комнате или другом конце помещения.", "Medium signal — behind a wall, in the next room, or across the room.")
 	default:
-		return "Слабый сигнал — скорее всего гаджет за стеной у соседей или на другом этаже."
+		return i18n.T("Слабый сигнал — скорее всего гаджет за стеной у соседей или на другом этаже.", "Weak signal — likely behind a neighbor's wall or on another floor.")
 	}
 }

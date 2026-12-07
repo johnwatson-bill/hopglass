@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/platform"
 )
 
@@ -22,7 +23,7 @@ func shellQuotePOSIX(s string) string {
 func LaunchExternalSSH(host string, port int, user, keyPath string) error {
 	host = CleanHostInput(host)
 	if host == "" {
-		return errors.New("укажите хост")
+		return errors.New(i18n.T("укажите хост", "enter host"))
 	}
 	if port <= 0 {
 		port = 22
@@ -53,7 +54,7 @@ end tell`, platform.EscapeAppleScript(cmdLine))
 func LaunchRDP(cfg RDPConfig) error {
 	host := strings.TrimSpace(cfg.Host)
 	if host == "" {
-		return errors.New("укажите хост или IP для RDP")
+		return errors.New(i18n.T("укажите хост или IP для RDP", "enter host or IP for RDP"))
 	}
 	port := cfg.Port
 	if port <= 0 {
@@ -118,7 +119,7 @@ func LaunchRDP(cfg RDPConfig) error {
 		}
 	}
 	if err := exec.Command("/usr/bin/open", tmpFile).Start(); err != nil {
-		return fmt.Errorf("не найден RDP-клиент (установите Windows App из App Store): %w", err)
+		return fmt.Errorf(i18n.T("не найден RDP-клиент (установите Windows App из App Store): %w", "RDP client not found (install Windows App from App Store): %w"), err)
 	}
 	return nil
 }

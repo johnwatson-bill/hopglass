@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+	"hopglass/internal/i18n"
 )
 
 const darwinIPDontFrag = 28 // IP_DONTFRAG on macOS (XNU netinet/in.h)
@@ -44,7 +45,7 @@ func SendICMPEcho(srcIP, dstIP net.IP, ttl uint8, payloadSize int, dontFragment 
 		isDgram = false
 		fd, err = unix.Socket(unix.AF_INET, unix.SOCK_RAW, unix.IPPROTO_ICMP)
 		if err != nil {
-			return ICMPResult{Err: fmt.Errorf("не удалось открыть ICMP сокет: %w", err)}
+			return ICMPResult{Err: fmt.Errorf(i18n.T("не удалось открыть ICMP сокет: %w", "failed to open ICMP socket: %w"), err)}
 		}
 	}
 	defer unix.Close(fd)

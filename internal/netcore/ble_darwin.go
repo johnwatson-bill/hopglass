@@ -16,6 +16,8 @@ import (
 	"sync/atomic"
 	"time"
 	"unsafe"
+
+	"hopglass/internal/i18n"
 )
 
 var (
@@ -41,7 +43,7 @@ type BLEScanner struct {
 func NewBLEScanner(onUpdate func()) *BLEScanner {
 	return &BLEScanner{
 		available:  true,
-		statusText: "Остановлен",
+		statusText: i18n.T("Остановлен", "Stopped"),
 		store:      newBLEDeviceStore(),
 		onUpdate:   onUpdate,
 	}
@@ -74,7 +76,7 @@ func (s *BLEScanner) Start() error {
 	s.running = true
 	s.available = true
 	s.errText = ""
-	s.statusText = "Запуск Bluetooth LE (CoreBluetooth)..."
+	s.statusText = i18n.T("Запуск Bluetooth LE (CoreBluetooth)...", "Starting Bluetooth LE (CoreBluetooth)...")
 	s.mu.Unlock()
 
 	darwinBLEScanners.Store(id, s)
@@ -84,8 +86,8 @@ func (s *BLEScanner) Start() error {
 		s.mu.Lock()
 		s.running = false
 		s.available = false
-		s.errText = "Не удалось запустить CoreBluetooth"
-		s.statusText = "Недоступен"
+		s.errText = i18n.T("Не удалось запустить CoreBluetooth", "Failed to start CoreBluetooth")
+		s.statusText = i18n.T("Недоступен", "Unavailable")
 		s.mu.Unlock()
 		return fmt.Errorf("hopglass_ble_start returned nil")
 	}
@@ -115,7 +117,7 @@ func (s *BLEScanner) Stop() {
 	s.handle = nil
 	s.running = false
 	if s.errText == "" {
-		s.statusText = "Остановлен"
+		s.statusText = i18n.T("Остановлен", "Stopped")
 	}
 	s.mu.Unlock()
 
@@ -179,21 +181,21 @@ func hopglassOnMacBLEState(scannerID C.uint64_t, state C.int) {
 	case 5: // CBManagerStatePoweredOn
 		sc.available = true
 		sc.errText = ""
-		sc.statusText = "BLE активен (CoreBluetooth 2.4 ГГц)"
+		sc.statusText = i18n.T("BLE активен (CoreBluetooth 2.4 ГГц)", "BLE active (CoreBluetooth 2.4 GHz)")
 	case 4: // CBManagerStatePoweredOff
 		sc.available = false
-		sc.errText = "Bluetooth выключен на этом Mac — включите его в Системных настройках."
-		sc.statusText = "Bluetooth выключен"
+		sc.errText = i18n.T("Bluetooth выключен на этом Mac — включите его в Системных настройках.", "Bluetooth is turned off on this Mac — enable it in System Settings.")
+		sc.statusText = i18n.T("Bluetooth выключен", "Bluetooth off")
 	case 3: // CBManagerStateUnauthorized
 		sc.available = false
-		sc.errText = "Нет разрешения Bluetooth для HopGlass — разрешите доступ в «Конфиденциальность и безопасность → Bluetooth»."
-		sc.statusText = "Нет разрешения Bluetooth"
+		sc.errText = i18n.T("Нет разрешения Bluetooth для HopGlass — разрешите доступ в «Конфиденциальность и безопасность → Bluetooth».", "Bluetooth permission denied for HopGlass — allow access in Privacy & Security → Bluetooth.")
+		sc.statusText = i18n.T("Нет разрешения Bluetooth", "No Bluetooth permission")
 	case 2: // CBManagerStateUnsupported
 		sc.available = false
-		sc.errText = "Bluetooth LE не поддерживается этим устройством."
-		sc.statusText = "Не поддерживается"
+		sc.errText = i18n.T("Bluetooth LE не поддерживается этим устройством.", "Bluetooth LE is not supported on this device.")
+		sc.statusText = i18n.T("Не поддерживается", "Not supported")
 	default:
-		sc.statusText = "Инициализация Bluetooth LE..."
+		sc.statusText = i18n.T("Инициализация Bluetooth LE...", "Initializing Bluetooth LE...")
 	}
 	sc.mu.Unlock()
 	sc.notifyUpdate()

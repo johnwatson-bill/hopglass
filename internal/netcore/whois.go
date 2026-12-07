@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"golang.org/x/net/idna"
+	"hopglass/internal/i18n"
 )
 
 // Built-in WHOIS registry servers covering all major gTLDs, new gTLDs (including .pro),
@@ -202,7 +203,7 @@ var knownWHOISServers = map[string]string{
 func cleanWHOISQuery(raw string) (query string, isIP bool, isASN bool, tld string, err error) {
 	q := strings.TrimSpace(raw)
 	if q == "" {
-		return "", false, false, "", errors.New("введите домен, IP-адрес или ASN (например: example.pro, яндекс.рф, 1.1.1.1, AS13335)")
+		return "", false, false, "", errors.New(i18n.T("введите домен, IP-адрес или ASN (например: example.pro, яндекс.рф, 1.1.1.1, AS13335)", "enter a domain, IP address, or ASN (e.g. example.pro, example.com, 1.1.1.1, AS13335)"))
 	}
 	// Strip URL scheme / path if user pasted a URL
 	if idx := strings.Index(q, "://"); idx >= 0 {
@@ -241,11 +242,11 @@ func cleanWHOISQuery(raw string) (query string, isIP bool, isASN bool, tld strin
 	// Convert internationalized domain names (e.g. президент.рф) to ASCII Punycode
 	ascii, err := idna.Lookup.ToASCII(strings.ToLower(q))
 	if err != nil || ascii == "" {
-		return "", false, false, "", fmt.Errorf("некорректное доменное имя: %q", raw)
+		return "", false, false, "", fmt.Errorf(i18n.T("некорректное доменное имя: %q", "invalid domain name: %q"), raw)
 	}
 	parts := strings.Split(ascii, ".")
 	if len(parts) < 2 {
-		return "", false, false, "", fmt.Errorf("укажите домен с зоной (например: %s.com или %s.pro)", ascii, ascii)
+		return "", false, false, "", fmt.Errorf(i18n.T("укажите домен с зоной (например: %s.com или %s.pro)", "specify a domain with TLD (e.g. %s.com or %s.pro)"), ascii, ascii)
 	}
 	return ascii, false, false, parts[len(parts)-1], nil
 }
@@ -287,7 +288,7 @@ func dialWHOISServer(ctx context.Context, server, query string, bind SourceBindi
 	}
 	res := strings.TrimSpace(b.String())
 	if res == "" {
-		return "", fmt.Errorf("пустой ответ от %s", server)
+		return "", fmt.Errorf(i18n.T("пустой ответ от %s", "empty response from %s"), server)
 	}
 	return res, nil
 }
@@ -352,7 +353,7 @@ func LookupWHOIS(ctx context.Context, rawQuery string, bind SourceBinding) (stri
 		if rdapTxt, rdapSrv, rErr := lookupRDAP(ctx, kind, qArg, bind); rErr == nil {
 			return rdapTxt, rdapSrv, nil
 		}
-		return "", "whois.iana.org", fmt.Errorf("ошибка WHOIS: %w", ianaErr)
+		return "", "whois.iana.org", fmt.Errorf(i18n.T("ошибка WHOIS: %w", "WHOIS error: %w"), ianaErr)
 	}
 
 	// --- Case B: Domain lookup across all TLDs ---
@@ -414,9 +415,9 @@ func LookupWHOIS(ctx context.Context, rawQuery string, bind SourceBinding) (stri
 	}
 
 	if lastErr != nil {
-		return "", candidates[0], fmt.Errorf("WHOIS/RDAP для %s недоступен: %w", query, lastErr)
+		return "", candidates[0], fmt.Errorf(i18n.T("WHOIS/RDAP для %s недоступен: %w", "WHOIS/RDAP for %s is unavailable: %w"), query, lastErr)
 	}
-	return "", "", fmt.Errorf("не найден WHOIS/RDAP сервер для зоны .%s", tld)
+	return "", "", fmt.Errorf(i18n.T("не найден WHOIS/RDAP сервер для зоны .%s", "no WHOIS/RDAP server found for .%s TLD"), tld)
 }
 
 // --- Universal HTTPS RDAP Fallback Client (RFC 7483 via rdap.org bootstrap) ---
@@ -471,7 +472,7 @@ func lookupRDAP(ctx context.Context, kind, query string, bind SourceBinding) (st
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusNotFound {
-		return fmt.Sprintf("Запись %s не найдена в реестре (RDAP 404 Not Found).", query), "RDAP (" + resp.Request.URL.Host + ")", nil
+		return i18n.Tf("Запись %s не найдена в реестре (RDAP 404 Not Found).", "Record %s not found in registry (RDAP 404 Not Found).", query), "RDAP (" + resp.Request.URL.Host + ")", nil
 	}
 	if resp.StatusCode != http.StatusOK {
 		return "", "", fmt.Errorf("RDAP HTTP %d", resp.StatusCode)

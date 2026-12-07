@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/platform"
 )
 
@@ -20,7 +21,7 @@ import (
 func LaunchExternalSSH(host string, port int, user, keyPath string) error {
 	host = CleanHostInput(host)
 	if host == "" {
-		return errors.New("укажите хост")
+		return errors.New(i18n.T("укажите хост", "enter host"))
 	}
 	if port <= 0 {
 		port = 22
@@ -66,7 +67,7 @@ func LaunchExternalSSH(host string, port int, user, keyPath string) error {
 func LaunchRDP(cfg RDPConfig) error {
 	host := strings.TrimSpace(cfg.Host)
 	if host == "" {
-		return errors.New("укажите хост или IP для RDP")
+		return errors.New(i18n.T("укажите хост или IP для RDP", "enter host or IP for RDP"))
 	}
 	port := cfg.Port
 	if port <= 0 {

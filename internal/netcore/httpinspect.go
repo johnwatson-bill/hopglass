@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"golang.org/x/net/idna"
+	"hopglass/internal/i18n"
 )
 
 // UserAgentPreset defines built-in User-Agent choices for HTTP inspection.
@@ -184,11 +185,11 @@ func HeadersToText(pairs []HeaderPair) string {
 func InspectHTTP(ctx context.Context, reqCfg HTTPInspectRequest) HTTPInspectResult {
 	targetURL := NormalizeURL(reqCfg.RawURL)
 	if targetURL == "" {
-		return HTTPInspectResult{Error: "Введите URL для проверки (например, cloudflare.com)."}
+		return HTTPInspectResult{Error: i18n.T("Введите URL для проверки (например, cloudflare.com).", "Enter a URL to inspect (e.g. cloudflare.com).")}
 	}
 	parsed, err := url.Parse(targetURL)
 	if err != nil || parsed.Host == "" {
-		return HTTPInspectResult{Error: fmt.Sprintf("Некорректный URL: %q", reqCfg.RawURL)}
+		return HTTPInspectResult{Error: i18n.Tf("Некорректный URL: %q", "Invalid URL: %q", reqCfg.RawURL)}
 	}
 
 	method := strings.ToUpper(strings.TrimSpace(reqCfg.Method))
@@ -236,7 +237,7 @@ func InspectHTTP(ctx context.Context, reqCfg HTTPInspectRequest) HTTPInspectResu
 			break
 		}
 		if step > maxRedirects {
-			finalResult.Error = fmt.Sprintf("Превышен лимит редиректов (%d).", maxRedirects)
+			finalResult.Error = i18n.Tf("Превышен лимит редиректов (%d).", "Redirect limit exceeded (%d).", maxRedirects)
 			break
 		}
 
@@ -271,7 +272,7 @@ var httpResolveIPv4Fn = ResolveIPv4
 func resolveHTTPTargetIP(ctx context.Context, host string, bind SourceBinding) (string, error) {
 	if ip := net.ParseIP(host); ip != nil {
 		if bind.LocalIPv4() != nil && ip.To4() == nil {
-			return "", fmt.Errorf("IPv6-адрес %s недоступен через IPv4-интерфейс %s", host, bind.InterfaceName)
+			return "", fmt.Errorf(i18n.T("IPv6-адрес %s недоступен через IPv4-интерфейс %s", "IPv6 address %s is unreachable via IPv4 interface %s"), host, bind.InterfaceName)
 		}
 		return ip.String(), nil
 	}
@@ -304,7 +305,7 @@ func resolveHTTPTargetIP(ctx context.Context, host string, bind SourceBinding) (
 	}
 
 	if err == nil {
-		err = fmt.Errorf("IP-адрес не найден")
+		err = fmt.Errorf("%s", i18n.T("IP-адрес не найден", "IP address not found"))
 	}
 	return "", fmt.Errorf("DNS lookup failed for %s: %w", host, err)
 }
@@ -402,7 +403,7 @@ func inspectSingleHop(
 
 	req, err := http.NewRequestWithContext(ctx, method, rawURL, bodyReader)
 	if err != nil {
-		return out, "", false, fmt.Errorf("ошибка создания запроса: %w", err)
+		return out, "", false, fmt.Errorf(i18n.T("ошибка создания запроса: %w", "failed to create request: %w"), err)
 	}
 	req.Header.Set("User-Agent", ua)
 	req.Header.Set("Accept", "*/*")
@@ -438,7 +439,7 @@ func inspectSingleHop(
 	overallStart := time.Now()
 	resp, err := client.Do(req)
 	if err != nil {
-		return out, "", false, fmt.Errorf("ошибка запроса к %s: %w", rawURL, err)
+		return out, "", false, fmt.Errorf(i18n.T("ошибка запроса к %s: %w", "request to %s failed: %w"), rawURL, err)
 	}
 	defer resp.Body.Close()
 
@@ -519,7 +520,7 @@ func inspectSingleHop(
 
 			if !insecure {
 				tlsInfo.Verified = true
-				tlsInfo.VerifyNote = "Доверенный сертификат"
+				tlsInfo.VerifyNote = i18n.T("Доверенный сертификат", "Trusted certificate")
 			} else {
 				// Manually verify to inform user whether cert would have passed
 				opts := x509.VerifyOptions{
@@ -532,10 +533,10 @@ func inspectSingleHop(
 				if _, vErr := leaf.Verify(opts); vErr != nil {
 					tlsInfo.Verified = false
 					verifyWarning = vErr.Error()
-					tlsInfo.VerifyNote = "Не доверенный (" + verifyWarning + ")"
+					tlsInfo.VerifyNote = i18n.T("Не доверенный (", "Untrusted (") + verifyWarning + ")"
 				} else {
 					tlsInfo.Verified = true
-					tlsInfo.VerifyNote = "Сертификат валиден (проверка отключена пользователем)"
+					tlsInfo.VerifyNote = i18n.T("Сертификат валиден (проверка отключена пользователем)", "Certificate valid (verification skipped by user)")
 				}
 			}
 		}
@@ -651,7 +652,7 @@ func buildHTMLPreview(raw string) string {
 	}
 	text := reLines.ReplaceAllString(strings.Join(kept, "\n"), "\n\n")
 	if len(text) > 16000 {
-		text = text[:16000] + "\n... [обрезано]"
+		text = text[:16000] + i18n.T("\n... [обрезано]", "\n... [truncated]")
 	}
 	b.WriteString(text)
 	return b.String()

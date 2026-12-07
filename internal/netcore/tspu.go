@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"golang.org/x/net/idna"
+	"hopglass/internal/i18n"
 )
 
 // TSPUServiceMode selects which protocol checks to run during DPI/TSPU diagnosis.
@@ -161,7 +162,7 @@ type ParsedTSPUTarget struct {
 func ParseTSPUTarget(raw string, mode TSPUServiceMode, explicitPort int) (ParsedTSPUTarget, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
-		return ParsedTSPUTarget{}, errors.New("введите домен, URL или IP-адрес (например, discord.com или 1.2.3.4:22)")
+		return ParsedTSPUTarget{}, errors.New(i18n.T("введите домен, URL или IP-адрес (например, discord.com или 1.2.3.4:22)", "enter a domain, URL, or IP address (e.g. discord.com or 1.2.3.4:22)"))
 	}
 	if mode == "" {
 		mode = TSPUModeHTTPS
@@ -173,14 +174,14 @@ func ParseTSPUTarget(raw string, mode TSPUServiceMode, explicitPort int) (Parsed
 	if strings.Contains(s, "://") {
 		u, err := url.Parse(s)
 		if err != nil || u.Hostname() == "" {
-			return ParsedTSPUTarget{}, fmt.Errorf("некорректный адрес: %q", raw)
+			return ParsedTSPUTarget{}, fmt.Errorf(i18n.T("некорректный адрес: %q", "invalid address: %q"), raw)
 		}
 		host = u.Hostname()
 		if p := u.Port(); p != "" {
 			if n, convErr := strconv.Atoi(p); convErr == nil && n > 0 && n <= 65535 {
 				parsedPort = n
 			} else {
-				return ParsedTSPUTarget{}, fmt.Errorf("некорректный порт: %q", p)
+				return ParsedTSPUTarget{}, fmt.Errorf(i18n.T("некорректный порт: %q", "invalid port: %q"), p)
 			}
 		}
 		if strings.EqualFold(u.Scheme, "http") && mode == TSPUModeHTTPS && explicitPort == 0 && parsedPort == 0 {
@@ -200,7 +201,7 @@ func ParseTSPUTarget(raw string, mode TSPUServiceMode, explicitPort int) (Parsed
 				if n, convErr := strconv.Atoi(p); convErr == nil && n > 0 && n <= 65535 {
 					parsedPort = n
 				} else {
-					return ParsedTSPUTarget{}, fmt.Errorf("некорректный порт: %q", p)
+					return ParsedTSPUTarget{}, fmt.Errorf(i18n.T("некорректный порт: %q", "invalid port: %q"), p)
 				}
 			} else {
 				host = strings.Trim(s, "[]")
@@ -211,7 +212,7 @@ func ParseTSPUTarget(raw string, mode TSPUServiceMode, explicitPort int) (Parsed
 				if n, convErr := strconv.Atoi(p); convErr == nil && n > 0 && n <= 65535 {
 					parsedPort = n
 				} else {
-					return ParsedTSPUTarget{}, fmt.Errorf("некорректный порт: %q", p)
+					return ParsedTSPUTarget{}, fmt.Errorf(i18n.T("некорректный порт: %q", "invalid port: %q"), p)
 				}
 			} else {
 				host = s
@@ -223,7 +224,7 @@ func ParseTSPUTarget(raw string, mode TSPUServiceMode, explicitPort int) (Parsed
 
 	host = strings.TrimSuffix(strings.TrimSpace(host), ".")
 	if host == "" {
-		return ParsedTSPUTarget{}, fmt.Errorf("не удалось выделить хост из %q", raw)
+		return ParsedTSPUTarget{}, fmt.Errorf(i18n.T("не удалось выделить хост из %q", "could not extract host from %q"), raw)
 	}
 
 	port := explicitPort
@@ -237,13 +238,13 @@ func ParseTSPUTarget(raw string, mode TSPUServiceMode, explicitPort int) (Parsed
 		case TSPUModeSSH:
 			port = 22
 		case TSPUModeTCP:
-			return ParsedTSPUTarget{}, errors.New("для режима TCP укажите номер порта (например, 1.2.3.4:5432 или в поле порта)")
+			return ParsedTSPUTarget{}, errors.New(i18n.T("для режима TCP укажите номер порта (например, 1.2.3.4:5432 или в поле порта)", "for TCP mode specify a port number (e.g. 1.2.3.4:5432 or in the port field)"))
 		default:
 			port = 443
 		}
 	}
 	if port < 1 || port > 65535 {
-		return ParsedTSPUTarget{}, fmt.Errorf("порт должен быть в диапазоне 1–65535 (получено %d)", port)
+		return ParsedTSPUTarget{}, fmt.Errorf(i18n.T("порт должен быть в диапазоне 1–65535 (получено %d)", "port must be in range 1–65535 (got %d)"), port)
 	}
 
 	ip := net.ParseIP(host)
@@ -273,7 +274,7 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 		StartedAt: time.Now(),
 		Verdict: TSPUVerdict{
 			Code:  VerdictRunning,
-			Title: "Выполняется диагностика...",
+			Title: i18n.T("Выполняется диагностика...", "Running diagnostics..."),
 		},
 	}
 
@@ -284,8 +285,8 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 		res.FinishedAt = time.Now()
 		res.Verdict = TSPUVerdict{
 			Code:        VerdictInconclusive,
-			Confidence:  "Низкая",
-			Title:       "Некорректный адрес",
+			Confidence:  i18n.T("Низкая", "Low"),
+			Title:       i18n.T("Некорректный адрес", "Invalid address"),
 			Explanation: err.Error(),
 		}
 		if onUpdate != nil {
@@ -301,7 +302,7 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 	res.Signals.IsIP = parsed.IsIP
 	res.Signals.Mode = parsed.Mode
 	if req.Binding.IsAuto() {
-		res.Signals.LocalInterfaceLabel = "Авто (маршрут Windows)"
+		res.Signals.LocalInterfaceLabel = i18n.T("Авто (маршрут ОС)", "Auto (OS route)")
 	} else {
 		res.Signals.LocalInterfaceLabel = req.Binding.InterfaceName
 	}
@@ -332,12 +333,12 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 	targetIP := parsed.Host
 	if parsed.IsIP {
 		res.ResolvedIP = parsed.Host
-		setStage("dns", TSPUStageSkipped, "Пропущено (указан IP-адрес)", "Для проверки по голому IP этап DNS не требуется.", 0)
+		setStage("dns", TSPUStageSkipped, i18n.T("Пропущено (указан IP-адрес)", "Skipped (IP address given)"), i18n.T("Для проверки по голому IP этап DNS не требуется.", "DNS check is not required for a bare IP address."), 0)
 	} else {
 		if ctx.Err() != nil {
 			return finalizeCanceledTSPU(res, emit)
 		}
-		setStage("dns", TSPUStageRunning, "Сверяем системный DNS и шифрованный DoH...", "", 0)
+		setStage("dns", TSPUStageRunning, i18n.T("Сверяем системный DNS и шифрованный DoH...", "Comparing system DNS and encrypted DoH..."), "", 0)
 		t0 := time.Now()
 		ipResolved, stStatus, stSum, stDet := runTSPUDNSStage(ctx, parsed.ASCII, req.Binding, &res)
 		setStage("dns", stStatus, stSum, stDet, time.Since(t0))
@@ -352,11 +353,11 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 
 	// Stage 2: ICMP Ping (fast reachability signal)
 	if !hasTargetIP {
-		setStage("icmp", TSPUStageSkipped, "Нет IP-адреса для пинга", "", 0)
+		setStage("icmp", TSPUStageSkipped, i18n.T("Нет IP-адреса для пинга", "No IP address to ping"), "", 0)
 	} else if ctx.Err() != nil {
 		return finalizeCanceledTSPU(res, emit)
 	} else {
-		setStage("icmp", TSPUStageRunning, "Отправляем ICMP-эхо (2 пакета)...", "", 0)
+		setStage("icmp", TSPUStageRunning, i18n.T("Отправляем ICMP-эхо (2 пакета)...", "Sending ICMP echo (2 packets)..."), "", 0)
 		t0 := time.Now()
 		stStatus, stSum, stDet := runTSPUICMPStage(ctx, targetIP, req.Binding, &res.Signals)
 		setStage("icmp", stStatus, stSum, stDet, time.Since(t0))
@@ -364,11 +365,11 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 
 	// Stage 3: TCP Connect
 	if !hasTargetIP {
-		setStage("tcp", TSPUStageSkipped, "Нет IP-адреса для TCP-подключения", "", 0)
+		setStage("tcp", TSPUStageSkipped, i18n.T("Нет IP-адреса для TCP-подключения", "No IP address for TCP connect"), "", 0)
 	} else if ctx.Err() != nil {
 		return finalizeCanceledTSPU(res, emit)
 	} else {
-		setStage("tcp", TSPUStageRunning, fmt.Sprintf("Подключаемся к %s:%d...", targetIP, parsed.Port), "", 0)
+		setStage("tcp", TSPUStageRunning, i18n.Tf("Подключаемся к %s:%d...", "Connecting to %s:%d...", targetIP, parsed.Port), "", 0)
 		t0 := time.Now()
 		stStatus, stSum, stDet := runTSPUTCPStage(ctx, targetIP, parsed.Port, req.Binding, &res.Signals)
 		setStage("tcp", stStatus, stSum, stDet, time.Since(t0))
@@ -381,10 +382,10 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 	switch parsed.Mode {
 	case TSPUModeHTTPS:
 		if !res.Signals.TCPOK {
-			setStage("tls_sni", TSPUStageSkipped, "Пропущено (TCP-соединение не установлено)", "", 0)
-			setStage("payload_16k", TSPUStageSkipped, "Пропущено (TCP-соединение не установлено)", "", 0)
+			setStage("tls_sni", TSPUStageSkipped, i18n.T("Пропущено (TCP-соединение не установлено)", "Skipped (TCP connection failed)"), "", 0)
+			setStage("payload_16k", TSPUStageSkipped, i18n.T("Пропущено (TCP-соединение не установлено)", "Skipped (TCP connection failed)"), "", 0)
 		} else {
-			setStage("tls_sni", TSPUStageRunning, "Проверяем TLS-рукопожатие и контрольный SNI...", "", 0)
+			setStage("tls_sni", TSPUStageRunning, i18n.T("Проверяем TLS-рукопожатие и контрольный SNI...", "Checking TLS handshake and control SNI..."), "", 0)
 			t0 := time.Now()
 			stStatus, stSum, stDet := runTSPUTLSStage(ctx, targetIP, parsed, req.Binding, &res.Signals)
 			setStage("tls_sni", stStatus, stSum, stDet, time.Since(t0))
@@ -393,9 +394,9 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 				return finalizeCanceledTSPU(res, emit)
 			}
 			if !res.Signals.TLSRealOK {
-				setStage("payload_16k", TSPUStageSkipped, "Пропущено (TLS не установлен)", "", 0)
+				setStage("payload_16k", TSPUStageSkipped, i18n.T("Пропущено (TLS не установлен)", "Skipped (TLS handshake failed)"), "", 0)
 			} else {
-				setStage("payload_16k", TSPUStageRunning, "Читаем поток данных (ловим обрыв на ~16 КБ)...", "", 0)
+				setStage("payload_16k", TSPUStageRunning, i18n.T("Читаем поток данных (ловим обрыв на ~16 КБ)...", "Reading stream (detecting ~16 KB DPI stall)..."), "", 0)
 				t1 := time.Now()
 				pStatus, pSum, pDet := runTSPUPayload16KStage(ctx, targetIP, parsed, req.Binding, &res.Signals)
 				setStage("payload_16k", pStatus, pSum, pDet, time.Since(t1))
@@ -404,9 +405,9 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 
 	case TSPUModeHTTP:
 		if !res.Signals.TCPOK {
-			setStage("http_dpi", TSPUStageSkipped, "Пропущено (TCP-соединение не установлено)", "", 0)
+			setStage("http_dpi", TSPUStageSkipped, i18n.T("Пропущено (TCP-соединение не установлено)", "Skipped (TCP connection failed)"), "", 0)
 		} else {
-			setStage("http_dpi", TSPUStageRunning, "Отправляем HTTP-запрос и проверяем ответ на заглушку...", "", 0)
+			setStage("http_dpi", TSPUStageRunning, i18n.T("Отправляем HTTP-запрос и проверяем ответ на заглушку...", "Sending HTTP request and checking for block page..."), "", 0)
 			t0 := time.Now()
 			stStatus, stSum, stDet := runTSPUHTTPStage(ctx, targetIP, parsed, req.Binding, &res.Signals)
 			setStage("http_dpi", stStatus, stSum, stDet, time.Since(t0))
@@ -414,9 +415,9 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 
 	case TSPUModeSSH:
 		if !res.Signals.TCPOK {
-			setStage("ssh_dpi", TSPUStageSkipped, "Пропущено (TCP-соединение не установлено)", "", 0)
+			setStage("ssh_dpi", TSPUStageSkipped, i18n.T("Пропущено (TCP-соединение не установлено)", "Skipped (TCP connection failed)"), "", 0)
 		} else {
-			setStage("ssh_dpi", TSPUStageRunning, "Читаем SSH-баннер и проверяем стабильность обмена...", "", 0)
+			setStage("ssh_dpi", TSPUStageRunning, i18n.T("Читаем SSH-баннер и проверяем стабильность обмена...", "Reading SSH banner and checking handshake stability..."), "", 0)
 			t0 := time.Now()
 			stStatus, stSum, stDet := runTSPUSSHStage(ctx, targetIP, parsed.Port, req.Binding, &res.Signals)
 			setStage("ssh_dpi", stStatus, stSum, stDet, time.Since(t0))
@@ -424,9 +425,9 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 
 	case TSPUModeTCP:
 		if !res.Signals.TCPOK {
-			setStage("tcp_dpi", TSPUStageSkipped, "Пропущено (TCP-соединение не установлено)", "", 0)
+			setStage("tcp_dpi", TSPUStageSkipped, i18n.T("Пропущено (TCP-соединение не установлено)", "Skipped (TCP connection failed)"), "", 0)
 		} else {
-			setStage("tcp_dpi", TSPUStageRunning, "Проверяем удержание TCP-канала (1.5 с)...", "", 0)
+			setStage("tcp_dpi", TSPUStageRunning, i18n.T("Проверяем удержание TCP-канала (1.5 с)...", "Checking TCP stream stability (1.5s)..."), "", 0)
 			t0 := time.Now()
 			stStatus, stSum, stDet := runTSPUTCPHoldStage(ctx, targetIP, parsed.Port, req.Binding)
 			setStage("tcp_dpi", stStatus, stSum, stDet, time.Since(t0))
@@ -438,7 +439,7 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 		if ctx.Err() != nil {
 			return finalizeCanceledTSPU(res, emit)
 		}
-		setStage("external", TSPUStageRunning, "Опрашиваем независимые узлы в Европе и США...", "", 0)
+		setStage("external", TSPUStageRunning, i18n.T("Опрашиваем независимые узлы в Европе и США...", "Querying independent nodes in Europe & US..."), "", 0)
 		t0 := time.Now()
 		stStatus, stSum, stDet := runTSPUExternalStage(ctx, targetIP, parsed, req.Binding, &res)
 		setStage("external", stStatus, stSum, stDet, time.Since(t0))
@@ -450,7 +451,7 @@ func RunTSPUCheck(ctx context.Context, req TSPUCheckRequest, onUpdate func(TSPUC
 			return finalizeCanceledTSPU(res, emit)
 		}
 		res.Signals.CompareLabel = req.CompareBinding.InterfaceName
-		setStage("compare", TSPUStageRunning, fmt.Sprintf("Проверяем через адаптер «%s»...", req.CompareBinding.InterfaceName), "", 0)
+		setStage("compare", TSPUStageRunning, i18n.Tf("Проверяем через адаптер «%s»...", "Testing via adapter %q...", req.CompareBinding.InterfaceName), "", 0)
 		t0 := time.Now()
 		stStatus, stSum, stDet := runTSPUCompareStage(ctx, targetIP, parsed, *req.CompareBinding, &res.Signals)
 		setStage("compare", stStatus, stSum, stDet, time.Since(t0))
@@ -467,60 +468,61 @@ func finalizeCanceledTSPU(res TSPUCheckResult, emit func()) TSPUCheckResult {
 	for i := range res.Stages {
 		if res.Stages[i].Status == TSPUStageRunning || res.Stages[i].Status == TSPUStagePending {
 			res.Stages[i].Status = TSPUStageSkipped
-			res.Stages[i].Summary = "Остановлено пользователем"
+			res.Stages[i].Summary = i18n.T("Остановлено пользователем", "Stopped by user")
 		}
 	}
 	res.Done = true
 	res.FinishedAt = time.Now()
 	res.Verdict = TSPUVerdict{
 		Code:        VerdictInconclusive,
-		Confidence:  "Низкая",
-		Title:       "Проверка остановлена",
-		Explanation: "Диагностика была прервана до завершения всех этапов.",
+		Confidence:  i18n.T("Низкая", "Low"),
+		Title:       i18n.T("Проверка остановлена", "Check stopped"),
+		Explanation: i18n.T("Диагностика была прервана до завершения всех этапов.", "Diagnostics were canceled before all stages finished."),
 	}
 	emit()
 	return res
 }
 
 func buildInitialTSPUStages(parsed ParsedTSPUTarget, req TSPUCheckRequest) []TSPUStage {
+	pending := i18n.T("Ожидание...", "Pending...")
 	stages := []TSPUStage{
-		{ID: "dns", Name: "1. DNS и сверка с DoH", Status: TSPUStagePending, Summary: "Ожидание..."},
-		{ID: "icmp", Name: "2. Доступность узла (ICMP)", Status: TSPUStagePending, Summary: "Ожидание..."},
-		{ID: "tcp", Name: fmt.Sprintf("3. TCP-порт %d", parsed.Port), Status: TSPUStagePending, Summary: "Ожидание..."},
+		{ID: "dns", Name: i18n.T("1. DNS и сверка с DoH", "1. DNS vs DoH check"), Status: TSPUStagePending, Summary: pending},
+		{ID: "icmp", Name: i18n.T("2. Доступность узла (ICMP)", "2. Host reachability (ICMP)"), Status: TSPUStagePending, Summary: pending},
+		{ID: "tcp", Name: i18n.Tf("3. TCP-порт %d", "3. TCP port %d", parsed.Port), Status: TSPUStagePending, Summary: pending},
 	}
 	switch parsed.Mode {
 	case TSPUModeHTTPS:
 		stages = append(stages,
-			TSPUStage{ID: "tls_sni", Name: "4. TLS и контрольный тест SNI", Status: TSPUStagePending, Summary: "Ожидание..."},
-			TSPUStage{ID: "payload_16k", Name: "5. Поток данных (тест 16 КБ)", Status: TSPUStagePending, Summary: "Ожидание..."},
+			TSPUStage{ID: "tls_sni", Name: i18n.T("4. TLS и контрольный тест SNI", "4. TLS & control SNI test"), Status: TSPUStagePending, Summary: pending},
+			TSPUStage{ID: "payload_16k", Name: i18n.T("5. Поток данных (тест 16 КБ)", "5. Stream payload (16 KB test)"), Status: TSPUStagePending, Summary: pending},
 		)
 	case TSPUModeHTTP:
 		stages = append(stages,
-			TSPUStage{ID: "http_dpi", Name: "4. HTTP-ответ и детектор заглушки", Status: TSPUStagePending, Summary: "Ожидание..."},
+			TSPUStage{ID: "http_dpi", Name: i18n.T("4. HTTP-ответ и детектор заглушки", "4. HTTP response & block page check"), Status: TSPUStagePending, Summary: pending},
 		)
 	case TSPUModeSSH:
 		stages = append(stages,
-			TSPUStage{ID: "ssh_dpi", Name: "4. SSH-баннер и DPI-фильтр", Status: TSPUStagePending, Summary: "Ожидание..."},
+			TSPUStage{ID: "ssh_dpi", Name: i18n.T("4. SSH-баннер и DPI-фильтр", "4. SSH banner & DPI filter"), Status: TSPUStagePending, Summary: pending},
 		)
 	case TSPUModeTCP:
 		stages = append(stages,
-			TSPUStage{ID: "tcp_dpi", Name: "4. Удержание TCP-соединения", Status: TSPUStagePending, Summary: "Ожидание..."},
+			TSPUStage{ID: "tcp_dpi", Name: i18n.T("4. Удержание TCP-соединения", "4. TCP connection hold"), Status: TSPUStagePending, Summary: pending},
 		)
 	}
 	if req.UseExternalCheck {
 		stages = append(stages, TSPUStage{
 			ID:      "external",
-			Name:    "Внешняя проверка (Европа/США)",
+			Name:    i18n.T("Внешняя проверка (Европа/США)", "External check (Europe/US)"),
 			Status:  TSPUStagePending,
-			Summary: "Ожидание...",
+			Summary: pending,
 		})
 	}
 	if req.CompareBinding != nil && !req.CompareBinding.IsAuto() {
 		stages = append(stages, TSPUStage{
 			ID:      "compare",
-			Name:    fmt.Sprintf("Сравнение через «%s»", req.CompareBinding.InterfaceName),
+			Name:    i18n.Tf("Сравнение через «%s»", "Compare via %q", req.CompareBinding.InterfaceName),
 			Status:  TSPUStagePending,
-			Summary: "Ожидание...",
+			Summary: pending,
 		})
 	}
 	return stages
@@ -681,43 +683,43 @@ func runTSPUDNSStage(ctx context.Context, asciiHost string, bind SourceBinding, 
 	// Case 1: Both agree domain does not exist (NXDOMAIN = 3)
 	if len(localIPs) == 0 && dohErr == nil && dohStatus == 3 {
 		res.Signals.DNSNonExistent = true
-		return "", TSPUStageError, "Домен не существует (NXDOMAIN)", fmt.Sprintf("Ни локальный DNS, ни %s не нашли записей A для %s.", dohName, asciiHost)
+		return "", TSPUStageError, i18n.T("Домен не существует (NXDOMAIN)", "Domain does not exist (NXDOMAIN)"), i18n.Tf("Ни локальный DNS, ни %s не нашли записей A для %s.", "Neither local DNS nor %s found A records for %s.", dohName, asciiHost)
 	}
 
 	// Case 2: Local DNS failed, but DoH resolved a real public IP -> DNS block!
 	if len(localIPs) == 0 && len(dohIPs) > 0 {
 		res.Signals.DNSBlocked = true
 		return dohIPs[0], TSPUStageBlocked,
-			fmt.Sprintf("DNS-блокировка: DoH вернул %s, локальный DNS не ответил", dohIPs[0]),
-			fmt.Sprintf("Локальный DNS: ошибка (%v). %s: %s. Дальнейшие тесты пойдут на IP из DoH.", localErr, dohName, strings.Join(dohIPs, ", "))
+			i18n.Tf("DNS-блокировка: DoH вернул %s, локальный DNS не ответил", "DNS block: DoH returned %s, local DNS failed", dohIPs[0]),
+			i18n.Tf("Локальный DNS: ошибка (%v). %s: %s. Дальнейшие тесты пойдут на IP из DoH.", "Local DNS error (%v). %s: %s. Further tests will use the DoH IP.", localErr, dohName, strings.Join(dohIPs, ", "))
 	}
 
 	// Case 3: Local DNS returned a loopback/private/CGNAT stub IP while DoH returned a public IP -> DNS spoofing!
 	if len(localIPs) > 0 && len(dohIPs) > 0 && isSuspiciousSpoofIP(localIPs[0]) && !isSuspiciousSpoofIP(dohIPs[0]) {
 		res.Signals.DNSSpoofed = true
 		return dohIPs[0], TSPUStageBlocked,
-			fmt.Sprintf("Подмена DNS: локально %s (заглушка), по DoH %s", localIPs[0], dohIPs[0]),
-			fmt.Sprintf("Провайдер подменил ответ на %s. Реальный IP по %s: %s.", localIPs[0], dohName, strings.Join(dohIPs, ", "))
+			i18n.Tf("Подмена DNS: локально %s (заглушка), по DoH %s", "DNS spoofing: local %s (stub), DoH %s", localIPs[0], dohIPs[0]),
+			i18n.Tf("Провайдер подменил ответ на %s. Реальный IP по %s: %s.", "ISP spoofed response to %s. Real IP via %s: %s.", localIPs[0], dohName, strings.Join(dohIPs, ", "))
 	}
 
 	// Case 4: Both failed
 	if len(localIPs) == 0 && len(dohIPs) == 0 {
-		return "", TSPUStageError, "Не удалось получить IP-адрес", fmt.Sprintf("Локальный DNS: %v; DoH: %v", localErr, dohErr)
+		return "", TSPUStageError, i18n.T("Не удалось получить IP-адрес", "Failed to resolve IP address"), i18n.Tf("Локальный DNS: %v; DoH: %v", "Local DNS: %v; DoH: %v", localErr, dohErr)
 	}
 
 	// Case 5: Local DNS succeeded (DoH either matched or was unavailable)
 	chosen := localIPs[0]
 	if dohErr != nil {
 		return chosen, TSPUStageOK,
-			fmt.Sprintf("IP: %s (DoH недоступен)", chosen),
-			fmt.Sprintf("Локальный DNS: %s. Шифрованный DoH не ответил (%v).", chosen, dohErr)
+			i18n.Tf("IP: %s (DoH недоступен)", "IP: %s (DoH unavailable)", chosen),
+			i18n.Tf("Локальный DNS: %s. Шифрованный DoH не ответил (%v).", "Local DNS: %s. Encrypted DoH failed (%v).", chosen, dohErr)
 	}
 	if len(dohIPs) > 0 {
 		return chosen, TSPUStageOK,
-			fmt.Sprintf("IP: %s (совпадает с %s)", chosen, dohName),
-			fmt.Sprintf("Локальный DNS: %s; %s: %s. Подмены DNS нет.", chosen, dohName, strings.Join(dohIPs, ", "))
+			i18n.Tf("IP: %s (совпадает с %s)", "IP: %s (matches %s)", chosen, dohName),
+			i18n.Tf("Локальный DNS: %s; %s: %s. Подмены DNS нет.", "Local DNS: %s; %s: %s. No DNS spoofing.", chosen, dohName, strings.Join(dohIPs, ", "))
 	}
-	return chosen, TSPUStageOK, fmt.Sprintf("IP: %s", chosen), "Локальный DNS вернул IPv4-адрес."
+	return chosen, TSPUStageOK, fmt.Sprintf("IP: %s", chosen), i18n.T("Локальный DNS вернул IPv4-адрес.", "Local DNS returned an IPv4 address.")
 }
 
 // --- Stage 2: ICMP ---
@@ -725,7 +727,7 @@ func runTSPUDNSStage(ctx context.Context, asciiHost string, bind SourceBinding, 
 func runTSPUICMPStage(ctx context.Context, ipStr string, bind SourceBinding, sig *tspuSignals) (TSPUStageStatus, string, string) {
 	dstIP := net.ParseIP(ipStr).To4()
 	if dstIP == nil {
-		return TSPUStageSkipped, "Пинг пропущен (IPv6)", "Нативный ICMP-пинг HopGlass работает по IPv4."
+		return TSPUStageSkipped, i18n.T("Пинг пропущен (IPv6)", "Ping skipped (IPv6)"), i18n.T("Нативный ICMP-пинг HopGlass работает по IPv4.", "HopGlass native ICMP ping uses IPv4.")
 	}
 	var okCount int
 	var bestRTT time.Duration
@@ -744,12 +746,12 @@ func runTSPUICMPStage(ctx context.Context, ipStr string, bind SourceBinding, sig
 	if okCount > 0 {
 		sig.ICMPReachable = true
 		return TSPUStageOK,
-			fmt.Sprintf("Пинг проходит (%d/2, %.1f мс)", okCount, float64(bestRTT.Microseconds())/1000.0),
-			"Базовый маршрут до IP-адреса работает."
+			i18n.Tf("Пинг проходит (%d/2, %.1f мс)", "Ping OK (%d/2, %.1f ms)", okCount, float64(bestRTT.Microseconds())/1000.0),
+			i18n.T("Базовый маршрут до IP-адреса работает.", "Basic route to the IP address works.")
 	}
 	return TSPUStageWarn,
-		"ICMP не отвечает (0/2)",
-		"Узел не отвечает на пинг — это нормально, если на сервере закрыт ICMP, либо пакеты фильтруются."
+		i18n.T("ICMP не отвечает (0/2)", "ICMP no reply (0/2)"),
+		i18n.T("Узел не отвечает на пинг — это нормально, если на сервере закрыт ICMP, либо пакеты фильтруются.", "Host does not reply to ping — normal if ICMP is blocked on the server or filtered.")
 }
 
 // --- Stage 3: TCP Connect ---
@@ -809,8 +811,8 @@ func runTSPUTCPStage(ctx context.Context, ipStr string, port int, bind SourceBin
 		_ = conn.Close()
 		sig.TCPOK = true
 		return TSPUStageOK,
-			fmt.Sprintf("TCP-соединение установлено (%.1f мс)", float64(dur.Microseconds())/1000.0),
-			fmt.Sprintf("Порт %d на %s принимает подключения.", port, ipStr)
+			i18n.Tf("TCP-соединение установлено (%.1f мс)", "TCP connection established (%.1f ms)", float64(dur.Microseconds())/1000.0),
+			i18n.Tf("Порт %d на %s принимает подключения.", "Port %d on %s accepts connections.", port, ipStr)
 	}
 	isTimeout, isReset, isRefused := classifyNetErr(err)
 	sig.TCPTimeout = isTimeout
@@ -819,20 +821,20 @@ func runTSPUTCPStage(ctx context.Context, ipStr string, port int, bind SourceBin
 
 	if isRefused {
 		return TSPUStageError,
-			fmt.Sprintf("Порт %d закрыт (Connection Refused)", port),
-			"Сервер сам отклонил подключение — обычно сервис остановлен или закрыт файрволом на сервере."
+			i18n.Tf("Порт %d закрыт (Connection Refused)", "Port %d closed (Connection Refused)", port),
+			i18n.T("Сервер сам отклонил подключение — обычно сервис остановлен или закрыт файрволом на сервере.", "The server actively refused the connection — usually the service is stopped or firewalled on the server.")
 	}
 	if isReset {
 		return TSPUStageBlocked,
-			"Принудительный сброс соединения (TCP RST)",
-			fmt.Sprintf("Подключение к %s:%d было принудительно сброшено (%v).", ipStr, port, err)
+			i18n.T("Принудительный сброс соединения (TCP RST)", "Connection forcibly reset (TCP RST)"),
+			i18n.Tf("Подключение к %s:%d было принудительно сброшено (%v).", "Connection to %s:%d was forcibly reset (%v).", ipStr, port, err)
 	}
 	if isTimeout {
 		return TSPUStageWarn,
-			"Нет ответа на TCP SYN (тайм-аут 5 с)",
-			"Пакеты тихо пропадают: это может быть блокировка IP/порта на ТСПУ либо выключенный сервер. Уточняем по внешней проверке."
+			i18n.T("Нет ответа на TCP SYN (тайм-аут 5 с)", "No reply to TCP SYN (5s timeout)"),
+			i18n.T("Пакеты тихо пропадают: это может быть блокировка IP/порта на ТСПУ либо выключенный сервер. Уточняем по внешней проверке.", "Packets are silently dropped: could be IP/port blocking by DPI or a down server. Checking external nodes.")
 	}
-	return TSPUStageError, fmt.Sprintf("Ошибка TCP: %v", err), err.Error()
+	return TSPUStageError, i18n.Tf("Ошибка TCP: %v", "TCP error: %v", err), err.Error()
 }
 
 // --- Stage 4A: HTTPS TLS + Control SNI test ---
@@ -885,8 +887,8 @@ func runTSPUTLSStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget,
 			cn = state.PeerCertificates[0].Subject.CommonName
 		}
 		return TSPUStageOK,
-			fmt.Sprintf("TLS установлен (%s)", tlsVersionName(state.Version)),
-			fmt.Sprintf("Рукопожатие с SNI %q прошло успешно. Сертификат: %q.", sni, cn)
+			i18n.Tf("TLS установлен (%s)", "TLS established (%s)", tlsVersionName(state.Version)),
+			i18n.Tf("Рукопожатие с SNI %q прошло успешно. Сертификат: %q.", "Handshake with SNI %q succeeded. Certificate: %q.", sni, cn)
 	}
 
 	isTimeout, isReset, _ := classifyNetErr(err)
@@ -896,8 +898,8 @@ func runTSPUTLSStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget,
 	// If target is a raw IP, SNI control comparison is not applicable.
 	if parsed.IsIP {
 		return TSPUStageWarn,
-			fmt.Sprintf("TLS не установлен: %s", shortErr(err)),
-			"Проверка по IP-адресу без домена — контрольный SNI-тест не применяется."
+			i18n.Tf("TLS не установлен: %s", "TLS failed: %s", shortErr(err)),
+			i18n.T("Проверка по IP-адресу без домена — контрольный SNI-тест не применяется.", "Bare IP check without domain — control SNI test does not apply.")
 	}
 
 	// Control test: dial the EXACT SAME IP:port with a neutral, unblocked SNI!
@@ -909,18 +911,18 @@ func runTSPUTLSStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget,
 	_, ctrlErr := probeTLSHandshake(ctx, ipStr, parsed.Port, controlSNI, bind)
 	if ctrlErr == nil || isServerTLSAlert(ctrlErr) {
 		sig.TLSControlOK = true
-		reason := "тихий обрыв (тайм-аут)"
+		reason := i18n.T("тихий обрыв (тайм-аут)", "silent drop (timeout)")
 		if isReset {
-			reason = "принудительный сброс (RST)"
+			reason = i18n.T("принудительный сброс (RST)", "forced reset (RST)")
 		}
 		return TSPUStageBlocked,
-			fmt.Sprintf("ТСПУ блокирует по SNI (%s)", reason),
-			fmt.Sprintf("На %s:%d с реальным именем %q соединение обрывается (%s), но с нейтральным SNI %q тот же сервер отвечает по TLS!", ipStr, parsed.Port, parsed.Host, shortErr(err), controlSNI)
+			i18n.Tf("ТСПУ блокирует по SNI (%s)", "DPI/TSPU blocks by SNI (%s)", reason),
+			i18n.Tf("На %s:%d с реальным именем %q соединение обрывается (%s), но с нейтральным SNI %q тот же сервер отвечает по TLS!", "On %s:%d with real SNI %q the connection fails (%s), but with neutral SNI %q the same server responds over TLS!", ipStr, parsed.Port, parsed.Host, shortErr(err), controlSNI)
 	}
 
 	return TSPUStageWarn,
-		fmt.Sprintf("TLS оборвался (%s)", shortErr(err)),
-		fmt.Sprintf("Контрольный SNI (%q) на том же IP тоже не прошёл (%s). Возможна блокировка IP или сбой TLS на сервере.", controlSNI, shortErr(ctrlErr))
+		i18n.Tf("TLS оборвался (%s)", "TLS failed (%s)", shortErr(err)),
+		i18n.Tf("Контрольный SNI (%q) на том же IP тоже не прошёл (%s). Возможна блокировка IP или сбой TLS на сервере.", "Control SNI (%q) on the same IP also failed (%s). Possible IP block or server TLS issue.", controlSNI, shortErr(ctrlErr))
 }
 
 // --- Stage 4B: 16 KB DPI Throttle / Stall Test (HTTPS) ---
@@ -928,7 +930,7 @@ func runTSPUTLSStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget,
 func runTSPUPayload16KStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget, bind SourceBinding, sig *tspuSignals) (TSPUStageStatus, string, string) {
 	conn, err := dialTSPUConn(ctx, ipStr, parsed.Port, bind, 4*time.Second)
 	if err != nil {
-		return TSPUStageWarn, "Не удалось открыть соединение для теста потока", shortErr(err)
+		return TSPUStageWarn, i18n.T("Не удалось открыть соединение для теста потока", "Failed to open connection for stream test"), shortErr(err)
 	}
 	defer conn.Close()
 
@@ -948,7 +950,7 @@ func runTSPUPayload16KStage(ctx context.Context, ipStr string, parsed ParsedTSPU
 	err = tc.HandshakeContext(hCtx)
 	cancel()
 	if err != nil {
-		return TSPUStageWarn, "TLS оборвался при повторном соединении", shortErr(err)
+		return TSPUStageWarn, i18n.T("TLS оборвался при повторном соединении", "TLS failed on reconnect"), shortErr(err)
 	}
 
 	hostHdr := parsed.Host
@@ -960,7 +962,7 @@ func runTSPUPayload16KStage(ctx context.Context, ipStr string, parsed ParsedTSPU
 
 	_ = tc.SetWriteDeadline(time.Now().Add(3 * time.Second))
 	if _, err := tc.Write([]byte(rawReq)); err != nil {
-		return TSPUStageWarn, "Ошибка отправки HTTP-запроса", shortErr(err)
+		return TSPUStageWarn, i18n.T("Ошибка отправки HTTP-запроса", "Failed to send HTTP request"), shortErr(err)
 	}
 
 	_ = tc.SetReadDeadline(time.Now().Add(4 * time.Second))
@@ -970,13 +972,13 @@ func runTSPUPayload16KStage(ctx context.Context, ipStr string, parsed ParsedTSPU
 		isTimeout, isReset, _ := classifyNetErr(err)
 		if isReset {
 			sig.HTTPReset = true
-			return TSPUStageBlocked, "Сброс соединения после HTTP-запроса (RST)", shortErr(err)
+			return TSPUStageBlocked, i18n.T("Сброс соединения после HTTP-запроса (RST)", "Connection reset after HTTP request (RST)"), shortErr(err)
 		}
 		if isTimeout {
 			sig.Payload16KStall = true
-			return TSPUStageBlocked, "Зависание при ожидании HTTP-заголовков (тайм-аут)", "TLS прошёл, но ответ сервера заблокирован или завис."
+			return TSPUStageBlocked, i18n.T("Зависание при ожидании HTTP-заголовков (тайм-аут)", "Stalled waiting for HTTP headers (timeout)"), i18n.T("TLS прошёл, но ответ сервера заблокирован или завис.", "TLS succeeded, but server response was blocked or stalled.")
 		}
-		return TSPUStageWarn, "Ошибка чтения HTTP-заголовков", shortErr(err)
+		return TSPUStageWarn, i18n.T("Ошибка чтения HTTP-заголовков", "Error reading HTTP headers"), shortErr(err)
 	}
 	defer resp.Body.Close()
 
@@ -1024,34 +1026,34 @@ func runTSPUPayload16KStage(ctx context.Context, ipStr string, parsed ParsedTSPU
 
 	if stubReason := detectISPBlockPage(resp.StatusCode, resp.Header.Get("Location"), sample.String()); stubReason != "" {
 		sig.HTTPStubDetected = true
-		return TSPUStageBlocked, stubReason, fmt.Sprintf("HTTP %d, прочитано %d байт", resp.StatusCode, total)
+		return TSPUStageBlocked, stubReason, i18n.Tf("HTTP %d, прочитано %d байт", "HTTP %d, read %d bytes", resp.StatusCode, total)
 	}
 
 	// Classic TSPU 16 KB drop signature: connection stalled mid-stream around 8..32 KB before EOF/Content-Length!
 	if stalled && total >= 4096 && total <= 36*1024 {
 		sig.Payload16KStall = true
 		return TSPUStageBlocked,
-			fmt.Sprintf("Характерный обрыв ТСПУ на %.1f КБ!", float64(total)/1024.0),
-			fmt.Sprintf("HTTP %d получен, но поток намертво завис/оборвался после %d байт (%s). Это типичная блокировка ТСПУ по лимиту 16 КБ.", resp.StatusCode, total, shortErr(readErr))
+			i18n.Tf("Характерный обрыв ТСПУ на %.1f КБ!", "Characteristic DPI stall at %.1f KB!", float64(total)/1024.0),
+			i18n.Tf("HTTP %d получен, но поток намертво завис/оборвался после %d байт (%s). Это типичная блокировка ТСПУ по лимиту 16 КБ.", "HTTP %d received, but stream stalled/dropped after %d bytes (%s). Typical DPI 16 KB limit block.", resp.StatusCode, total, shortErr(readErr))
 	}
 	if stalled {
 		sig.Payload16KStall = true
 		return TSPUStageBlocked,
-			fmt.Sprintf("Поток завис после %.1f КБ", float64(total)/1024.0),
-			fmt.Sprintf("HTTP %d, но передача данных прервалась: %s.", resp.StatusCode, shortErr(readErr))
+			i18n.Tf("Поток завис после %.1f КБ", "Stream stalled after %.1f KB", float64(total)/1024.0),
+			i18n.Tf("HTTP %d, но передача данных прервалась: %s.", "HTTP %d, but transfer was interrupted: %s.", resp.StatusCode, shortErr(readErr))
 	}
 
 	sig.PayloadOK = true
 	return TSPUStageOK,
-		fmt.Sprintf("HTTP %d, данные идут стабильно (%.1f КБ)", resp.StatusCode, float64(total)/1024.0),
-		"Обрыва на 16 КБ и страниц-заглушек не обнаружено."
+		i18n.Tf("HTTP %d, данные идут стабильно (%.1f КБ)", "HTTP %d, stream stable (%.1f KB)", resp.StatusCode, float64(total)/1024.0),
+		i18n.T("Обрыва на 16 КБ и страниц-заглушек не обнаружено.", "No 16 KB drop or block pages detected.")
 }
 
 // --- Stage 4C: Plain HTTP (port 80) DPI / Stub detection ---
 
 func detectISPBlockPage(statusCode int, location, bodySample string) string {
 	if statusCode == 451 {
-		return "HTTP 451 (Доступ ограничен по юридическим причинам)"
+		return i18n.T("HTTP 451 (Доступ ограничен по юридическим причинам)", "HTTP 451 (Unavailable For Legal Reasons)")
 	}
 	locLow := strings.ToLower(location)
 	stubMarkers := []string{
@@ -1061,18 +1063,18 @@ func detectISPBlockPage(statusCode int, location, bodySample string) string {
 	}
 	for _, m := range stubMarkers {
 		if strings.Contains(locLow, m) {
-			return fmt.Sprintf("Редирект на страницу-заглушку провайдера (%s)", m)
+			return i18n.Tf("Редирект на страницу-заглушку провайдера (%s)", "Redirect to ISP block page (%s)", m)
 		}
 	}
 	bodyLow := strings.ToLower(bodySample)
 	for _, m := range stubMarkers {
 		if strings.Contains(bodyLow, m) {
-			return fmt.Sprintf("Обнаружена страница-заглушка провайдера (%s)", m)
+			return i18n.Tf("Обнаружена страница-заглушка провайдера (%s)", "ISP block page detected (%s)", m)
 		}
 	}
 	if strings.Contains(bodyLow, "доступ к запрашиваемому ресурсу ограничен") ||
 		strings.Contains(bodyLow, "единый реестр доменных имен") {
-		return "Обнаружена страница-заглушка провайдера (реестр ограничений)"
+		return i18n.T("Обнаружена страница-заглушка провайдера (реестр ограничений)", "ISP block page detected (restriction registry)")
 	}
 	return ""
 }
@@ -1080,7 +1082,7 @@ func detectISPBlockPage(statusCode int, location, bodySample string) string {
 func runTSPUHTTPStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget, bind SourceBinding, sig *tspuSignals) (TSPUStageStatus, string, string) {
 	conn, err := dialTSPUConn(ctx, ipStr, parsed.Port, bind, 4*time.Second)
 	if err != nil {
-		return TSPUStageWarn, "Не удалось открыть HTTP-соединение", shortErr(err)
+		return TSPUStageWarn, i18n.T("Не удалось открыть HTTP-соединение", "Failed to open HTTP connection"), shortErr(err)
 	}
 	defer conn.Close()
 
@@ -1093,7 +1095,7 @@ func runTSPUHTTPStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget
 
 	_ = conn.SetWriteDeadline(time.Now().Add(3 * time.Second))
 	if _, err := conn.Write([]byte(rawReq)); err != nil {
-		return TSPUStageWarn, "Ошибка отправки HTTP-запроса", shortErr(err)
+		return TSPUStageWarn, i18n.T("Ошибка отправки HTTP-запроса", "Failed to send HTTP request"), shortErr(err)
 	}
 
 	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
@@ -1103,12 +1105,12 @@ func runTSPUHTTPStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget
 		isTimeout, isReset, _ := classifyNetErr(err)
 		if isReset {
 			sig.HTTPReset = true
-			return TSPUStageBlocked, "DPI сбросил HTTP-соединение после заголовка Host (RST)", shortErr(err)
+			return TSPUStageBlocked, i18n.T("DPI сбросил HTTP-соединение после заголовка Host (RST)", "DPI reset HTTP connection after Host header (RST)"), shortErr(err)
 		}
 		if isTimeout {
-			return TSPUStageWarn, "Тайм-аут ожидания HTTP-ответа", shortErr(err)
+			return TSPUStageWarn, i18n.T("Тайм-аут ожидания HTTP-ответа", "HTTP response timeout"), shortErr(err)
 		}
-		return TSPUStageWarn, "Ошибка чтения HTTP-ответа", shortErr(err)
+		return TSPUStageWarn, i18n.T("Ошибка чтения HTTP-ответа", "Error reading HTTP response"), shortErr(err)
 	}
 	defer resp.Body.Close()
 
@@ -1120,8 +1122,8 @@ func runTSPUHTTPStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget
 
 	sig.HTTPOK = true
 	return TSPUStageOK,
-		fmt.Sprintf("HTTP %d (заглушек нет)", resp.StatusCode),
-		fmt.Sprintf("Сервер ответил %s, Location: %q.", resp.Status, resp.Header.Get("Location"))
+		i18n.Tf("HTTP %d (заглушек нет)", "HTTP %d (no block page)", resp.StatusCode),
+		i18n.Tf("Сервер ответил %s, Location: %q.", "Server replied %s, Location: %q.", resp.Status, resp.Header.Get("Location"))
 }
 
 // --- Stage 4D: SSH Banner & DPI Check ---
@@ -1129,7 +1131,7 @@ func runTSPUHTTPStage(ctx context.Context, ipStr string, parsed ParsedTSPUTarget
 func runTSPUSSHStage(ctx context.Context, ipStr string, port int, bind SourceBinding, sig *tspuSignals) (TSPUStageStatus, string, string) {
 	conn, err := dialTSPUConn(ctx, ipStr, port, bind, 4*time.Second)
 	if err != nil {
-		return TSPUStageWarn, "Не удалось открыть SSH-соединение", shortErr(err)
+		return TSPUStageWarn, i18n.T("Не удалось открыть SSH-соединение", "Failed to open SSH connection"), shortErr(err)
 	}
 	defer conn.Close()
 
@@ -1140,26 +1142,26 @@ func runTSPUSSHStage(ctx context.Context, ipStr string, port int, bind SourceBin
 		isTimeout, isReset, _ := classifyNetErr(err)
 		if isReset {
 			sig.SSHResetAfterBanner = true
-			return TSPUStageBlocked, "Сброс соединения до получения SSH-баннера (RST)", shortErr(err)
+			return TSPUStageBlocked, i18n.T("Сброс соединения до получения SSH-баннера (RST)", "Connection reset before SSH banner (RST)"), shortErr(err)
 		}
 		if isTimeout {
 			sig.SSHBannerTimeout = true
-			return TSPUStageWarn, "TCP открыт, но SSH-баннер не пришёл (тайм-аут)", "Либо порт не принадлежит SSH, либо DPI/файрвол режет обмен."
+			return TSPUStageWarn, i18n.T("TCP открыт, но SSH-баннер не пришёл (тайм-аут)", "TCP open, but SSH banner timed out"), i18n.T("Либо порт не принадлежит SSH, либо DPI/файрвол режет обмен.", "Either port is not SSH, or DPI/firewall blocks the exchange.")
 		}
-		return TSPUStageWarn, "Ошибка чтения SSH-баннера", shortErr(err)
+		return TSPUStageWarn, i18n.T("Ошибка чтения SSH-баннера", "Error reading SSH banner"), shortErr(err)
 	}
 	banner := strings.TrimSpace(bannerLine)
 	if !strings.HasPrefix(banner, "SSH-") {
 		return TSPUStageWarn,
-			fmt.Sprintf("Ответ не похож на SSH: %q", truncateTSPU(banner, 48)),
-			"Сервер ответил на порту, но строка приветствия не начинается с SSH-."
+			i18n.Tf("Ответ не похож на SSH: %q", "Reply does not look like SSH: %q", truncateTSPU(banner, 48)),
+			i18n.T("Сервер ответил на порту, но строка приветствия не начинается с SSH-.", "Server replied on the port, but banner does not start with SSH-.")
 	}
 
 	// Send client banner and verify DPI does not RST the connection when KEXINIT begins.
 	_ = conn.SetWriteDeadline(time.Now().Add(2 * time.Second))
 	if _, err := conn.Write([]byte("SSH-2.0-HopGlass_Diag\r\n")); err != nil {
 		sig.SSHResetAfterBanner = true
-		return TSPUStageBlocked, "Соединение оборвалось при отправке SSH-баннера", shortErr(err)
+		return TSPUStageBlocked, i18n.T("Соединение оборвалось при отправке SSH-баннера", "Connection dropped while sending SSH banner"), shortErr(err)
 	}
 
 	_ = conn.SetReadDeadline(time.Now().Add(2500 * time.Millisecond))
@@ -1170,15 +1172,15 @@ func runTSPUSSHStage(ctx context.Context, ipStr string, port int, bind SourceBin
 		if isReset {
 			sig.SSHResetAfterBanner = true
 			return TSPUStageBlocked,
-				"DPI оборвал SSH сразу после обмена баннерами (RST)",
-				fmt.Sprintf("Баннер %q получен, но сразу после ответа клиента соединение сброшено (%s).", truncateTSPU(banner, 60), shortErr(kErr))
+				i18n.T("DPI оборвал SSH сразу после обмена баннерами (RST)", "DPI dropped SSH right after banner exchange (RST)"),
+				i18n.Tf("Баннер %q получен, но сразу после ответа клиента соединение сброшено (%s).", "Banner %q received, but connection was reset right after client reply (%s).", truncateTSPU(banner, 60), shortErr(kErr))
 		}
 	}
 
 	sig.SSHOK = true
 	return TSPUStageOK,
-		fmt.Sprintf("SSH отвечает (%s)", truncateTSPU(banner, 48)),
-		"Приветствие SSH-сервера получено и соединение не сброшено при начале обмена ключами."
+		i18n.Tf("SSH отвечает (%s)", "SSH responding (%s)", truncateTSPU(banner, 48)),
+		i18n.T("Приветствие SSH-сервера получено и соединение не сброшено при начале обмена ключами.", "SSH server greeting received and connection remained open during key exchange.")
 }
 
 // --- Stage 4E: Generic TCP Stability Check ---
@@ -1186,7 +1188,7 @@ func runTSPUSSHStage(ctx context.Context, ipStr string, port int, bind SourceBin
 func runTSPUTCPHoldStage(ctx context.Context, ipStr string, port int, bind SourceBinding) (TSPUStageStatus, string, string) {
 	conn, err := dialTSPUConn(ctx, ipStr, port, bind, 4*time.Second)
 	if err != nil {
-		return TSPUStageWarn, "Не удалось открыть соединение", shortErr(err)
+		return TSPUStageWarn, i18n.T("Не удалось открыть соединение", "Failed to open connection"), shortErr(err)
 	}
 	defer conn.Close()
 
@@ -1196,23 +1198,23 @@ func runTSPUTCPHoldStage(ctx context.Context, ipStr string, port int, bind Sourc
 	if n > 0 {
 		preview := strings.TrimSpace(string(buf[:n]))
 		return TSPUStageOK,
-			fmt.Sprintf("Сервис активен, получен баннер (%d байт)", n),
-			fmt.Sprintf("Ответ сервиса: %q", truncateTSPU(preview, 80))
+			i18n.Tf("Сервис активен, получен баннер (%d байт)", "Service active, banner received (%d bytes)", n),
+			i18n.Tf("Ответ сервиса: %q", "Service reply: %q", truncateTSPU(preview, 80))
 	}
 	if err != nil {
 		isTimeout, isReset, _ := classifyNetErr(err)
 		if isTimeout {
 			return TSPUStageOK,
-				"TCP-канал стабильно удерживается (1.5 с)",
-				"Мгновенного сброса DPI (RST) нет; сервис ждёт команду клиента."
+				i18n.T("TCP-канал стабильно удерживается (1.5 с)", "TCP stream stays stable (1.5s)"),
+				i18n.T("Мгновенного сброса DPI (RST) нет; сервис ждёт команду клиента.", "No immediate DPI reset (RST); service is waiting for client data.")
 		}
 		if isReset {
 			return TSPUStageWarn,
-				"Соединение сразу закрыто после подключения",
+				i18n.T("Соединение сразу закрыто после подключения", "Connection closed immediately after connect"),
 				shortErr(err)
 		}
 	}
-	return TSPUStageOK, "TCP-соединение установлено и стабильно", ""
+	return TSPUStageOK, i18n.T("TCP-соединение установлено и стабильно", "TCP connection established and stable"), ""
 }
 
 // --- Stage 5: External Foreign Check (check-host.net) ---
@@ -1364,22 +1366,22 @@ func runTSPUExternalStage(ctx context.Context, ipStr string, parsed ParsedTSPUTa
 
 	req, err := http.NewRequestWithContext(extCtx, http.MethodGet, apiURL, nil)
 	if err != nil {
-		return TSPUStageWarn, "Ошибка подготовки внешнего запроса", shortErr(err)
+		return TSPUStageWarn, i18n.T("Ошибка подготовки внешнего запроса", "Failed to build external request"), shortErr(err)
 	}
 	req.Header.Set("Accept", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		return TSPUStageWarn, "Внешний сервис check-host.net недоступен", fmt.Sprintf("Не удалось связаться с check-host.net (%s). Вердикт построен по локальным тестам.", shortErr(err))
+		return TSPUStageWarn, i18n.T("Внешний сервис check-host.net недоступен", "External service check-host.net unavailable"), i18n.Tf("Не удалось связаться с check-host.net (%s). Вердикт построен по локальным тестам.", "Could not reach check-host.net (%s). Verdict is based on local checks.", shortErr(err))
 	}
 	body, rErr := io.ReadAll(io.LimitReader(resp.Body, 128*1024))
 	_ = resp.Body.Close()
 	if rErr != nil || resp.StatusCode != http.StatusOK {
-		return TSPUStageWarn, fmt.Sprintf("check-host.net вернул HTTP %d", resp.StatusCode), "Внешняя проверка временно недоступна."
+		return TSPUStageWarn, fmt.Sprintf("check-host.net HTTP %d", resp.StatusCode), i18n.T("Внешняя проверка временно недоступна.", "External check is temporarily unavailable.")
 	}
 
 	var startResp checkHostStartResp
 	if err := json.Unmarshal(body, &startResp); err != nil || startResp.RequestID == "" {
-		return TSPUStageWarn, "Некорректный ответ check-host.net", "Внешняя проверка не вернула request_id."
+		return TSPUStageWarn, i18n.T("Некорректный ответ check-host.net", "Invalid check-host.net response"), i18n.T("Внешняя проверка не вернула request_id.", "External check did not return request_id.")
 	}
 	res.ExternalLink = startResp.PermanentLink
 	res.Signals.ExternalAttempted = true
@@ -1437,7 +1439,7 @@ pollLoop:
 		totalCnt++
 		if nr.OK {
 			okCnt++
-			parts = append(parts, fmt.Sprintf("%s: OK (%.0f мс)", nr.Country, nr.TimeMs))
+			parts = append(parts, i18n.Tf("%s: OK (%.0f мс)", "%s: OK (%.0f ms)", nr.Country, nr.TimeMs))
 		} else {
 			parts = append(parts, fmt.Sprintf("%s: %s", nr.Country, nr.Detail))
 		}
@@ -1446,15 +1448,15 @@ pollLoop:
 	res.Signals.ExternalOK = okCnt
 
 	if totalCnt == 0 {
-		return TSPUStageWarn, "Зарубежные узлы не успели ответить", "Попробуйте повторить проверку через несколько секунд."
+		return TSPUStageWarn, i18n.T("Зарубежные узлы не успели ответить", "Foreign nodes timed out"), i18n.T("Попробуйте повторить проверку через несколько секунд.", "Try running the check again in a few seconds.")
 	}
 	if okCnt > 0 {
 		return TSPUStageOK,
-			fmt.Sprintf("Из-за рубежа ДОСТУПЕН (%d из %d узлов)", okCnt, totalCnt),
+			i18n.Tf("Из-за рубежа ДОСТУПЕН (%d из %d узлов)", "REACHABLE from abroad (%d of %d nodes)", okCnt, totalCnt),
 			strings.Join(parts, " | ")
 	}
 	return TSPUStageError,
-		fmt.Sprintf("Из-за рубежа НЕДОСТУПЕН (0 из %d узлов)", totalCnt),
+		i18n.Tf("Из-за рубежа НЕДОСТУПЕН (0 из %d узлов)", "UNREACHABLE from abroad (0 of %d nodes)", totalCnt),
 		strings.Join(parts, " | ")
 }
 
@@ -1511,7 +1513,7 @@ func parseCheckHostResults(useHTTP bool, nodeMeta map[string][]string, raw map[s
 					}
 				} else {
 					if msg == "" {
-						msg = "недоступен"
+						msg = i18n.T("недоступен", "unreachable")
 					}
 					nr.Detail = msg
 				}
@@ -1529,13 +1531,13 @@ func parseCheckHostResults(useHTTP bool, nodeMeta map[string][]string, raw map[s
 				if item.Error == "" && item.Address != "" {
 					nr.OK = true
 					nr.TimeMs = item.Time * 1000.0
-					nr.Detail = "порт открыт"
+					nr.Detail = i18n.T("порт открыт", "port open")
 				} else {
 					nr.OK = false
 					if item.Error != "" {
 						nr.Detail = item.Error
 					} else {
-						nr.Detail = "порт закрыт"
+						nr.Detail = i18n.T("порт закрыт", "port closed")
 					}
 				}
 				out = append(out, nr)
@@ -1560,7 +1562,7 @@ func runTSPUCompareStage(ctx context.Context, ipStr string, parsed ParsedTSPUTar
 		}
 	}
 	if net.ParseIP(targetIP) == nil {
-		return TSPUStageError, "Не удалось получить IP через второй адаптер", ""
+		return TSPUStageError, i18n.T("Не удалось получить IP через второй адаптер", "Failed to resolve IP via secondary adapter"), ""
 	}
 
 	switch parsed.Mode {
@@ -1572,37 +1574,37 @@ func runTSPUCompareStage(ctx context.Context, ipStr string, parsed ParsedTSPUTar
 			return parsed.ASCII
 		}(), cmpBind)
 		if err != nil {
-			return TSPUStageError, fmt.Sprintf("Через «%s» тоже не открывается", cmpBind.InterfaceName), shortErr(err)
+			return TSPUStageError, i18n.Tf("Через «%s» тоже не открывается", "Also failed via %q", cmpBind.InterfaceName), shortErr(err)
 		}
 		sig.CompareOK = true
-		return TSPUStageOK, fmt.Sprintf("Через «%s» HTTPS работает!", cmpBind.InterfaceName), "TLS-соединение установлено успешно через альтернативный маршрут."
+		return TSPUStageOK, i18n.Tf("Через «%s» HTTPS работает!", "HTTPS works via %q!", cmpBind.InterfaceName), i18n.T("TLS-соединение установлено успешно через альтернативный маршрут.", "TLS connection succeeded via alternative route.")
 
 	case TSPUModeHTTP:
 		var dummy tspuSignals
 		st, sum, det := runTSPUHTTPStage(cCtx, targetIP, parsed, cmpBind, &dummy)
 		if st == TSPUStageOK {
 			sig.CompareOK = true
-			return TSPUStageOK, fmt.Sprintf("Через «%s» HTTP работает!", cmpBind.InterfaceName), sum
+			return TSPUStageOK, i18n.Tf("Через «%s» HTTP работает!", "HTTP works via %q!", cmpBind.InterfaceName), sum
 		}
-		return TSPUStageError, fmt.Sprintf("Через «%s» HTTP не прошёл", cmpBind.InterfaceName), det
+		return TSPUStageError, i18n.Tf("Через «%s» HTTP не прошёл", "HTTP failed via %q", cmpBind.InterfaceName), det
 
 	case TSPUModeSSH:
 		var dummy tspuSignals
 		st, sum, det := runTSPUSSHStage(cCtx, targetIP, parsed.Port, cmpBind, &dummy)
 		if st == TSPUStageOK {
 			sig.CompareOK = true
-			return TSPUStageOK, fmt.Sprintf("Через «%s» SSH работает!", cmpBind.InterfaceName), sum
+			return TSPUStageOK, i18n.Tf("Через «%s» SSH работает!", "SSH works via %q!", cmpBind.InterfaceName), sum
 		}
-		return TSPUStageError, fmt.Sprintf("Через «%s» SSH не отвечает", cmpBind.InterfaceName), det
+		return TSPUStageError, i18n.Tf("Через «%s» SSH не отвечает", "SSH failed via %q", cmpBind.InterfaceName), det
 
 	default:
 		conn, err := dialTSPUConn(cCtx, targetIP, parsed.Port, cmpBind, 5*time.Second)
 		if err != nil {
-			return TSPUStageError, fmt.Sprintf("Через «%s» порт %d тоже недоступен", cmpBind.InterfaceName, parsed.Port), shortErr(err)
+			return TSPUStageError, i18n.Tf("Через «%s» порт %d тоже недоступен", "Port %d also unreachable via %q", parsed.Port, cmpBind.InterfaceName), shortErr(err)
 		}
 		_ = conn.Close()
 		sig.CompareOK = true
-		return TSPUStageOK, fmt.Sprintf("Через «%s» порт %d открыт!", cmpBind.InterfaceName, parsed.Port), "Подключение прошло по альтернативному адаптеру."
+		return TSPUStageOK, i18n.Tf("Через «%s» порт %d открыт!", "Port %d open via %q!", parsed.Port, cmpBind.InterfaceName), i18n.T("Подключение прошло по альтернативному адаптеру.", "Connection succeeded via alternative adapter.")
 	}
 }
 
@@ -1612,44 +1614,44 @@ func EvaluateTSPUVerdict(s tspuSignals) TSPUVerdict {
 	if s.DNSNonExistent {
 		return TSPUVerdict{
 			Code:        VerdictTargetDown,
-			Confidence:  "Высокая",
-			Title:       "Домен не существует (не ТСПУ)",
-			Explanation: "Ни ваш провайдер, ни независимый шифрованный DNS (DoH) не нашли IP-адрес этого домена. Проверьте правильность написания адреса или продление домена.",
-			Hint:        "ТСПУ здесь ни при чём — проверьте опечатки в имени сайта.",
+			Confidence:  i18n.T("Высокая", "High"),
+			Title:       i18n.T("Домен не существует (не ТСПУ)", "Domain does not exist (not DPI/TSPU)"),
+			Explanation: i18n.T("Ни ваш провайдер, ни независимый шифрованный DNS (DoH) не нашли IP-адрес этого домена. Проверьте правильность написания адреса или продление домена.", "Neither your ISP DNS nor encrypted DoH found an IP address for this domain. Check the spelling or domain registration."),
+			Hint:        i18n.T("ТСПУ здесь ни при чём — проверьте опечатки в имени сайта.", "DPI/TSPU is not involved — check for typos in the domain name."),
 		}
 	}
 
 	// 2. Direct, locally-proven DPI/TSPU signatures
 	var dpiReasons []string
 	if s.DNSBlocked {
-		dpiReasons = append(dpiReasons, "локальный DNS не отдаёт адрес, хотя шифрованный DoH его находит")
+		dpiReasons = append(dpiReasons, i18n.T("локальный DNS не отдаёт адрес, хотя шифрованный DoH его находит", "local DNS fails to resolve while encrypted DoH succeeds"))
 	}
 	if s.DNSSpoofed {
-		dpiReasons = append(dpiReasons, "провайдер подменяет DNS-ответ на IP-заглушку")
+		dpiReasons = append(dpiReasons, i18n.T("провайдер подменяет DNS-ответ на IP-заглушку", "ISP spoofs the DNS reply with a stub IP"))
 	}
 	if s.TLSControlOK {
-		dpiReasons = append(dpiReasons, "контрольный тест SNI подтвердил: тот же сервер отвечает на нейтральное имя, но обрывает целевое")
+		dpiReasons = append(dpiReasons, i18n.T("контрольный тест SNI подтвердил: тот же сервер отвечает на нейтральное имя, но обрывает целевое", "control SNI test confirmed: the same server accepts a neutral SNI but drops the target SNI"))
 	}
 	if s.Payload16KStall {
-		dpiReasons = append(dpiReasons, "поток данных зависает после первых ~16 КБ (характерный почерк ТСПУ)")
+		dpiReasons = append(dpiReasons, i18n.T("поток данных зависает после первых ~16 КБ (характерный почерк ТСПУ)", "data stream stalls after the first ~16 KB (characteristic DPI/TSPU signature)"))
 	}
 	if s.HTTPStubDetected {
-		dpiReasons = append(dpiReasons, "обнаружена страница-заглушка провайдера")
+		dpiReasons = append(dpiReasons, i18n.T("обнаружена страница-заглушка провайдера", "ISP block page detected"))
 	}
 	if s.HTTPReset {
-		dpiReasons = append(dpiReasons, "HTTP-соединение принудительно сброшено (RST) сразу после отправки заголовка Host")
+		dpiReasons = append(dpiReasons, i18n.T("HTTP-соединение принудительно сброшено (RST) сразу после отправки заголовка Host", "HTTP connection forcibly reset (RST) right after sending the Host header"))
 	}
 	if s.SSHResetAfterBanner {
-		dpiReasons = append(dpiReasons, "TCP-порт открыт, но соединение принудительно сбрасывается (RST) на этапе обмена SSH-баннером")
+		dpiReasons = append(dpiReasons, i18n.T("TCP-порт открыт, но соединение принудительно сбрасывается (RST) на этапе обмена SSH-баннером", "TCP port is open, but connection is forcibly reset (RST) during SSH banner exchange"))
 	}
 
 	if len(dpiReasons) > 0 {
 		return TSPUVerdict{
 			Code:        VerdictTSPUBlocked,
-			Confidence:  "Высокая",
-			Title:       "Обнаружена блокировка ТСПУ / DPI",
-			Explanation: "Причина: " + strings.Join(dpiReasons, "; ") + ".",
-			Hint:        "Сам ресурс работает, но трафик фильтруется оборудованием провайдера (ТСПУ).",
+			Confidence:  i18n.T("Высокая", "High"),
+			Title:       i18n.T("Обнаружена блокировка ТСПУ / DPI", "DPI / TSPU blocking detected"),
+			Explanation: i18n.T("Причина: ", "Reason: ") + strings.Join(dpiReasons, "; ") + ".",
+			Hint:        i18n.T("Сам ресурс работает, но трафик фильтруется оборудованием провайдера (ТСПУ).", "The target service is up, but traffic is filtered by ISP DPI equipment (TSPU)."),
 		}
 	}
 
@@ -1669,10 +1671,10 @@ func EvaluateTSPUVerdict(s tspuSignals) TSPUVerdict {
 	if localWorked {
 		return TSPUVerdict{
 			Code:        VerdictAccessible,
-			Confidence:  "Высокая",
-			Title:       "Ресурс доступен — блокировки ТСПУ нет",
-			Explanation: fmt.Sprintf("Подключение через «%s» прошло все этапы без обрывов, подмен DNS, заглушек и зависания потока.", s.LocalInterfaceLabel),
-			Hint:        "Если сайт всё равно не открывается в браузере, проверьте расширения, кэш браузера, DoH или блокировку QUIC (HTTP/3).",
+			Confidence:  i18n.T("Высокая", "High"),
+			Title:       i18n.T("Ресурс доступен — блокировки ТСПУ нет", "Resource is reachable — no DPI/TSPU block"),
+			Explanation: i18n.Tf("Подключение через «%s» прошло все этапы без обрывов, подмен DNS, заглушек и зависания потока.", "Connection via %q passed all stages with no drops, DNS spoofing, block pages, or stream stalls.", s.LocalInterfaceLabel),
+			Hint:        i18n.T("Если сайт всё равно не открывается в браузере, проверьте расширения, кэш браузера, DoH или блокировку QUIC (HTTP/3).", "If the site still fails in your browser, check browser extensions, cache, DoH, or QUIC (HTTP/3) blocking."),
 		}
 	}
 
@@ -1682,21 +1684,22 @@ func EvaluateTSPUVerdict(s tspuSignals) TSPUVerdict {
 	if externalReachable || compareReachable {
 		var proof []string
 		if externalReachable {
-			proof = append(proof, fmt.Sprintf("из-за рубежа ресурс доступен (%d из %d узлов)", s.ExternalOK, s.ExternalTotal))
+			proof = append(proof, i18n.Tf("из-за рубежа ресурс доступен (%d из %d узлов)", "reachable from abroad (%d of %d nodes)", s.ExternalOK, s.ExternalTotal))
 		}
 		if compareReachable {
-			proof = append(proof, fmt.Sprintf("через адаптер «%s» подключение проходит", s.CompareLabel))
+			proof = append(proof, i18n.Tf("через адаптер «%s» подключение проходит", "connection succeeds via adapter %q", s.CompareLabel))
 		}
-		conf := "Высокая"
+		conf := i18n.T("Высокая", "High")
 		if !compareReachable && s.ExternalOK == 1 && s.ExternalTotal > 2 {
-			conf = "Средняя"
+			conf = i18n.T("Средняя", "Medium")
 		}
+		joinWord := i18n.T(" и ", " and ")
 		return TSPUVerdict{
 			Code:        VerdictTSPUBlocked,
 			Confidence:  conf,
-			Title:       "Блокировка ТСПУ или фильтрация маршрута",
-			Explanation: fmt.Sprintf("Через «%s» подключиться не удалось, но %s. Значит сервер жив, а трафик блокируется на стороне провайдера / ТСПУ (либо по геоблокировке для РФ).", s.LocalInterfaceLabel, strings.Join(proof, " и ")),
-			Hint:        "Для точного отличия ТСПУ от геоблокировки самого сервера сравните маршрут в вкладке «Advanced MTR».",
+			Title:       i18n.T("Блокировка ТСПУ или фильтрация маршрута", "DPI / TSPU block or route filtering"),
+			Explanation: i18n.Tf("Через «%s» подключиться не удалось, но %s. Значит сервер жив, а трафик блокируется на стороне провайдера / ТСПУ (либо по геоблокировке для РФ).", "Connection via %q failed, but %s. This means the server is online and traffic is blocked by ISP / DPI (or geo-blocked).", s.LocalInterfaceLabel, strings.Join(proof, joinWord)),
+			Hint:        i18n.T("Для точного отличия ТСПУ от геоблокировки самого сервера сравните маршрут в вкладке «Advanced MTR».", "To distinguish DPI/TSPU from server-side geo-blocking, compare the route in the \"Advanced MTR\" tab."),
 		}
 	}
 
@@ -1705,30 +1708,30 @@ func EvaluateTSPUVerdict(s tspuSignals) TSPUVerdict {
 	if externalAllFailed {
 		return TSPUVerdict{
 			Code:        VerdictTargetDown,
-			Confidence:  "Высокая",
-			Title:       "Сервер / сервис не работает (не ТСПУ)",
-			Explanation: fmt.Sprintf("Подключение не прошло ни с вашего ПК, ни с %d независимых зарубежных узлов (0/%d). Сервер выключен, порт закрыт файрволом или на сайте авария.", s.ExternalTotal, s.ExternalTotal),
-			Hint:        "Блокировка ТСПУ здесь ни при чём — проблема на стороне самого сервера.",
+			Confidence:  i18n.T("Высокая", "High"),
+			Title:       i18n.T("Сервер / сервис не работает (не ТСПУ)", "Server / service is down (not DPI/TSPU)"),
+			Explanation: i18n.Tf("Подключение не прошло ни с вашего ПК, ни с %d независимых зарубежных узлов (0/%d). Сервер выключен, порт закрыт файрволом или на сайте авария.", "Connection failed both from your machine and from %d independent foreign nodes (0/%d). Server is down, port is firewalled, or service has an outage.", s.ExternalTotal, s.ExternalTotal),
+			Hint:        i18n.T("Блокировка ТСПУ здесь ни при чём — проблема на стороне самого сервера.", "DPI/TSPU is not involved — the issue is on the destination server."),
 		}
 	}
 
 	if s.TCPRefused && (!s.CompareAttempted || !s.CompareOK) {
 		return TSPUVerdict{
 			Code:        VerdictTargetDown,
-			Confidence:  "Средняя",
-			Title:       "Порт закрыт на сервере (Connection Refused)",
-			Explanation: "Сервер ответил отказом на подключение. Обычно это означает, что служба на указанном порту не запущена или закрыта файрволом самого сервера.",
-			Hint:        "Включите внешнюю проверку (Европа/США), чтобы подтвердить статус со стороны мира.",
+			Confidence:  i18n.T("Средняя", "Medium"),
+			Title:       i18n.T("Порт закрыт на сервере (Connection Refused)", "Port closed on server (Connection Refused)"),
+			Explanation: i18n.T("Сервер ответил отказом на подключение. Обычно это означает, что служба на указанном порту не запущена или закрыта файрволом самого сервера.", "The server actively refused the connection. Usually the service is not running on that port or is blocked by the server's firewall."),
+			Hint:        i18n.T("Включите внешнюю проверку (Европа/США), чтобы подтвердить статус со стороны мира.", "Enable the external check (Europe/US) to verify global reachability."),
 		}
 	}
 
 	// 5. Honest inconclusive verdict (e.g. raw IP timeout without external check or VPN)
 	return TSPUVerdict{
 		Code:        VerdictInconclusive,
-		Confidence:  "Низкая",
-		Title:       "Недостаточно данных для точного вердикта",
-		Explanation: "Пакеты не доходят (тайм-аут или обрыв), но без внешней проверки из-за рубежа или сравнения с VPN невозможно точно отличить блокировку IP на ТСПУ от выключенного сервера.",
-		Hint:        "Включите галочку «Внешняя проверка (Европа/США)» или выберите второй адаптер (VPN) для сравнения.",
+		Confidence:  i18n.T("Низкая", "Low"),
+		Title:       i18n.T("Недостаточно данных для точного вердикта", "Insufficient data for a definitive verdict"),
+		Explanation: i18n.T("Пакеты не доходят (тайм-аут или обрыв), но без внешней проверки из-за рубежа или сравнения с VPN невозможно точно отличить блокировку IP на ТСПУ от выключенного сервера.", "Packets fail (timeout or drop), but without an external foreign check or VPN comparison it is impossible to distinguish an IP DPI block from an offline server."),
+		Hint:        i18n.T("Включите галочку «Внешняя проверка (Европа/США)» или выберите второй адаптер (VPN) для сравнения.", "Enable \"External check (Europe/US)\" or select a secondary adapter (VPN) to compare."),
 	}
 }
 

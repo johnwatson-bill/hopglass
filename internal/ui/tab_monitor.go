@@ -16,6 +16,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 )
@@ -84,7 +85,7 @@ func (t *monitorTab) currentHomeLocation() (netcore.HomeLocation, bool) {
 
 func (t *monitorTab) syncTarget(bind netcore.SourceBinding, onUpdate func()) {
 	if bind.IsAuto() {
-		t.traffic.SetTarget(0, "Все активные интерфейсы")
+		t.traffic.SetTarget(0, i18n.T("Все активные интерфейсы", "All active interfaces"))
 	} else {
 		t.traffic.SetTarget(bind.IfIndex, bind.InterfaceName)
 	}
@@ -196,7 +197,7 @@ func (t *monitorTab) layoutIPCard(gtx C, a *App) D {
 		}
 	}
 
-	ipText := "Определение внешнего IP..."
+	ipText := i18n.T("Определение внешнего IP...", "Detecting public IP...")
 	ipBadge := "IPv4"
 	ipCol := p.Text
 	dotCol := p.TextDim
@@ -212,7 +213,7 @@ func (t *monitorTab) layoutIPCard(gtx C, a *App) D {
 		if info.LocalIP != "" {
 			localIPGW = info.LocalIP
 			if info.Gateway != "" {
-				localIPGW += "  ·  шлюз " + info.Gateway
+				localIPGW += i18n.T("  ·  шлюз ", "  ·  gateway ") + info.Gateway
 			}
 		}
 		if info.InterfaceName != "" {
@@ -263,7 +264,7 @@ func (t *monitorTab) layoutIPCard(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(10.5), font.Medium, p.TextDim, "ВНЕШНИЙ IP-АДРЕС")
+								return SingleLineSans(gtx, th, unit.Sp(10.5), font.Medium, p.TextDim, i18n.T("ВНЕШНИЙ IP-АДРЕС", "PUBLIC IP ADDRESS"))
 							}),
 							layout.Rigid(layout.Spacer{Height: unit.Dp(1)}.Layout),
 							layout.Rigid(func(gtx C) D {
@@ -290,7 +291,7 @@ func (t *monitorTab) layoutIPCard(gtx C, a *App) D {
 										if info == nil || info.YandexIP == "" || info.YandexIP == info.IP {
 											return D{}
 										}
-										return Badge(gtx, th, "Split-VPN · Яндекс: "+info.YandexIP, p.AmberSoft, p.Amber)
+										return Badge(gtx, th, i18n.T("Split-VPN · Яндекс: ", "Split-VPN · Yandex: ")+info.YandexIP, p.AmberSoft, p.Amber)
 									}),
 								)
 							}),
@@ -302,25 +303,25 @@ func (t *monitorTab) layoutIPCard(gtx C, a *App) D {
 						if info == nil || info.IP == "" {
 							return D{}
 						}
-						lbl := "Копировать IP"
+						lbl := i18n.T("Копировать IP", "Copy IP")
 						st := BtnSecondary
 						if copied {
-							lbl = "Скопировано"
+							lbl = i18n.T("Скопировано", "Copied")
 							st = BtnPrimary
 						}
 						return CompactButton(gtx, th, &t.ipCopyBtn, lbl, st)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						lbl := "Обновить"
+						lbl := i18n.T("Обновить", "Refresh")
 						if loading {
-							lbl = "Обновление..."
+							lbl = i18n.T("Обновление...", "Refreshing...")
 						}
 						return CompactButton(gtx, th, &t.ipRefreshBtn, lbl, BtnSecondary)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return CompactButton(gtx, th, &t.ipSpeedBtn, "Спидтест →", BtnPrimary)
+						return CompactButton(gtx, th, &t.ipSpeedBtn, i18n.T("Спидтест →", "Speedtest →"), BtnPrimary)
 					}),
 				)
 			}),
@@ -331,15 +332,15 @@ func (t *monitorTab) layoutIPCard(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return InspectorField(gtx, th, "ЛОКАЦИЯ", locText, false)
+						return InspectorField(gtx, th, i18n.T("ЛОКАЦИЯ", "LOCATION"), locText, false)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(18)}.Layout),
 					layout.Flexed(1, func(gtx C) D {
-						return InspectorField(gtx, th, "ПРОВАЙДЕР / ASN", provText, false)
+						return InspectorField(gtx, th, i18n.T("ПРОВАЙДЕР / ASN", "ISP / ASN"), provText, false)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(18)}.Layout),
 					layout.Flexed(1, func(gtx C) D {
-						return InspectorField(gtx, th, "ОБРАТНЫЙ DNS (PTR)", ptrText, true)
+						return InspectorField(gtx, th, i18n.T("ОБРАТНЫЙ DNS (PTR)", "REVERSE DNS (PTR)"), ptrText, true)
 					}),
 				)
 			}),
@@ -348,15 +349,15 @@ func (t *monitorTab) layoutIPCard(gtx C, a *App) D {
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return InspectorField(gtx, th, "КООРДИНАТЫ И ЧАСОВОЙ ПОЯС", coordsText, false)
+						return InspectorField(gtx, th, i18n.T("КООРДИНАТЫ И ЧАСОВОЙ ПОЯС", "COORDINATES & TIMEZONE"), coordsText, false)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(18)}.Layout),
 					layout.Flexed(1, func(gtx C) D {
-						return InspectorField(gtx, th, "ЛОКАЛЬНЫЙ IP И ШЛЮЗ", localIPGW, true)
+						return InspectorField(gtx, th, i18n.T("ЛОКАЛЬНЫЙ IP И ШЛЮЗ", "LOCAL IP & GATEWAY"), localIPGW, true)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(18)}.Layout),
 					layout.Flexed(1, func(gtx C) D {
-						return InspectorField(gtx, th, "АДАПТЕР И MAC", adapterMAC, false)
+						return InspectorField(gtx, th, i18n.T("АДАПТЕР И MAC", "ADAPTER & MAC"), adapterMAC, false)
 					}),
 				)
 			}),
@@ -389,7 +390,7 @@ func (t *monitorTab) layoutRouterCard(gtx C, a *App) D {
 		a.activeTab = 12 // SSH / VNC / RDP tab
 	}
 
-	title := "Поиск роутера и шлюза..."
+	title := i18n.T("Поиск роутера и шлюза...", "Discovering router & gateway...")
 	gwIP := "—"
 	macStr := "—"
 	pingStr := "—"
@@ -431,7 +432,7 @@ func (t *monitorTab) layoutRouterCard(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(10.5), font.Medium, p.TextDim, "РОУТЕР И ШЛЮЗ ПО УМОЛЧАНИЮ")
+								return SingleLineSans(gtx, th, unit.Sp(10.5), font.Medium, p.TextDim, i18n.T("РОУТЕР И ШЛЮЗ ПО УМОЛЧАНИЮ", "ROUTER & DEFAULT GATEWAY"))
 							}),
 							layout.Rigid(layout.Spacer{Height: unit.Dp(2)}.Layout),
 							layout.Rigid(func(gtx C) D {
@@ -456,14 +457,14 @@ func (t *monitorTab) layoutRouterCard(gtx C, a *App) D {
 						if r == nil || r.GatewayIP == "" {
 							return D{}
 						}
-						return CompactButton(gtx, th, &t.routerAdminBtn, "Настройки роутера", BtnPrimary)
+						return CompactButton(gtx, th, &t.routerAdminBtn, i18n.T("Настройки роутера", "Router Settings"), BtnPrimary)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						if r == nil || !r.HasSSH {
 							return D{}
 						}
-						return CompactButton(gtx, th, &t.routerSSHBtn, "SSH к роутеру", BtnSecondary)
+						return CompactButton(gtx, th, &t.routerSSHBtn, i18n.T("SSH к роутеру", "SSH to Router"), BtnSecondary)
 					}),
 					layout.Rigid(func(gtx C) D {
 						if r == nil || !r.HasSSH {
@@ -472,9 +473,9 @@ func (t *monitorTab) layoutRouterCard(gtx C, a *App) D {
 						return layout.Spacer{Width: unit.Dp(8)}.Layout(gtx)
 					}),
 					layout.Rigid(func(gtx C) D {
-						lbl := "Обновить"
+						lbl := i18n.T("Обновить", "Refresh")
 						if loading {
-							lbl = "Поиск..."
+							lbl = i18n.T("Поиск...", "Scanning...")
 						}
 						return CompactButton(gtx, th, &t.routerRefreshBtn, lbl, BtnSecondary)
 					}),
@@ -485,12 +486,16 @@ func (t *monitorTab) layoutRouterCard(gtx C, a *App) D {
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
-					layout.Flexed(1, func(gtx C) D { return InspectorField(gtx, th, "IP ШЛЮЗА / ПИНГ", gwIP+"  ·  "+pingStr, true) }),
-					layout.Rigid(layout.Spacer{Width: unit.Dp(18)}.Layout),
-					layout.Flexed(1, func(gtx C) D { return InspectorField(gtx, th, "MAC И ПРОИЗВОДИТЕЛЬ", macStr, true) }),
+					layout.Flexed(1, func(gtx C) D {
+						return InspectorField(gtx, th, i18n.T("IP ШЛЮЗА / ПИНГ", "GATEWAY IP / PING"), gwIP+"  ·  "+pingStr, true)
+					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(18)}.Layout),
 					layout.Flexed(1, func(gtx C) D {
-						return InspectorField(gtx, th, "ВЕБ-ПАНЕЛЬ / ПОРТЫ", fwStr+"  ·  "+portsStr, false)
+						return InspectorField(gtx, th, i18n.T("MAC И ПРОИЗВОДИТЕЛЬ", "MAC & VENDOR"), macStr, true)
+					}),
+					layout.Rigid(layout.Spacer{Width: unit.Dp(18)}.Layout),
+					layout.Flexed(1, func(gtx C) D {
+						return InspectorField(gtx, th, i18n.T("ВЕБ-ПАНЕЛЬ / ПОРТЫ", "WEB ADMIN / PORTS"), fwStr+"  ·  "+portsStr, false)
 					}),
 				)
 			}),
@@ -542,9 +547,9 @@ func (t *monitorTab) layout(gtx C, a *App) D {
 		},
 		// Section 1: 4 Apple-style KPI Metric Tiles
 		func(gtx C) D {
-			linkTxt := "Линк: авто"
+			linkTxt := i18n.T("Линк: авто", "Link: auto")
 			if snap.LinkSpeedMbps > 0 {
-				linkTxt = fmt.Sprintf("Линк: %.0f Мбит/с · %.0f пкт/с", snap.LinkSpeedMbps, snap.PacketsPerSec)
+				linkTxt = i18n.Tf("Линк: %.0f Мбит/с · %.0f пкт/с", "Link: %.0f Mbps · %.0f pps", snap.LinkSpeedMbps, snap.PacketsPerSec)
 			}
 			utilCol := p.Accent
 			if snap.UtilizationPct >= 80 {
@@ -554,22 +559,22 @@ func (t *monitorTab) layout(gtx C, a *App) D {
 			}
 			return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Приём (Download)", netcore.FormatRate(snap.RxBytesPerSec),
-						fmt.Sprintf("Пик: %.2f Mbps", snap.PeakRxMbps), p.Accent)
+					return MetricTile(gtx, th, i18n.T("Приём (Download)", "Download"), netcore.FormatRate(snap.RxBytesPerSec),
+						i18n.Tf("Пик: %.2f Mbps", "Peak: %.2f Mbps", snap.PeakRxMbps), p.Accent)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Отдача (Upload)", netcore.FormatRate(snap.TxBytesPerSec),
-						fmt.Sprintf("Пик: %.2f Mbps", snap.PeakTxMbps), p.Green)
+					return MetricTile(gtx, th, i18n.T("Отдача (Upload)", "Upload"), netcore.FormatRate(snap.TxBytesPerSec),
+						i18n.Tf("Пик: %.2f Mbps", "Peak: %.2f Mbps", snap.PeakTxMbps), p.Green)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Загрузка канала", fmt.Sprintf("%.1f%%", snap.UtilizationPct), linkTxt, utilCol)
+					return MetricTile(gtx, th, i18n.T("Загрузка канала", "Link Utilization"), fmt.Sprintf("%.1f%%", snap.UtilizationPct), linkTxt, utilCol)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Всего передано", netcore.FormatBytes(snap.TotalRxBytes+snap.TotalTxBytes),
-						fmt.Sprintf("↓ %s · ↑ %s · Ош: %d", netcore.FormatBytes(snap.TotalRxBytes), netcore.FormatBytes(snap.TotalTxBytes), snap.Errors), p.Text)
+					return MetricTile(gtx, th, i18n.T("Всего передано", "Total Traffic"), netcore.FormatBytes(snap.TotalRxBytes+snap.TotalTxBytes),
+						i18n.Tf("↓ %s · ↑ %s · Ош: %d", "↓ %s · ↑ %s · Err: %d", netcore.FormatBytes(snap.TotalRxBytes), netcore.FormatBytes(snap.TotalTxBytes), snap.Errors), p.Text)
 				}),
 			)
 		},
@@ -580,7 +585,7 @@ func (t *monitorTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								title := "Скорость сети в реальном времени (Mbps)"
+								title := i18n.T("Скорость сети в реальном времени (Mbps)", "Live Network Throughput (Mbps)")
 								if snap.InterfaceName != "" {
 									title += " · " + snap.InterfaceName
 								}
@@ -597,7 +602,7 @@ func (t *monitorTab) layout(gtx C, a *App) D {
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 									layout.Rigid(func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Приём (Rx)")
+										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Приём (Rx)", "Download (Rx)"))
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(14)}.Layout),
 									layout.Rigid(func(gtx C) D {
@@ -607,7 +612,7 @@ func (t *monitorTab) layout(gtx C, a *App) D {
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 									layout.Rigid(func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Отдача (Tx)")
+										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Отдача (Tx)", "Upload (Tx)"))
 									}),
 								)
 							}),
@@ -627,20 +632,24 @@ func (t *monitorTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(13.5), font.Medium, p.Text, fmt.Sprintf("Активные соединения (%d)", len(filtered)))
+								return SingleLineSans(gtx, th, unit.Sp(13.5), font.Medium, p.Text, i18n.Tf("Активные соединения (%d)", "Active Connections (%d)", len(filtered)))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								d, _ := SmallSegmentedControl(gtx, th, []string{"Все", "Активные", "Порты (Listen)"}, t.filterClicks[:], &t.filterIdx)
+								d, _ := SmallSegmentedControl(gtx, th, []string{
+									i18n.T("Все", "All"),
+									i18n.T("Активные", "Established"),
+									i18n.T("Порты (Listen)", "Listening"),
+								}, t.filterClicks[:], &t.filterIdx)
 								return d
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Flexed(1, func(gtx C) D {
-								return TextInput(gtx, th, &t.searchEd, "Фильтр по процессу, IP или порту...", false)
+								return TextInput(gtx, th, &t.searchEd, i18n.T("Фильтр по процессу, IP или порту...", "Filter by process, IP or port..."), false)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								return CompactButton(gtx, th, &t.refreshBtn, "Обновить", BtnSecondary)
+								return CompactButton(gtx, th, &t.refreshBtn, i18n.T("Обновить", "Refresh"), BtnSecondary)
 							}),
 						)
 					}),
@@ -650,22 +659,32 @@ func (t *monitorTab) layout(gtx C, a *App) D {
 						return layout.Inset{Left: unit.Dp(6), Right: unit.Dp(6), Bottom: unit.Dp(5)}.Layout(gtx, func(gtx C) D {
 							return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 54, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Proto") })
+									return ClippedFixed(gtx, 54, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Прот.", "Proto"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 165, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Local Address") })
+									return ClippedFixed(gtx, 165, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Локальный адрес", "Local Address"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 165, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Remote Address") })
+									return ClippedFixed(gtx, 165, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Удалённый адрес", "Remote Address"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 112, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "State") })
+									return ClippedFixed(gtx, 112, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Статус", "State"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
 									return ClippedFixed(gtx, 64, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "PID") })
 								}),
 								layout.Flexed(1, func(gtx C) D {
-									return ClippedFlex(gtx, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Процесс") })
+									return ClippedFlex(gtx, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Процесс", "Process"))
+									})
 								}),
 							)
 						})
@@ -679,7 +698,7 @@ func (t *monitorTab) layout(gtx C, a *App) D {
 						lgtx.Constraints.Max.Y = listH
 						if len(filtered) == 0 {
 							return layout.Center.Layout(lgtx, func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, "Нет соединений по заданному фильтру")
+								return SingleLineSans(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim, i18n.T("Нет соединений по заданному фильтру", "No connections matching filter"))
 							})
 						}
 						return material.List(th.Mat, &t.connList).Layout(lgtx, len(filtered), func(gtx C, i int) D {

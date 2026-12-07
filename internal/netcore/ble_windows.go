@@ -13,6 +13,7 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"hopglass/internal/i18n"
 )
 
 // JUSTIFIED-BY: Windows 10/11 exposes passive/active BLE advertisement scanning exclusively via
@@ -489,7 +490,7 @@ func NewBLEScanner(onUpdate func()) *BLEScanner {
 	return &BLEScanner{
 		onUpdate:   onUpdate,
 		store:      newBLEDeviceStore(),
-		statusText: "Остановлен",
+		statusText: i18n.T("Остановлен", "Stopped"),
 	}
 }
 
@@ -521,22 +522,22 @@ func (s *BLEScanner) handleWatcherStopped(id uint64, errCode int32) {
 		switch errCode {
 		case 1, 5:
 			s.available = false
-			s.errText = "Bluetooth выключен или адаптер недоступен. Включите Bluetooth в параметрах Windows."
-			s.statusText = "Bluetooth выключен"
+			s.errText = i18n.T("Bluetooth выключен или адаптер недоступен. Включите Bluetooth в параметрах Windows.", "Bluetooth is off or adapter unavailable. Enable Bluetooth in Windows Settings.")
+			s.statusText = i18n.T("Bluetooth выключен", "Bluetooth off")
 		case 3:
 			s.available = false
-			s.errText = "Сканирование Bluetooth запрещено политикой Windows."
-			s.statusText = "Запрещено политикой"
+			s.errText = i18n.T("Сканирование Bluetooth запрещено политикой Windows.", "Bluetooth scanning is disabled by Windows policy.")
+			s.statusText = i18n.T("Запрещено политикой", "Blocked by policy")
 		case 4:
 			s.available = false
-			s.errText = "Адаптер не поддерживает Bluetooth Low Energy (BLE)."
-			s.statusText = "BLE не поддерживается"
+			s.errText = i18n.T("Адаптер не поддерживает Bluetooth Low Energy (BLE).", "Adapter does not support Bluetooth Low Energy (BLE).")
+			s.statusText = i18n.T("BLE не поддерживается", "BLE not supported")
 		default:
-			s.errText = fmt.Sprintf("Сканер Bluetooth остановлен системой (код %d).", errCode)
-			s.statusText = "Ошибка BLE"
+			s.errText = i18n.Tf("Сканер Bluetooth остановлен системой (код %d).", "Bluetooth scanner stopped by OS (code %d).", errCode)
+			s.statusText = i18n.T("Ошибка BLE", "BLE error")
 		}
 	} else if s.errText == "" {
-		s.statusText = "Остановлен"
+		s.statusText = i18n.T("Остановлен", "Stopped")
 	}
 	cb := s.onUpdate
 	s.mu.Unlock()
@@ -560,15 +561,15 @@ func (s *BLEScanner) Start() error {
 	}
 	if procRoActivateInstance.Find() != nil {
 		s.available = false
-		s.errText = "WinRT (combase.dll) недоступен на этой версии Windows."
-		s.statusText = "Не поддерживается"
+		s.errText = i18n.T("WinRT (combase.dll) недоступен на этой версии Windows.", "WinRT (combase.dll) is unavailable on this Windows version.")
+		s.statusText = i18n.T("Не поддерживается", "Not supported")
 		s.mu.Unlock()
 		return fmt.Errorf("%s", s.errText)
 	}
 	if !hasBluetoothRadio() {
 		s.available = false
-		s.errText = "Активный Bluetooth-адаптер не обнаружен (или выключен в Windows)."
-		s.statusText = "Bluetooth выключен"
+		s.errText = i18n.T("Активный Bluetooth-адаптер не обнаружен (или выключен в Windows).", "No active Bluetooth adapter found (or disabled in Windows).")
+		s.statusText = i18n.T("Bluetooth выключен", "Bluetooth off")
 		s.mu.Unlock()
 		return fmt.Errorf("%s", s.errText)
 	}
@@ -582,7 +583,7 @@ func (s *BLEScanner) Start() error {
 	s.running = true
 	s.available = true
 	s.errText = ""
-	s.statusText = "Запуск BLE..."
+	s.statusText = i18n.T("Запуск BLE...", "Starting BLE...")
 	s.mu.Unlock()
 
 	bleScanners.Store(id, s)
@@ -599,7 +600,7 @@ func (s *BLEScanner) Start() error {
 			s.stopCh = nil
 			s.doneCh = nil
 			s.errText = err.Error()
-			s.statusText = "Ошибка BLE"
+			s.statusText = i18n.T("Ошибка BLE", "BLE error")
 		}
 		s.mu.Unlock()
 		bleScanners.Delete(id)
@@ -619,7 +620,7 @@ func (s *BLEScanner) runWatcher(id uint64, stopCh <-chan struct{}, doneCh chan s
 	if uint32(hrInit) == hrOK || uint32(hrInit) == hrFalse {
 		defer procRoUninitialize.Call()
 	} else if uint32(hrInit) != hrChangedMode {
-		readyCh <- fmt.Errorf("не удалось инициализировать WinRT (0x%08X)", uint32(hrInit))
+		readyCh <- fmt.Errorf(i18n.T("не удалось инициализировать WinRT (0x%08X)", "failed to initialize WinRT (0x%08X)"), uint32(hrInit))
 		return
 	}
 
@@ -633,14 +634,14 @@ func (s *BLEScanner) runWatcher(id uint64, stopCh <-chan struct{}, doneCh chan s
 	var insp *comObj
 	hrAct, _, _ := procRoActivateInstance.Call(classHS, uintptr(unsafe.Pointer(&insp)))
 	if uint32(hrAct) != hrOK || insp == nil {
-		readyCh <- fmt.Errorf("BluetoothLEAdvertisementWatcher недоступен (0x%08X)", uint32(hrAct))
+		readyCh <- fmt.Errorf(i18n.T("BluetoothLEAdvertisementWatcher недоступен (0x%08X)", "BluetoothLEAdvertisementWatcher unavailable (0x%08X)"), uint32(hrAct))
 		return
 	}
 	defer insp.release()
 
 	watcher, hrQI := insp.queryInterface(&iidBLEWatcher)
 	if uint32(hrQI) != hrOK || watcher == nil {
-		readyCh <- fmt.Errorf("интерфейс BLE-сканера недоступен (0x%08X)", uint32(hrQI))
+		readyCh <- fmt.Errorf(i18n.T("интерфейс BLE-сканера недоступен (0x%08X)", "BLE scanner interface unavailable (0x%08X)"), uint32(hrQI))
 		return
 	}
 	defer watcher.release()
@@ -657,7 +658,7 @@ func (s *BLEScanner) runWatcher(id uint64, stopCh <-chan struct{}, doneCh chan s
 		if stopHandler != nil {
 			bleHandlerRelease(stopHandler)
 		}
-		readyCh <- fmt.Errorf("не удалось выделить обработчик событий BLE")
+		readyCh <- fmt.Errorf("%s", i18n.T("не удалось выделить обработчик событий BLE", "failed to allocate BLE event handler"))
 		return
 	}
 	defer bleHandlerRelease(recvHandler)
@@ -665,7 +666,7 @@ func (s *BLEScanner) runWatcher(id uint64, stopCh <-chan struct{}, doneCh chan s
 
 	var recvToken int64
 	if hr := uint32(watcher.call(vtWatcherAddReceived, uintptr(unsafe.Pointer(recvHandler)), uintptr(unsafe.Pointer(&recvToken)))); hr != hrOK {
-		readyCh <- fmt.Errorf("не удалось подписаться на BLE-пакеты (0x%08X)", hr)
+		readyCh <- fmt.Errorf(i18n.T("не удалось подписаться на BLE-пакеты (0x%08X)", "failed to subscribe to BLE packets (0x%08X)"), hr)
 		return
 	}
 	defer watcher.call(vtWatcherRemoveReceived, uintptr(recvToken))
@@ -676,14 +677,14 @@ func (s *BLEScanner) runWatcher(id uint64, stopCh <-chan struct{}, doneCh chan s
 	}
 
 	if hr := uint32(watcher.call(vtWatcherStart)); hr != hrOK {
-		readyCh <- fmt.Errorf("не удалось запустить BLE-сканирование (0x%08X) — проверьте, что Bluetooth включён", hr)
+		readyCh <- fmt.Errorf(i18n.T("не удалось запустить BLE-сканирование (0x%08X) — проверьте, что Bluetooth включён", "failed to start BLE scan (0x%08X) — verify Bluetooth is enabled"), hr)
 		return
 	}
 	defer watcher.call(vtWatcherStop)
 
 	s.mu.Lock()
 	if s.id == id && s.running {
-		s.statusText = "BLE активен (2.4 ГГц)"
+		s.statusText = i18n.T("BLE активен (2.4 ГГц)", "BLE active (2.4 GHz)")
 	}
 	s.mu.Unlock()
 	readyCh <- nil
@@ -706,7 +707,7 @@ func (s *BLEScanner) Stop() {
 	s.doneCh = nil
 	s.running = false
 	if s.errText == "" {
-		s.statusText = "Остановлен"
+		s.statusText = i18n.T("Остановлен", "Stopped")
 	}
 	s.mu.Unlock()
 

@@ -10,6 +10,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 func runDarwinOptCmd(ctx context.Context, bin string, args ...string) (string, error) {
@@ -40,7 +42,7 @@ func ReadTCPStackState(ctx context.Context) (TCPStackState, error) {
 		}
 	}
 	if !readAny {
-		return TCPStackState{}, errors.New("не удалось прочитать параметры TCP/IP через sysctl")
+		return TCPStackState{}, errors.New(i18n.T("не удалось прочитать параметры TCP/IP через sysctl", "failed to read TCP/IP settings via sysctl"))
 	}
 	return parseMacOSSysctlTCP(vals), nil
 }
@@ -48,7 +50,7 @@ func ReadTCPStackState(ctx context.Context) (TCPStackState, error) {
 // ApplyTCPStackState applies safe official macOS sysctl TCP/IP parameters (always creating a backup first!).
 func ApplyTCPStackState(ctx context.Context, target TCPStackState) (string, error) {
 	if _, err := EnsureTCPStackBackup(ctx); err != nil {
-		return "", fmt.Errorf("не удалось создать резервную копию перед изменением: %w", err)
+		return "", fmt.Errorf(i18n.T("не удалось создать резервную копию перед изменением: %w", "failed to create backup before modifying: %w"), err)
 	}
 
 	type kv struct {
@@ -101,25 +103,25 @@ func ApplyTCPStackState(ctx context.Context, target TCPStackState) (string, erro
 		}
 	}
 	if applied == 0 && len(errs) > 0 {
-		return "", fmt.Errorf("нужны права администратора (sudo) для sysctl: %s", strings.Join(errs, "; "))
+		return "", fmt.Errorf(i18n.T("нужны права администратора (sudo) для sysctl: %s", "administrator privileges (sudo) required for sysctl: %s"), strings.Join(errs, "; "))
 	}
 	if len(errs) > 0 {
-		return fmt.Sprintf("Применено %d параметров sysctl (часть пропущена системой)", applied), nil
+		return i18n.Tf("Применено %d параметров sysctl (часть пропущена системой)", "Applied %d sysctl settings (some skipped by OS)", applied), nil
 	}
-	return fmt.Sprintf("Успешно применено %d параметров TCP/IP macOS (бэкап сохранён)", applied), nil
+	return i18n.Tf("Успешно применено %d параметров TCP/IP macOS (бэкап сохранён)", "Successfully applied %d macOS TCP/IP settings (backup saved)", applied), nil
 }
 
 func resolveDarwinNetworkService(ifIndex uint32) (serviceName string, devName string, err error) {
 	hwRaw, hwErr := runDarwinCmd(2*time.Second, "/usr/sbin/networksetup", "-listallhardwareports")
 	if hwErr != nil {
-		return "", "", fmt.Errorf("не удалось получить список сетевых служб macOS (networksetup): %w", hwErr)
+		return "", "", fmt.Errorf(i18n.T("не удалось получить список сетевых служб macOS (networksetup): %w", "failed to list macOS network services (networksetup): %w"), hwErr)
 	}
 	hwPorts := parseMacOSHardwarePorts(hwRaw)
 
 	if ifIndex == 0 {
 		ifaces, lErr := ActiveBindableInterfaces()
 		if lErr != nil || len(ifaces) == 0 {
-			return "", "", errors.New("не найден активный сетевой адаптер")
+			return "", "", errors.New(i18n.T("не найден активный сетевой адаптер", "no active network adapter found"))
 		}
 		for _, inf := range ifaces {
 			if len(inf.Gateways) > 0 {
@@ -134,12 +136,12 @@ func resolveDarwinNetworkService(ifIndex uint32) (serviceName string, devName st
 
 	nif, nErr := net.InterfaceByIndex(int(ifIndex))
 	if nErr != nil {
-		return "", "", fmt.Errorf("не найден интерфейс #%d: %w", ifIndex, nErr)
+		return "", "", fmt.Errorf(i18n.T("не найден интерфейс #%d: %w", "interface #%d not found: %w"), ifIndex, nErr)
 	}
 	devName = nif.Name
 	serviceName = hwPorts[devName]
 	if serviceName == "" {
-		return "", "", fmt.Errorf("интерфейс %s не является системной сетевой службой macOS (выберите Wi-Fi или Ethernet)", devName)
+		return "", "", fmt.Errorf(i18n.T("интерфейс %s не является системной сетевой службой macOS (выберите Wi-Fi или Ethernet)", "interface %s is not a macOS network service (select Wi-Fi or Ethernet)"), devName)
 	}
 	return serviceName, devName, nil
 }
@@ -160,30 +162,30 @@ func ApplyAdapterDNS(ctx context.Context, ifIndex uint32, preset DNSPreset) (str
 		}
 	}
 	if out, err := runDarwinOptCmd(ctx, "/usr/sbin/networksetup", args...); err != nil {
-		return "", fmt.Errorf("ошибка смены DNS для %s (могут потребоваться права sudo): %s (%v)", svc, out, err)
+		return "", fmt.Errorf(i18n.T("ошибка смены DNS для %s (могут потребоваться права sudo): %s (%w)", "failed to change DNS for %s (sudo may be required): %s (%w)"), svc, out, err)
 	}
 	_, _ = FlushWindowsDNSCache(ctx)
 	if preset.AutoDHCP {
-		return fmt.Sprintf("DNS для «%s» переключён на Авто (DHCP) и кэш очищен", svc), nil
+		return i18n.Tf("DNS для «%s» переключён на Авто (DHCP) и кэш очищен", "DNS for %q switched to Auto (DHCP) and cache flushed", svc), nil
 	}
-	return fmt.Sprintf("Для «%s» установлен %s (%s, %s) и кэш DNS очищен", svc, preset.Name, preset.Primary, preset.Secondary), nil
+	return i18n.Tf("Для «%s» установлен %s (%s, %s) и кэш DNS очищен", "Set %s (%s, %s) for %q and flushed DNS cache", svc, preset.LocalizedName(), preset.Primary, preset.Secondary), nil
 }
 
 // FlushWindowsDNSCache clears the macOS DNS resolver cache (mDNSResponder).
 func FlushWindowsDNSCache(ctx context.Context) (string, error) {
 	if out, err := runDarwinOptCmd(ctx, "/usr/bin/dscacheutil", "-flushcache"); err != nil {
-		return "", fmt.Errorf("dscacheutil: %s (%v)", out, err)
+		return "", fmt.Errorf("dscacheutil: %s (%w)", out, err)
 	}
 	_, _ = runDarwinOptCmd(ctx, "/usr/bin/killall", "-HUP", "mDNSResponder")
-	return "Кэш DNS macOS успешно очищен", nil
+	return i18n.T("Кэш DNS macOS успешно очищен", "macOS DNS cache flushed"), nil
 }
 
 // ClearWindowsARPCache clears the local macOS ARP neighbor cache.
 func ClearWindowsARPCache(ctx context.Context) (string, error) {
 	if out, err := runDarwinOptCmd(ctx, "/usr/sbin/arp", "-a", "-d"); err != nil {
-		return "", fmt.Errorf("очистка ARP требует sudo: %s (%v)", out, err)
+		return "", fmt.Errorf(i18n.T("очистка ARP требует sudo: %s (%w)", "ARP cache clear requires sudo: %s (%w)"), out, err)
 	}
-	return "ARP-таблица macOS очищена", nil
+	return i18n.T("ARP-таблица macOS очищена", "macOS ARP cache cleared"), nil
 }
 
 // RenewWindowsDHCP refreshes the DHCP IP lease on the primary active macOS interface.
@@ -193,9 +195,9 @@ func RenewWindowsDHCP(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if out, err := runDarwinOptCmd(ctx, "/usr/sbin/ipconfig", "set", dev, "DHCP"); err != nil {
-		return "", fmt.Errorf("обновление DHCP для %s требует sudo: %s (%v)", dev, out, err)
+		return "", fmt.Errorf(i18n.T("обновление DHCP для %s требует sudo: %s (%w)", "DHCP renew for %s requires sudo: %s (%w)"), dev, out, err)
 	}
-	return fmt.Sprintf("DHCP-аренда IP для %s успешно обновлена", dev), nil
+	return i18n.Tf("DHCP-аренда IP для %s успешно обновлена", "DHCP IP lease renewed for %s", dev), nil
 }
 
 // HostsFilePath returns the macOS hosts file path.

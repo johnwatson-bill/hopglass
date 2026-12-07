@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 // MTRMode controls whether MTR sends ICMP Echo or TCP SYN probes.
@@ -288,7 +290,7 @@ func (s *MTRSession) Start(cfg MTRConfig) {
 	s.resolvedIP = nil
 	s.startedAt = time.Now()
 	s.rounds = 0
-	s.statusNote = "Resolving target..."
+	s.statusNote = i18n.T("Поиск адреса...", "Resolving target...")
 	s.errMsg = ""
 	s.reachedTTL = cfg.MaxHops
 	s.hops = make([]*hopInternal, cfg.MaxHops)
@@ -340,7 +342,7 @@ func (s *MTRSession) Snapshot() MTRSnapshot {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	ifLabel := "Auto (Default Route)"
+	ifLabel := i18n.T("Авто (маршрут по умолчанию)", "Auto (Default Route)")
 	if !s.cfg.Binding.IsAuto() {
 		ifLabel = fmt.Sprintf("%s — %s", s.cfg.Binding.InterfaceName, s.cfg.Binding.LocalIP.String())
 	}
@@ -454,7 +456,7 @@ func (s *MTRSession) run(ctx context.Context, runGen uint64, cfg MTRConfig) {
 	if cfg.Target == "" {
 		s.mu.Lock()
 		if s.gen == runGen {
-			s.errMsg = "Введите целевой хост (IP или домен)."
+			s.errMsg = i18n.T("Введите целевой хост (IP или домен).", "Enter target host (IP or domain).")
 		}
 		s.mu.Unlock()
 		return
@@ -466,7 +468,7 @@ func (s *MTRSession) run(ctx context.Context, runGen uint64, cfg MTRConfig) {
 	if err != nil {
 		s.mu.Lock()
 		if s.gen == runGen {
-			s.errMsg = fmt.Sprintf("Не удалось разрешить %s: %v", cfg.Target, err)
+			s.errMsg = i18n.Tf("Не удалось разрешить %s: %v", "Failed to resolve %s: %v", cfg.Target, err)
 			s.statusNote = ""
 		}
 		s.mu.Unlock()
@@ -487,7 +489,7 @@ func (s *MTRSession) run(ctx context.Context, runGen uint64, cfg MTRConfig) {
 		s.localNets = localMatcher
 	}
 	s.resolvedIP = dstIP
-	s.statusNote = fmt.Sprintf("Tracing %s (%s) via %s", cfg.Target, dstIP.String(), cfg.Mode.String())
+	s.statusNote = i18n.Tf("Трассировка %s (%s) через %s", "Tracing %s (%s) via %s", cfg.Target, dstIP.String(), cfg.Mode.String())
 	s.mu.Unlock()
 	s.notify()
 
@@ -505,7 +507,7 @@ func (s *MTRSession) run(ctx context.Context, runGen uint64, cfg MTRConfig) {
 		} else {
 			s.mu.Lock()
 			if s.gen == runGen {
-				s.statusNote = fmt.Sprintf("TCP SYN %s:%d (для промежуточных хопов нужны права администратора)", dstIP.String(), cfg.TCPPort)
+				s.statusNote = i18n.Tf("TCP SYN %s:%d (для промежуточных хопов нужны права администратора)", "TCP SYN %s:%d (administrator privileges required for intermediate hops)", dstIP.String(), cfg.TCPPort)
 			}
 			s.mu.Unlock()
 		}

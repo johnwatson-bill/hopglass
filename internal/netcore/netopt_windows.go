@@ -13,6 +13,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 func runHiddenPowerShell(ctx context.Context, script string) (string, error) {
@@ -35,11 +37,11 @@ func ReadTCPStackState(ctx context.Context) (TCPStackState, error) {
 		`@{auto_tuning="$($s.AutoTuningLevelLocal)"; congestion_provider="$($s.CongestionProvider)"; ecn="$($s.EcnCapability)"; heuristics="$($s.ScalingHeuristics)"; timestamps="$($s.Timestamps)"; rss="$($o.ReceiveSideScaling)"; rsc="$($o.ReceiveSegmentCoalescing)"} | ConvertTo-Json -Compress`
 	out, err := runHiddenPowerShell(ctx, ps)
 	if err != nil {
-		return TCPStackState{}, fmt.Errorf("не удалось прочитать стек TCP/IP: %w", err)
+		return TCPStackState{}, fmt.Errorf(i18n.T("не удалось прочитать стек TCP/IP: %w", "failed to read TCP/IP stack: %w"), err)
 	}
 	var st TCPStackState
 	if err := json.Unmarshal([]byte(out), &st); err != nil {
-		return TCPStackState{}, fmt.Errorf("ошибка разбора TCP/IP параметров: %w", err)
+		return TCPStackState{}, fmt.Errorf(i18n.T("ошибка разбора TCP/IP параметров: %w", "failed to parse TCP/IP parameters: %w"), err)
 	}
 	st.AutoTuning = strings.ToLower(strings.TrimSpace(st.AutoTuning))
 	st.CongestionProvider = strings.ToLower(strings.TrimSpace(st.CongestionProvider))
@@ -55,7 +57,7 @@ func ReadTCPStackState(ctx context.Context) (TCPStackState, error) {
 // ApplyTCPStackState applies safe official Windows netsh TCP/IP parameters (always creating a backup first!).
 func ApplyTCPStackState(ctx context.Context, target TCPStackState) (string, error) {
 	if _, err := EnsureTCPStackBackup(ctx); err != nil {
-		return "", fmt.Errorf("не удалось создать резервную копию перед изменением: %w", err)
+		return "", fmt.Errorf(i18n.T("не удалось создать резервную копию перед изменением: %w", "failed to create backup before modifying: %w"), err)
 	}
 
 	var cmds [][]string
@@ -94,9 +96,9 @@ func ApplyTCPStackState(ctx context.Context, target TCPStackState) (string, erro
 		return "", errors.New(strings.Join(errs, "; "))
 	}
 	if len(errs) > 0 {
-		return fmt.Sprintf("Применено %d параметров (часть пропущена системой)", applied), nil
+		return i18n.Tf("Применено %d параметров (часть пропущена системой)", "Applied %d settings (some skipped by OS)", applied), nil
 	}
-	return fmt.Sprintf("Успешно применено %d параметров TCP/IP (бэкап сохранён)", applied), nil
+	return i18n.Tf("Успешно применено %d параметров TCP/IP (бэкап сохранён)", "Successfully applied %d TCP/IP settings (backup saved)", applied), nil
 }
 
 func normalizeNetshOpt(v string, allowed ...string) string {
@@ -114,7 +116,7 @@ func ApplyAdapterDNS(ctx context.Context, ifIndex uint32, preset DNSPreset) (str
 	if ifIndex == 0 {
 		ifaces, err := ActiveBindableInterfaces()
 		if err != nil || len(ifaces) == 0 {
-			return "", errors.New("не найден активный сетевой адаптер")
+			return "", errors.New(i18n.T("не найден активный сетевой адаптер", "no active network adapter found"))
 		}
 		for _, inf := range ifaces {
 			if len(inf.Gateways) > 0 {
@@ -134,13 +136,13 @@ func ApplyAdapterDNS(ctx context.Context, ifIndex uint32, preset DNSPreset) (str
 		ps = fmt.Sprintf("Set-DnsClientServerAddress -InterfaceIndex %d -ServerAddresses @('%s','%s')", ifIndex, preset.Primary, preset.Secondary)
 	}
 	if out, err := runHiddenPowerShell(ctx, ps); err != nil {
-		return "", fmt.Errorf("ошибка смены DNS: %s (%v)", out, err)
+		return "", fmt.Errorf(i18n.T("ошибка смены DNS: %s (%w)", "failed to change DNS: %s (%w)"), out, err)
 	}
 	_, _ = runHiddenCmd(ctx, "ipconfig", "/flushdns")
 	if preset.AutoDHCP {
-		return "DNS переключён на Авто (DHCP) и кэш DNS очищен", nil
+		return i18n.T("DNS переключён на Авто (DHCP) и кэш DNS очищен", "DNS switched to Auto (DHCP) and DNS cache flushed"), nil
 	}
-	return fmt.Sprintf("Установлен %s (%s, %s) и кэш DNS очищен", preset.Name, preset.Primary, preset.Secondary), nil
+	return i18n.Tf("Установлен %s (%s, %s) и кэш DNS очищен", "Set %s (%s, %s) and flushed DNS cache", preset.LocalizedName(), preset.Primary, preset.Secondary), nil
 }
 
 // FlushWindowsDNSCache clears the Windows DNS resolver cache.
@@ -148,7 +150,7 @@ func FlushWindowsDNSCache(ctx context.Context) (string, error) {
 	if _, err := runHiddenCmd(ctx, "ipconfig", "/flushdns"); err != nil {
 		return "", err
 	}
-	return "Кэш DNS Windows успешно очищен", nil
+	return i18n.T("Кэш DNS Windows успешно очищен", "Windows DNS cache flushed"), nil
 }
 
 // ClearWindowsARPCache clears the local ARP neighbor cache.
@@ -156,7 +158,7 @@ func ClearWindowsARPCache(ctx context.Context) (string, error) {
 	if _, err := runHiddenCmd(ctx, "netsh", "interface", "ip", "delete", "arpcache"); err != nil {
 		return "", err
 	}
-	return "ARP-таблица Windows очищена", nil
+	return i18n.T("ARP-таблица Windows очищена", "Windows ARP cache cleared"), nil
 }
 
 // RenewWindowsDHCP refreshes the DHCP IP lease cleanly.
@@ -164,7 +166,7 @@ func RenewWindowsDHCP(ctx context.Context) (string, error) {
 	if _, err := runHiddenCmd(ctx, "ipconfig", "/renew"); err != nil {
 		return "", err
 	}
-	return "DHCP-аренда IP успешно обновлена", nil
+	return i18n.T("DHCP-аренда IP успешно обновлена", "DHCP IP lease renewed"), nil
 }
 
 // HostsFilePath returns the Windows hosts file path.

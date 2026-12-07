@@ -5,6 +5,8 @@ import (
 	"math"
 	"testing"
 	"time"
+
+	"hopglass/internal/i18n"
 )
 
 func TestLookupBLECompanyAndRandomAddr(t *testing.T) {
@@ -230,6 +232,9 @@ func TestParseBLEAdvertisementAllDeviceTypes(t *testing.T) {
 		t.Fatalf("JBL name heuristic + WinRT random flag: got class=%q rand=%v", jbl.Class, jbl.IsRandomAddr)
 	}
 
+	origLang := i18n.Mode()
+	t.Cleanup(func() { i18n.SetMode(origLang) })
+
 	// 13. DisplayTitle priority branches
 	if got := jbl.DisplayTitle(); got != "JBL Charge 5" {
 		t.Fatalf("DisplayTitle(name) got %q", got)
@@ -238,8 +243,13 @@ func TestParseBLEAdvertisementAllDeviceTypes(t *testing.T) {
 		t.Fatalf("DisplayTitle(hint) got %q", got)
 	}
 	vendorOnly := BLEDevice{Address: "00:11:22:33:44:55", Vendor: "Samsung", Class: BLEClassUnknown}
+	i18n.SetMode(i18n.ModeRU)
 	if got := vendorOnly.DisplayTitle(); got != "Samsung (BLE устройство)" {
-		t.Fatalf("DisplayTitle(vendor) got %q", got)
+		t.Fatalf("[RU] DisplayTitle(vendor) got %q", got)
+	}
+	i18n.SetMode(i18n.ModeEN)
+	if got := vendorOnly.DisplayTitle(); got != "Samsung (BLE device)" {
+		t.Fatalf("[EN] DisplayTitle(vendor) got %q", got)
 	}
 
 	// 14. Empty/minimal packet does not panic

@@ -13,6 +13,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 	"hopglass/internal/settings"
@@ -84,7 +85,9 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 	}
 
 	if t.copyBtn.Clicked(gtx) && (snap.DownloadMbps > 0 || snap.UploadMbps > 0) {
-		summary := fmt.Sprintf("HopGlass Speedtest (%s — %s | IP: %s)\nПриём: %.2f Mbps (пик %.2f) | Отдача: %.2f Mbps (пик %.2f) | Пинг: %.1f ms | Джиттер: %.1f ms",
+		summary := i18n.Tf(
+			"HopGlass Speedtest (%s — %s | IP: %s)\nПриём: %.2f Mbps (пик %.2f) | Отдача: %.2f Mbps (пик %.2f) | Пинг: %.1f ms | Джиттер: %.1f ms",
+			"HopGlass Speedtest (%s — %s | IP: %s)\nDownload: %.2f Mbps (peak %.2f) | Upload: %.2f Mbps (peak %.2f) | Ping: %.1f ms | Jitter: %.1f ms",
 			snap.ProviderName, snap.ServerHost, fallbackDash(snap.ClientIP),
 			snap.DownloadMbps, snap.PeakDownMbps,
 			snap.UploadMbps, snap.PeakUpMbps,
@@ -106,11 +109,11 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(12), font.Medium, p.TextMuted, "Сервер замера:")
+								return SingleLineSans(gtx, th, unit.Sp(12), font.Medium, p.TextMuted, i18n.T("Сервер замера:", "Test Server:"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								d, _ := SmallSegmentedControl(gtx, th, []string{"Яндекс Интернетометр", "Cloudflare CDN"}, t.providerClicks[:], &t.providerIdx)
+								d, _ := SmallSegmentedControl(gtx, th, []string{i18n.T("Яндекс Интернетометр", "Yandex Internetometer"), "Cloudflare CDN"}, t.providerClicks[:], &t.providerIdx)
 								return d
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
@@ -133,10 +136,10 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 								if snap.DownloadMbps <= 0 && snap.UploadMbps <= 0 {
 									return D{}
 								}
-								lbl := "Копировать"
+								lbl := i18n.T("Копировать", "Copy")
 								st := BtnSecondary
 								if copied {
-									lbl = "Скопировано"
+									lbl = i18n.T("Скопировано", "Copied")
 									st = BtnPrimary
 								}
 								return CompactButton(gtx, th, &t.copyBtn, lbl, st)
@@ -144,9 +147,9 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
 								if snap.Running {
-									return PillButton(gtx, th, &t.startStopBtn, "Остановить", BtnDanger)
+									return PillButton(gtx, th, &t.startStopBtn, i18n.T("Остановить", "Stop"), BtnDanger)
 								}
-								return PillButton(gtx, th, &t.startStopBtn, "Начать тест", BtnPrimary)
+								return PillButton(gtx, th, &t.startStopBtn, i18n.T("Начать тест", "Start Test"), BtnPrimary)
 							}),
 						)
 					}),
@@ -165,7 +168,7 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 						if snap.Error != "" {
 							msg = snap.Error
 						} else if snap.Running && snap.CurrentMbps > 0 {
-							msg = fmt.Sprintf("%s  (текущая: %.1f Mbps)", snap.PhaseText, snap.CurrentMbps)
+							msg = i18n.Tf("%s  (текущая: %.1f Mbps)", "%s  (current: %.1f Mbps)", snap.PhaseText, snap.CurrentMbps)
 						}
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Flexed(1, func(gtx C) D {
@@ -208,47 +211,47 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 		// Row 2: 4 KPI Tiles (Download, Upload, Ping, Jitter)
 		layout.Rigid(func(gtx C) D {
 			dlVal := "—"
-			dlSub := "4 параллельных потока"
+			dlSub := i18n.T("4 параллельных потока", "4 parallel streams")
 			if snap.DownloadMbps > 0 {
 				dlVal = fmt.Sprintf("%.1f Mbps", snap.DownloadMbps)
-				dlSub = fmt.Sprintf("Пик: %.1f Mbps · %s", snap.PeakDownMbps, netcore.FormatBytes(snap.DownloadedBytes))
+				dlSub = i18n.Tf("Пик: %.1f Mbps · %s", "Peak: %.1f Mbps · %s", snap.PeakDownMbps, netcore.FormatBytes(snap.DownloadedBytes))
 			}
 			ulVal := "—"
-			ulSub := "4 параллельных потока"
+			ulSub := i18n.T("4 параллельных потока", "4 parallel streams")
 			if snap.UploadMbps > 0 {
 				ulVal = fmt.Sprintf("%.1f Mbps", snap.UploadMbps)
-				ulSub = fmt.Sprintf("Пик: %.1f Mbps · %s", snap.PeakUpMbps, netcore.FormatBytes(snap.UploadedBytes))
+				ulSub = i18n.Tf("Пик: %.1f Mbps · %s", "Peak: %.1f Mbps · %s", snap.PeakUpMbps, netcore.FormatBytes(snap.UploadedBytes))
 			}
 			pingVal := "—"
-			pingSub := "HTTPS RTT до узла CDN"
+			pingSub := i18n.T("HTTPS RTT до узла CDN", "HTTPS RTT to CDN node")
 			if snap.PingMs > 0 {
 				pingVal = fmt.Sprintf("%.1f ms", snap.PingMs)
-				pingSub = "Медиана по 8 замерам"
+				pingSub = i18n.T("Медиана по 8 замерам", "Median of 8 samples")
 			}
 			jitVal := "—"
-			jitSub := "Стабильность канала"
+			jitSub := i18n.T("Стабильность канала", "Link stability")
 			if snap.PingMs > 0 {
 				jitVal = fmt.Sprintf("%.1f ms", snap.JitterMs)
 				if snap.JitterMs < 5 {
-					jitSub = "Отличная стабильность"
+					jitSub = i18n.T("Отличная стабильность", "Excellent stability")
 				} else if snap.JitterMs < 15 {
-					jitSub = "Хорошая стабильность"
+					jitSub = i18n.T("Хорошая стабильность", "Good stability")
 				} else {
-					jitSub = "Повышенный разброс"
+					jitSub = i18n.T("Повышенный разброс", "Elevated jitter")
 				}
 			}
 
 			return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Приём (Download)", dlVal, dlSub, p.Accent)
+					return MetricTile(gtx, th, i18n.T("Приём (Download)", "Download"), dlVal, dlSub, p.Accent)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Отдача (Upload)", ulVal, ulSub, p.Green)
+					return MetricTile(gtx, th, i18n.T("Отдача (Upload)", "Upload"), ulVal, ulSub, p.Green)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
-					return MetricTile(gtx, th, "Пинг (Ping)", pingVal, pingSub, p.Text)
+					return MetricTile(gtx, th, i18n.T("Пинг (Ping)", "Ping"), pingVal, pingSub, p.Text)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 				layout.Flexed(1, func(gtx C) D {
@@ -256,7 +259,7 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 					if snap.JitterMs >= 15 {
 						jCol = p.Amber
 					}
-					return MetricTile(gtx, th, "Джиттер (Jitter)", jitVal, jitSub, jCol)
+					return MetricTile(gtx, th, i18n.T("Джиттер (Jitter)", "Jitter"), jitVal, jitSub, jCol)
 				}),
 			)
 		}),
@@ -270,7 +273,7 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, "График замера скорости (Mbps)")
+								return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, i18n.T("График замера скорости (Mbps)", "Speed Test Graph (Mbps)"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Flexed(1, func(gtx C) D { return D{} }),
@@ -283,7 +286,7 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(5)}.Layout),
 									layout.Rigid(func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Приём (Download)")
+										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Приём (Download)", "Download"))
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 									layout.Rigid(func(gtx C) D {
@@ -293,7 +296,7 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 									}),
 									layout.Rigid(layout.Spacer{Width: unit.Dp(5)}.Layout),
 									layout.Rigid(func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, "Отдача (Upload)")
+										return SingleLineSans(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted, i18n.T("Отдача (Upload)", "Upload"))
 									}),
 								)
 							}),
@@ -317,7 +320,7 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
 								return SingleLineSans(gtx, th, unit.Sp(13.5), font.Medium, p.Text,
-									fmt.Sprintf("История замеров за всё время (%d)", len(history)))
+									i18n.Tf("История замеров за всё время (%d)", "All-Time Speedtest History (%d)", len(history)))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Flexed(1, func(gtx C) D { return D{} }),
@@ -325,7 +328,7 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 								if len(history) == 0 {
 									return D{}
 								}
-								return CompactButton(gtx, th, &t.clearHistBtn, "Очистить историю", BtnDanger)
+								return CompactButton(gtx, th, &t.clearHistBtn, i18n.T("Очистить историю", "Clear History"), BtnDanger)
 							}),
 						)
 					}),
@@ -335,31 +338,43 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 							return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 								layout.Rigid(func(gtx C) D {
 									return ClippedFixed(gtx, 112, func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Дата и время")
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Дата и время", "Date & Time"))
 									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 128, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "IP замера") })
+									return ClippedFixed(gtx, 128, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("IP замера", "Client IP"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
 									return ClippedFixed(gtx, 140, func(gtx C) D {
-										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Провайдер")
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Провайдер", "Provider"))
 									})
 								}),
 								layout.Flexed(1, func(gtx C) D {
-									return ClippedFlex(gtx, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Узел CDN") })
+									return ClippedFlex(gtx, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Узел CDN", "CDN Node"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 95, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Приём") })
+									return ClippedFixed(gtx, 95, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Приём", "Download"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 95, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Отдача") })
+									return ClippedFixed(gtx, 95, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Отдача", "Upload"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 68, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Пинг") })
+									return ClippedFixed(gtx, 68, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Пинг", "Ping"))
+									})
 								}),
 								layout.Rigid(func(gtx C) D {
-									return ClippedFixed(gtx, 68, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Джиттер") })
+									return ClippedFixed(gtx, 68, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Джиттер", "Jitter"))
+									})
 								}),
 							)
 						})
@@ -370,7 +385,7 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 						if len(history) == 0 {
 							return layout.Center.Layout(gtx, func(gtx C) D {
 								return SingleLineSans(gtx, th, unit.Sp(12.5), font.Normal, p.TextDim,
-									"Нажмите «Начать тест» — замер сохранится в постоянную историю вместе с тем IP, который видит сервер замера.")
+									i18n.T("Нажмите «Начать тест» — замер сохранится в постоянную историю вместе с тем IP, который видит сервер замера.", "Click \"Start Test\" — results and observed IP are saved to history."))
 							})
 						}
 						return material.List(th.Mat, &t.histList).Layout(gtx, len(history), func(gtx C, i int) D {

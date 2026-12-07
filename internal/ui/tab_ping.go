@@ -14,6 +14,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 )
 
@@ -103,12 +104,16 @@ func (t *pingTab) layout(gtx C, a *App) D {
 			return GlassCard(gtx, p, unit.Dp(14), func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						return TextInput(gtx, th, &t.addEd, "Добавить узел (IP или домен, например: 192.168.1.1, 1.1.1.1)", true)
+						return TextInput(gtx, th, &t.addEd, i18n.T("Добавить узел (IP или домен, например: 192.168.1.1, 1.1.1.1)", "Add target (IP or host, e.g. 192.168.1.1, 1.1.1.1)"), true)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
-					layout.Rigid(func(gtx C) D { return PillButton(gtx, th, &t.addBtn, "+ Добавить", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return PillButton(gtx, th, &t.addBtn, i18n.T("+ Добавить", "+ Add"), BtnSecondary)
+					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
-					layout.Rigid(func(gtx C) D { return PillButton(gtx, th, &t.addGwBtn, "+ Роутер (Шлюз)", BtnSecondary) }),
+					layout.Rigid(func(gtx C) D {
+						return PillButton(gtx, th, &t.addGwBtn, i18n.T("+ Роутер (Шлюз)", "+ Router (GW)"), BtnSecondary)
+					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						if running {
@@ -131,7 +136,7 @@ func (t *pingTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, "График задержек в реальном времени (RTT ms)")
+								return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, i18n.T("График задержек в реальном времени (RTT ms)", "Live Latency Chart (RTT ms)"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 							layout.Flexed(1, func(gtx C) D { return D{} }),
@@ -189,9 +194,11 @@ func (t *pingTab) layout(gtx C, a *App) D {
 							return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 								hdr(22, ""),
 								layout.Flexed(1, func(gtx C) D {
-									return ClippedFlex(gtx, func(gtx C) D { return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, "Узел / IP") })
+									return ClippedFlex(gtx, func(gtx C) D {
+										return SingleLineSans(gtx, th, unit.Sp(11), font.Medium, p.TextDim, i18n.T("Узел / IP", "Host / IP"))
+									})
 								}),
-								hdr(76, "Статус"),
+								hdr(76, i18n.T("Статус", "Status")),
 								hdr(64, "Last ms"),
 								hdr(64, "Avg ms"),
 								hdr(60, "Best"),
@@ -208,7 +215,7 @@ func (t *pingTab) layout(gtx C, a *App) D {
 					layout.Flexed(1, func(gtx C) D {
 						if len(targets) == 0 {
 							return layout.Center.Layout(gtx, func(gtx C) D {
-								return Label(gtx, th, unit.Sp(13), font.Normal, p.TextDim, "Добавьте узлы выше и нажмите Start")
+								return Label(gtx, th, unit.Sp(13), font.Normal, p.TextDim, i18n.T("Добавьте узлы выше и нажмите Start", "Add hosts above and click Start"))
 							})
 						}
 						return material.List(th.Mat, &t.list).Layout(gtx, len(targets), func(gtx C, i int) D {

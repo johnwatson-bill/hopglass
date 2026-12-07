@@ -14,6 +14,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"hopglass/internal/i18n"
 	"hopglass/internal/netcore"
 	"hopglass/internal/platform"
 )
@@ -146,7 +147,7 @@ func (t *httpTab) layout(gtx C, a *App) D {
 		if txt != "" {
 			if err := platform.CopyToClipboard(txt); err == nil {
 				t.mu.Lock()
-				t.copyMsg = "Скопировано!"
+				t.copyMsg = i18n.T("Скопировано!", "Copied!")
 				t.mu.Unlock()
 			}
 		}
@@ -171,13 +172,13 @@ func (t *httpTab) layout(gtx C, a *App) D {
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Flexed(1, func(gtx C) D {
-								return TextInput(gtx, th, &t.urlEd, "URL (автоподстановка https://, например: cloudflare.com)", true)
+								return TextInput(gtx, th, &t.urlEd, i18n.T("URL (автоподстановка https://, например: cloudflare.com)", "URL (auto https://, e.g. cloudflare.com)"), true)
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 							layout.Rigid(func(gtx C) D {
-								lbl := "Проверить"
+								lbl := i18n.T("Проверить", "Inspect")
 								if loading {
-									lbl = "Запрос..."
+									lbl = i18n.T("Запрос...", "Inspecting...")
 								}
 								return PillButton(gtx, th, &t.runBtn, lbl, BtnPrimary)
 							}),
@@ -203,10 +204,12 @@ func (t *httpTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(func(gtx C) D {
-								return ToggleSwitch(gtx, th, &t.followRedirects, "Следовать редиректам")
+								return ToggleSwitch(gtx, th, &t.followRedirects, i18n.T("Следовать редиректам", "Follow redirects"))
 							}),
 							layout.Rigid(layout.Spacer{Width: unit.Dp(18)}.Layout),
-							layout.Rigid(func(gtx C) D { return ToggleSwitch(gtx, th, &t.ignoreSSL, "Игнорировать ошибки SSL") }),
+							layout.Rigid(func(gtx C) D {
+								return ToggleSwitch(gtx, th, &t.ignoreSSL, i18n.T("Игнорировать ошибки SSL", "Ignore SSL errors"))
+							}),
 						)
 					}),
 					// Optional Custom UA or POST Body row
@@ -222,7 +225,7 @@ func (t *httpTab) layout(gtx C, a *App) D {
 									if !showCustomUA {
 										return D{}
 									}
-									return TextInput(gtx, th, &t.customUAEd, "Custom User-Agent header...", true)
+									return TextInput(gtx, th, &t.customUAEd, i18n.T("Свой заголовок User-Agent...", "Custom User-Agent header..."), true)
 								}),
 								layout.Rigid(func(gtx C) D {
 									if showCustomUA && showPost {
@@ -234,7 +237,7 @@ func (t *httpTab) layout(gtx C, a *App) D {
 									if !showPost {
 										return D{}
 									}
-									return TextInput(gtx, th, &t.postBodyEd, "POST body (JSON / text)...", true)
+									return TextInput(gtx, th, &t.postBodyEd, i18n.T("Тело POST-запроса (JSON / текст)...", "POST body (JSON / text)..."), true)
 								}),
 							)
 						})
@@ -251,14 +254,14 @@ func (t *httpTab) layout(gtx C, a *App) D {
 				return GlassCard(gtx, p, unit.Dp(20), func(gtx C) D {
 					return layout.Center.Layout(gtx, func(gtx C) D {
 						return Label(gtx, th, unit.Sp(13), font.Normal, p.TextDim,
-							"Введите адрес сайта и нажмите «Проверить» для анализа редиректов, таймингов, заголовков и TLS-сертификата")
+							i18n.T("Введите адрес сайта и нажмите «Проверить» для анализа редиректов, таймингов, заголовков и TLS-сертификата", "Enter a URL and click \"Inspect\" to analyze redirects, timings, headers and the TLS certificate"))
 					})
 				})
 			}
 			if loading && res == nil {
 				return GlassCard(gtx, p, unit.Dp(20), func(gtx C) D {
 					return layout.Center.Layout(gtx, func(gtx C) D {
-						return Label(gtx, th, unit.Sp(13), font.Medium, p.Accent, "Выполняется HTTP / TLS-инспекция...")
+						return Label(gtx, th, unit.Sp(13), font.Medium, p.Accent, i18n.T("Выполняется HTTP / TLS-инспекция...", "Running HTTP / TLS inspection..."))
 					})
 				})
 			}
@@ -378,7 +381,7 @@ func (t *httpTab) layoutRedirectChain(gtx C, th *Theme, res *netcore.HTTPInspect
 		children := make([]layout.FlexChild, 0, len(res.Redirects)+2)
 		children = append(children,
 			layout.Rigid(func(gtx C) D {
-				return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, fmt.Sprintf("Цепочка переходов (Redirect Chain · %d)", len(res.Redirects)))
+				return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, i18n.Tf("Цепочка переходов (Redirect Chain · %d)", "Redirect Chain (%d)", len(res.Redirects)))
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 		)
@@ -471,13 +474,13 @@ func (t *httpTab) layoutTLSCard(gtx C, th *Theme, res *netcore.HTTPInspectResult
 			layout.Rigid(func(gtx C) D {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
-						return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, "SSL / TLS Сертификат")
+						return SingleLineSans(gtx, th, unit.Sp(13), font.Medium, p.Text, i18n.T("SSL / TLS Сертификат", "SSL / TLS Certificate"))
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 					layout.Rigid(func(gtx C) D { return Badge(gtx, th, tls.Version, p.AccentSoft, p.Accent) }),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 					layout.Rigid(func(gtx C) D {
-						return Badge(gtx, th, fmt.Sprintf("Осталось %d дн.", tls.DaysRemaining), daysBg, daysFg)
+						return Badge(gtx, th, i18n.Tf("Осталось %d дн.", "%d days left", tls.DaysRemaining), daysBg, daysFg)
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 					layout.Rigid(func(gtx C) D { return Badge(gtx, th, tls.VerifyNote, verifyBg, verifyFg) }),
@@ -485,10 +488,10 @@ func (t *httpTab) layoutTLSCard(gtx C, th *Theme, res *netcore.HTTPInspectResult
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 			kv("Common Name (CN)", fallbackDash(tls.CommonName)),
-			kv("Кем выдан (Issuer)", fallbackDash(tls.Issuer)),
-			kv("Действителен до", tls.NotAfter.Format("2006-01-02 15:04 UTC")),
-			kv("Шифр (Cipher Suite)", fallbackDash(tls.CipherSuite)),
-			kv("SAN (домены)", sanStr),
+			kv(i18n.T("Кем выдан (Issuer)", "Issuer"), fallbackDash(tls.Issuer)),
+			kv(i18n.T("Действителен до", "Valid Until"), tls.NotAfter.Format("2006-01-02 15:04 UTC")),
+			kv(i18n.T("Шифр (Cipher Suite)", "Cipher Suite"), fallbackDash(tls.CipherSuite)),
+			kv(i18n.T("SAN (домены)", "SAN (Domains)"), sanStr),
 		)
 	})
 }
@@ -520,7 +523,7 @@ func (t *httpTab) layoutHeadersAndBody(gtx C, th *Theme, res *netcore.HTTPInspec
 						})
 					}),
 					layout.Rigid(func(gtx C) D {
-						return CompactButton(gtx, th, &t.copyBtn, "Копировать", BtnSecondary)
+						return CompactButton(gtx, th, &t.copyBtn, i18n.T("Копировать", "Copy"), BtnSecondary)
 					}),
 				)
 			}),
@@ -534,19 +537,19 @@ func (t *httpTab) layoutHeadersAndBody(gtx C, th *Theme, res *netcore.HTTPInspec
 				case 2:
 					txt := res.BodyRaw
 					if txt == "" {
-						txt = "(Пустое тело ответа)"
+						txt = i18n.T("(Пустое тело ответа)", "(Empty response body)")
 					}
 					return layoutCodeBox(gtx, th, truncateDisplay(txt, 14000))
 				case 3:
 					txt := res.BodyJSON
 					if txt == "" {
-						txt = "(Ответ не является валидным JSON)"
+						txt = i18n.T("(Ответ не является валидным JSON)", "(Response is not valid JSON)")
 					}
 					return layoutCodeBox(gtx, th, truncateDisplay(txt, 14000))
 				case 4:
 					txt := res.BodyHTMLPreview
 					if txt == "" {
-						txt = "(Ответ не является HTML-документом)"
+						txt = i18n.T("(Ответ не является HTML-документом)", "(Response is not an HTML document)")
 					}
 					return layoutCodeBox(gtx, th, truncateDisplay(txt, 14000))
 				}
@@ -559,7 +562,7 @@ func (t *httpTab) layoutHeadersAndBody(gtx C, th *Theme, res *netcore.HTTPInspec
 func layoutHeaderPairs(gtx C, th *Theme, pairs []netcore.HeaderPair) D {
 	p := th.Palette
 	if len(pairs) == 0 {
-		return Label(gtx, th, unit.Sp(12), font.Normal, p.TextDim, "Нет заголовков")
+		return Label(gtx, th, unit.Sp(12), font.Normal, p.TextDim, i18n.T("Нет заголовков", "No headers"))
 	}
 	children := make([]layout.FlexChild, len(pairs))
 	for i, pair := range pairs {
@@ -600,5 +603,5 @@ func truncateDisplay(s string, maxChars int) string {
 	if len(s) <= maxChars {
 		return s
 	}
-	return s[:maxChars] + "\n... [отображение сокращено, кнопка «Копировать» копирует весь буфер]"
+	return s[:maxChars] + i18n.T("\n... [отображение сокращено, кнопка «Копировать» копирует весь буфер]", "\n... [output truncated, \"Copy\" copies the full buffer]")
 }
