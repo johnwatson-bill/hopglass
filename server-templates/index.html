@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HopGlass v2.5.0 — Сетевая диагностика, Wi-Fi/BLE радар и SSH для Windows и macOS</title>
+  <meta name="description" content="HopGlass — кроссплатформенная портативная утилита сетевой диагностики, визуального MTR с картой мира, Wi-Fi/BLE радара с пеленгатором, проверки ТСПУ/DPI, спидтеста, оптимизации сети и SSH/RDP для Windows и macOS.">
+  <style>
+    :root {
+      --bg: #0b101b;
+      --bg-elev: #121929;
+      --bg-card: #161f33;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(96, 165, 250, 0.35);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-2: #0ea5e9;
+      --green: #10b981;
+      --code-bg: #090e18;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(900px 480px at 15% -10%, rgba(59, 130, 246, 0.22), transparent 60%),
+        radial-gradient(700px 420px at 88% 0%, rgba(14, 165, 233, 0.16), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
+      background: #161f33;
+    }
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .hero {
+      text-align: center;
+      padding: 52px 12px 36px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid var(--border-strong);
+      color: #93c5fd;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(32px, 5vw, 50px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+    }
+    .subtitle {
+      max-width: 720px;
+      margin: 0 auto 30px;
+      font-size: 17px;
+      color: var(--muted);
+    }
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(59, 130, 246, 0.32);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, var(--accent-hover), var(--accent)); }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover { border-color: #60a5fa; background: #1c2740; }
+    .btn small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 400;
+      opacity: 0.85;
+    }
+    .btn-text { text-align: left; line-height: 1.25; }
+
+    .mirrors {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .mirrors a { color: #93c5fd; }
+
+    section { margin-top: 48px; }
+    h2 {
+      font-size: 24px;
+      margin: 0 0 18px;
+      letter-spacing: -0.02em;
+    }
+    .grid-features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--text);
+    }
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .screenshots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .shot {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: zoom-in;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .shot:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .shot img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1320 / 840;
+      object-fit: cover;
+      background: #0d1322;
+    }
+    .shot figcaption {
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    pre, code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .code-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      overflow-x: auto;
+      color: #cbd5e1;
+      margin: 10px 0 0;
+    }
+    .sha-row {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12.5px;
+      word-break: break-all;
+    }
+    .sha-row strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 13px; }
+    .sha-row code { color: #93c5fd; }
+
+    ul.changelog {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    ul.changelog li { margin-bottom: 8px; }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: min(1200px, 96vw);
+      max-height: 90vh;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <img src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/internal/ui/assets/logo.png" alt="HopGlass Logo" onerror="this.style.display='none'">
+        <span>HopGlass</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Возможности</a>
+        <a href="#screenshots">Скриншоты</a>
+        <a href="#install">Установка и SHA-256</a>
+        <a href="https://github.com/johnwatson-bill/hopglass" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/johnwatson-bill/hopglass/releases" target="_blank" rel="noopener">Все релизы</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="pill">
+          <span class="pill-dot"></span>
+          <span>Версия <span id="ver-badge">v2.5.0</span> · <span id="ver-date">2026-12-07</span> · Open Source (MIT)</span>
+        </div>
+        <h1>Сетевая диагностика и Wi-Fi/BLE радар в одном файле</h1>
+        <p class="subtitle">
+          Быстрая портативная утилита на Go + Gio без установки и внешних зависимостей: 13 вкладок для диагностики маршрутов, радиоэфира, ТСПУ/DPI, скорости, TCP/DNS-стека и удалённого доступа по SSH/RDP/VNC для Windows и macOS.
+        </p>
+
+        <div class="cta-row">
+          <a id="gh-win" class="btn btn-primary" href="https://github.com/johnwatson-bill/hopglass/releases/download/v2.5.0/HopGlass-2.5.0-win64.exe">
+            <span class="btn-text">
+              Скачать для Windows
+              <small>Windows 10/11 (x64) · портативный .exe · GitHub Releases</small>
+            </span>
+          </a>
+          <a id="gh-mac" class="btn btn-secondary" href="https://github.com/johnwatson-bill/hopglass/releases/download/v2.5.0/HopGlass-2.5.0-macos-universal.dmg">
+            <span class="btn-text">
+              Скачать для macOS
+              <small>macOS 13+ Universal (M1–M4 + Intel) · .dmg · GitHub Releases</small>
+            </span>
+          </a>
+        </div>
+
+        <div class="mirrors">
+          <span>Зеркало на сервере обновлений:</span>
+          <a id="mirror-win" href="/hopglass/HopGlass-2.5.0-win64.exe">Windows .exe</a>
+          <span>·</span>
+          <a id="mirror-mac" href="/hopglass/HopGlass-2.5.0-macos-universal.dmg">macOS .dmg</a>
+          <span>·</span>
+          <a href="/hopglass/latest.json">latest.json</a>
+          <span>·</span>
+          <a id="gh-release" href="https://github.com/johnwatson-bill/hopglass/releases/tag/v2.5.0" target="_blank" rel="noopener">Страница релиза на GitHub</a>
+        </div>
+      </section>
+
+      <section id="features">
+        <h2>Что умеет HopGlass (13 инструментов)</h2>
+        <div class="grid-features">
+          <div class="card">
+            <h3>Монитор и внешний IP</h3>
+            <p>Живые графики трафика RX/TX, активные соединения по процессам, определение модели роутера и детектор Split-VPN.</p>
+          </div>
+          <div class="card">
+            <h3>Визуальный MTR с картой мира</h3>
+            <p>Офлайн-карта Natural Earth 110m, пакетный GeoIP, проверка скорости света, авто-диагноз маршрута и таймлайн на 120 раундов (P95).</p>
+          </div>
+          <div class="card">
+            <h3>Радар Wi-Fi / BLE и Пеленгатор</h3>
+            <p>Анализ 2.4/5/6 ГГц, разбор Information Elements, Bluetooth LE (44 бренда, AirTag/AirPods), детектор Evil Twin и поиск сигнала со звуком Гейгера.</p>
+          </div>
+          <div class="card">
+            <h3>Диагностика ТСПУ / DPI</h3>
+            <p>Проверка DNS/DoH, SNI-контроль, тест обрыва на 16 КБ, обнаружение заглушек провайдера и сверка через внешние узлы мира.</p>
+          </div>
+          <div class="card">
+            <h3>Спидтест и HTTP / SSL</h3>
+            <p>Встроенный спидтест (Яндекс + Cloudflare CDN) с историей, HTTP/TLS-инспектор редиректов и детальный чекер SSL-сертификатов.</p>
+          </div>
+          <div class="card">
+            <h3>SSH-терминал, LAN и Оптимизатор</h3>
+            <p>Встроенный VT100-терминал (поддержка htop/мыши/агентов ключей), LAN-сканер/WOL и безопасная настройка TCP/DNS с автобэкапом и откатом.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="screenshots">
+        <h2>Скриншоты интерфейса</h2>
+        <div class="screenshots">
+          <figure class="shot">
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/01-monitor.png" alt="Монитор трафика и внешний IP">
+            <figcaption>Монитор трафика, карточка внешнего IP и активные соединения</figcaption>
+          </figure>
+          <figure class="shot">
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/02-mtr-map.png" alt="Визуальный MTR с картой мира">
+            <figcaption>Визуальный MTR с интерактивной картой мира и диагнозом маршрута</figcaption>
+          </figure>
+          <figure class="shot">
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/03-wifi-radar.png" alt="Радар Wi-Fi и BLE">
+            <figcaption>Живой радар Wi-Fi / BLE и режим «Пеленгатор (Горячо / Холодно)»</figcaption>
+          </figure>
+          <figure class="shot">
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/04-speedtest.png" alt="Спидтест">
+            <figcaption>Встроенный спидтест с графиками скорости и постоянной историей</figcaption>
+          </figure>
+          <figure class="shot">
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/05-tspu.png" alt="Диагностика ТСПУ и DPI">
+            <figcaption>Пошаговая диагностика блокировок ТСПУ / DPI и внешняя проверка</figcaption>
+          </figure>
+          <figure class="shot">
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/06-remote.png" alt="Удалённый доступ SSH, RDP, VNC">
+            <figcaption>Менеджер серверов SSH / RDP / VNC и встроенный VT100-терминал</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="install">
+        <div class="two-col">
+          <div class="card">
+            <h2>Установка и первый запуск</h2>
+            <p><strong>Windows:</strong> скачайте <code>HopGlass-2.5.0-win64.exe</code> и запустите — установка не требуется. Для оптимизатора TCP/DNS и сырого MTR запустите от имени администратора.</p>
+            <p style="margin-top:12px;"><strong>macOS (Apple Silicon &amp; Intel):</strong> откройте <code>.dmg</code> и перетащите <strong>HopGlass.app</strong> в <em>Программы (Applications)</em>. Так как сборка open-source пока без платной подписи Apple Developer ID, при первом запуске снимите карантин Gatekeeper командой в Терминале:</p>
+            <pre class="code-box">xattr -cr /Applications/HopGlass.app</pre>
+            <p style="margin-top:10px; font-size:13px;">Для сканера Wi-Fi и BLE разрешите доступ к <em>Геолокации</em> и <em>Bluetooth</em> в Системных настройках macOS.</p>
+          </div>
+
+          <div class="card">
+            <h2>Контрольные суммы (SHA-256)</h2>
+            <p>Все бинарники собираются автоматически в GitHub Actions из открытого исходного кода. Встроенный апдейтер проверяет эти хэши перед установкой:</p>
+            <div class="sha-row">
+              <strong id="sha-win-name">HopGlass-2.5.0-win64.exe</strong>
+              <code id="sha-win">8a24bb7c19d659f2985d5cdaa59e1aee85ebfb5b3a38af004446018eb44592ac</code>
+            </div>
+            <div class="sha-row">
+              <strong id="sha-mac-name">HopGlass-2.5.0-macos-universal.dmg</strong>
+              <code id="sha-mac">7834fb276e6ec3f7bfd414487aca7cdbc1557caa99926506d6579355deac4a9c</code>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <h2>Что нового в <span id="changelog-ver">v2.5.0</span></h2>
+          <ul id="changelog-list" class="changelog">
+            <li>Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе: все 13 вкладок, нативные шрифты и тёмная/светлая тема AppKit, macOS Keychain + AES-256-GCM для паролей, нативный ICMP/MTR/Path MTU (DF), CoreWLAN (Wi-Fi радар и Information Elements), CoreBluetooth (BLE-радар и Пеленгатор), оптимизатор TCP/DNS (sysctl/networksetup с откатом), автообновления macOS (.dmg) и GitHub Actions сборка.</li>
+            <li>Добавлен визуальный MTR с интерактивной картой мира (Natural Earth 110m, офлайн), пакетным GeoIP, проверкой скорости света, авто-диагнозом маршрута и живым таймлайном на 120 раундов (P95).</li>
+            <li>Добавлена живая карта-радар Wi-Fi/BLE и режим «Пеленгатор (Горячо / Холодно)» со звуком Гейгера.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>HopGlass · Открытый исходный код под лицензией MIT</span>
+      <span>
+        <a href="https://github.com/johnwatson-bill/hopglass" target="_blank" rel="noopener">github.com/johnwatson-bill/hopglass</a>
+        ·
+        <a href="/hopglass/latest.json">API обновлений (latest.json)</a>
+      </span>
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <img id="lightbox-img" src="" alt="Увеличенный скриншот">
+  </div>
+
+  <script>
+    (function () {
+      var lb = document.getElementById('lightbox');
+      var lbImg = document.getElementById('lightbox-img');
+      document.querySelectorAll('.shot img').forEach(function (img) {
+        img.addEventListener('click', function () {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lb.classList.add('open');
+        });
+      });
+      lb.addEventListener('click', function () { lb.classList.remove('open'); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') lb.classList.remove('open');
+      });
+
+      fetch('/hopglass/latest.json', { cache: 'no-cache' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (m) {
+          if (!m || !m.version) return;
+          var v = String(m.version).replace(/^v/, '');
+          var tag = 'v' + v;
+          var ghBase = 'https://github.com/johnwatson-bill/hopglass/releases/download/' + tag + '/';
+          var winFile = (m.platforms && m.platforms.windows_amd64 && m.platforms.windows_amd64.filename) || ('HopGlass-' + v + '-win64.exe');
+          var macFile = (m.platforms && m.platforms.darwin_universal && m.platforms.darwin_universal.filename) || ('HopGlass-' + v + '-macos-universal.dmg');
+
+          document.getElementById('ver-badge').textContent = tag;
+          if (m.release_date) document.getElementById('ver-date').textContent = m.release_date;
+          document.getElementById('changelog-ver').textContent = tag;
+
+          document.getElementById('gh-win').href = ghBase + winFile;
+          document.getElementById('gh-mac').href = ghBase + macFile;
+          document.getElementById('gh-release').href = 'https://github.com/johnwatson-bill/hopglass/releases/tag/' + tag;
+
+          if (m.platforms && m.platforms.windows_amd64) {
+            if (m.platforms.windows_amd64.download_url) document.getElementById('mirror-win').href = m.platforms.windows_amd64.download_url;
+            if (m.platforms.windows_amd64.sha256) document.getElementById('sha-win').textContent = m.platforms.windows_amd64.sha256;
+            document.getElementById('sha-win-name').textContent = winFile;
+          }
+          if (m.platforms && m.platforms.darwin_universal) {
+            if (m.platforms.darwin_universal.download_url) document.getElementById('mirror-mac').href = m.platforms.darwin_universal.download_url;
+            if (m.platforms.darwin_universal.sha256) document.getElementById('sha-mac').textContent = m.platforms.darwin_universal.sha256;
+            document.getElementById('sha-mac-name').textContent = macFile;
+          }
+          if (Array.isArray(m.changelog) && m.changelog.length > 0) {
+            var ul = document.getElementById('changelog-list');
+            ul.innerHTML = '';
+            m.changelog.forEach(function (item) {
+              var li = document.createElement('li');
+              li.textContent = item;
+              ul.appendChild(li);
+            });
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

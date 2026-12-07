@@ -1,0 +1,23 @@
+{
+  "version": "2.5.0",
+  "release_date": "2026-12-07",
+  "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.0-win64.exe",
+  "sha256": "8a24bb7c19d659f2985d5cdaa59e1aee85ebfb5b3a38af004446018eb44592ac",
+  "platforms": {
+    "windows_amd64": {
+      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.0-win64.exe",
+      "sha256": "8a24bb7c19d659f2985d5cdaa59e1aee85ebfb5b3a38af004446018eb44592ac",
+      "filename": "HopGlass-2.5.0-win64.exe"
+    },
+    "darwin_universal": {
+      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.0-macos-universal.dmg",
+      "sha256": "7834fb276e6ec3f7bfd414487aca7cdbc1557caa99926506d6579355deac4a9c",
+      "filename": "HopGlass-2.5.0-macos-universal.dmg"
+    }
+  },
+  "changelog": [
+    "Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе: все 13 вкладок, нативные шрифты и тёмная/светлая тема AppKit, macOS Keychain + AES-256-GCM для паролей, нативный ICMP/MTR/Path MTU (DF), CoreWLAN (Wi-Fi радар и Information Elements), CoreBluetooth (BLE-радар и Пеленгатор), оптимизатор TCP/DNS (sysctl/networksetup с откатом), автообновления macOS (.dmg) и GitHub Actions сборка.",
+    "Добавлен визуальный MTR с интерактивной картой мира (Natural Earth 110m, офлайн), пакетным GeoIP, проверкой скорости света, авто-диагнозом маршрута и живым таймлайном на 120 раундов (P95).",
+    "Добавлена живая карта-радар Wi-Fi/BLE и режим «Пеленгатор (Горячо / Холодно)» со звуком Гейгера."
+  ]
+}

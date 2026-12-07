@@ -1,0 +1,132 @@
+name: Build & Release HopGlass (Windows + macOS Universal)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows x64 (CGO_ENABLED=0)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - name: Vet & unit tests (Windows)
+        shell: pwsh
+        run: |
+          $env:CGO_ENABLED = "0"
+          go vet ./...
+          go test -v -count=1 -timeout 90s ./internal/platform/... ./internal/ui/... ./internal/updater/... ./internal/settings/...
+          go test -v -count=1 -run "TestParseMacOS|TestBuildDarwin|TestMacOSParsers|TestParseICMPTimeExceededTCPKey|TestCleanHostInput|TestParsePuTTY|TestVTerm|TestParseWifiIEs|TestClassifyWifiDevice|TestAnalyzeChannels|TestEstimateWifiDistance|TestLookupBLE|TestParseBLE|TestEstimateBLE|TestBLEDeviceStore|TestAirspaceMonitor|TestSignalFinder|TestClassifyIPScope|TestHaversine|TestGreatCircle|TestFindLongJump|TestComputePercentile95|TestHopRouteChange|TestDiagnoseMTRRoute|TestFormatISPReport|TestResolveIPv4Offline" ./internal/netcore
+
+      - name: Cross-check macOS packages from Windows
+        shell: pwsh
+        run: |
+          $env:GOOS = "darwin"
+          $env:GOARCH = "arm64"
+          $env:CGO_ENABLED = "0"
+          go vet ./internal/platform/... ./internal/netcore/... ./internal/settings/... ./internal/updater/...
+          go build ./internal/platform/... ./internal/netcore/... ./internal/settings/... ./internal/updater/...
+
+      - name: Build HopGlass.exe
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
+          $ver = (Select-String -Path .\cmd\hopglass\buildinfo.go -Pattern 'Version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          Copy-Item -Force .\dist\HopGlass.exe ".\dist\HopGlass-$ver-win64.exe"
+          Copy-Item -Force .\server-templates\latest.json .\dist\latest-win.json
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HopGlass-windows-x64
+          path: |
+            dist/HopGlass-*-win64.exe
+            dist/latest-win.json
+
+  macos:
+    name: macOS Universal (Apple Silicon + Intel)
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - name: Vet & unit tests (macOS)
+        run: |
+          CGO_ENABLED=1 go vet ./...
+          CGO_ENABLED=1 go test -v -count=1 -timeout 90s ./internal/platform/... ./internal/ui/... ./internal/updater/... ./internal/settings/...
+          CGO_ENABLED=1 go test -v -count=1 -run "TestParseMacOS|TestBuildDarwin|TestMacOSParsers|TestParseICMPTimeExceededTCPKey|TestCleanHostInput|TestParsePuTTY|TestVTerm|TestParseWifiIEs|TestClassifyWifiDevice|TestAnalyzeChannels|TestEstimateWifiDistance|TestLookupBLE|TestParseBLE|TestEstimateBLE|TestBLEDeviceStore|TestAirspaceMonitor|TestSignalFinder|TestClassifyIPScope|TestHaversine|TestGreatCircle|TestFindLongJump|TestComputePercentile95|TestHopRouteChange|TestDiagnoseMTRRoute|TestFormatISPReport|TestResolveIPv4Offline" ./internal/netcore
+
+      - name: Build HopGlass.app + Universal DMG
+        run: |
+          chmod +x ./scripts/build_macos.sh
+          ./scripts/build_macos.sh
+          cp ./server-templates/latest.json ./dist/latest-mac.json
+
+      - name: Upload macOS Universal artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HopGlass-macos-universal
+          path: |
+            dist/HopGlass-*-macos-universal.dmg
+            dist/latest-mac.json
+
+  release:
+    name: Publish GitHub Release (Windows + macOS)
+    needs: [ windows, macos ]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: HopGlass-windows-x64
+          path: release-files
+
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: HopGlass-macos-universal
+          path: release-files
+
+      - name: Merge unified latest.json (Windows + macOS SHA-256)
+        run: |
+          python3 - <<'PY'
+          import json
+          with open("release-files/latest-win.json", encoding="utf-8") as f:
+              win = json.load(f)
+          with open("release-files/latest-mac.json", encoding="utf-8") as f:
+              mac = json.load(f)
+          win.setdefault("platforms", {})["darwin_universal"] = mac["platforms"]["darwin_universal"]
+          with open("release-files/latest.json", "w", encoding="utf-8") as f:
+              json.dump(win, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PY
+          rm -f release-files/latest-win.json release-files/latest-mac.json
+          ls -la release-files
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.5.0' }}
+          generate_release_notes: true
+          files: |
+            release-files/HopGlass-*-win64.exe
+            release-files/HopGlass-*-macos-universal.dmg
+            release-files/latest.json

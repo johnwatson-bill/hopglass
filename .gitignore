@@ -1,0 +1,36 @@
+# Build outputs & generated binary resources
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.syso
+
+# Go caches and vendor
+/vendor/
+go.work
+go.work.sum
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+*.log
+
+# Local workspace tooling & dev notes
+.agents/*
+/AGENTS.md
+/.scratch/
+.superpowers/
+/CODING_STANDARDS.md
+/docs/agents/
+/docs/traceability.md
+/docs/coverage-gate.md
+
+# Office temp lock files
+~$*
