@@ -303,3 +303,67 @@ func TestHiDPISegmentedControlAndChartsHeight(t *testing.T) {
 		}
 	}
 }
+
+func TestWifiTabLocationBlockedBannerVsFullCardNoPanic(t *testing.T) {
+	a := &App{
+		theme:           NewTheme(true),
+		cfg:             settings.Default(),
+		selectedIfIndex: -1,
+	}
+	wt := newWifiTab()
+	defer wt.stop()
+
+	var ops op.Ops
+	router := new(input.Router)
+	sz := image.Pt(1100, 720)
+
+	// Case 1: LocationBlocked with 0 APs & disconnected -> renders full blocking card without panic
+	wt.mu.Lock()
+	wt.status = &netcore.WifiStatus{
+		Available:       true,
+		LocationBlocked: true,
+		Error:           "Location blocked",
+	}
+	wt.mu.Unlock()
+
+	ops.Reset()
+	gtx := layout.Context{
+		Ops:         &ops,
+		Constraints: layout.Exact(sz),
+		Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
+		Source:      router.Source(),
+	}
+	if d := wt.layout(gtx, a); d.Size.X <= 0 || d.Size.Y <= 0 {
+		t.Fatalf("full LocationBlocked card dims = %v, want non-zero", d.Size)
+	}
+
+	// Case 2: LocationBlocked with redacted APs (macOS before Location toggle) -> renders top banner + analyzer tabs
+	wt.mu.Lock()
+	wt.status = &netcore.WifiStatus{
+		Available:       true,
+		Connected:       true,
+		LocationBlocked: true,
+		RSSI:            -52,
+		CurrentChannel:  36,
+		CurrentBand:     "5 GHz",
+		APs: []netcore.WifiAP{
+			{SSID: "<Скрытая сеть>", BSSID: "CH36-1", Channel: 36, Band: "5 GHz", RSSI: -52, SignalPct: 90, ChannelWidthMHz: 80},
+		},
+		Error: "SSID/BSSID redacted",
+	}
+	wt.mu.Unlock()
+
+	for _, sub := range []int{0, 1, 2} {
+		wt.subIdx = sub
+		ops.Reset()
+		gtx = layout.Context{
+			Ops:         &ops,
+			Constraints: layout.Exact(sz),
+			Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
+			Source:      router.Source(),
+		}
+		if d := wt.layout(gtx, a); d.Size != sz {
+			t.Fatalf("subIdx=%d LocationBlocked banner layout dims = %v, want %v", sub, d.Size, sz)
+		}
+	}
+}

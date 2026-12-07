@@ -4,7 +4,7 @@ package netcore
 
 /*
 #cgo CFLAGS: -x objective-c -fobjc-arc
-#cgo LDFLAGS: -framework CoreWLAN -framework Foundation
+#cgo LDFLAGS: -framework CoreWLAN -framework CoreLocation -framework Foundation
 #include "wifi_darwin.h"
 */
 import "C"
@@ -14,6 +14,12 @@ import (
 	"strings"
 	"unsafe"
 )
+
+// RequestWifiLocationPermission triggers the macOS CoreLocation prompt so HopGlass appears
+// in System Settings -> Privacy & Security -> Location Services.
+func RequestWifiLocationPermission() {
+	C.hopglass_wifi_request_location_auth()
+}
 
 // ScanWiFi queries macOS CoreWLAN and computes channel congestion, IE telemetry & recommendations.
 func ScanWiFi(triggerActiveScan bool) WifiStatus {

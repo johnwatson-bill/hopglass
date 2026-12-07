@@ -27,6 +27,9 @@ const (
 	wlanIntfStateConnected          = 1
 )
 
+// RequestWifiLocationPermission is a no-op on Windows (Location Services is controlled via ms-settings).
+func RequestWifiLocationPermission() {}
+
 type wlanInterfaceInfo struct {
 	InterfaceGuid        windows.GUID
 	InterfaceDescription [256]uint16

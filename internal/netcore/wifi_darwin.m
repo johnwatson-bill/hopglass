@@ -1,8 +1,57 @@
 #import <Foundation/Foundation.h>
 #import <CoreWLAN/CoreWLAN.h>
+#import <CoreLocation/CoreLocation.h>
 #include <stdlib.h>
 #include <string.h>
 #include "wifi_darwin.h"
+
+@interface HopGlassLocationDelegate : NSObject <CLLocationManagerDelegate>
+@end
+
+@implementation HopGlassLocationDelegate
+
+- (void)locationManagerDidChangeAuthorization:(CLLocationManager *)manager {
+    if (manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) {
+        [manager stopUpdatingLocation];
+    }
+}
+
+- (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations {
+    (void)locations;
+    [manager stopUpdatingLocation];
+}
+
+- (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error {
+    (void)error;
+    [manager stopUpdatingLocation];
+}
+
+@end
+
+static HopGlassLocationDelegate *gLocDelegate = nil;
+static CLLocationManager *gLocManager = nil;
+
+// hopglass_wifi_request_location_auth triggers macOS CoreLocation authorization on the main runloop.
+// Without a retained CLLocationManager call, macOS 14+ redacts CoreWLAN SSID/BSSID and never registers
+// the app in System Settings -> Privacy & Security -> Location Services.
+void hopglass_wifi_request_location_auth(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        @autoreleasepool {
+            if (gLocDelegate == nil) {
+                gLocDelegate = [[HopGlassLocationDelegate alloc] init];
+            }
+            if (gLocManager == nil) {
+                gLocManager = [[CLLocationManager alloc] init];
+                gLocManager.delegate = gLocDelegate;
+                gLocManager.desiredAccuracy = kCLLocationAccuracyReduced;
+            }
+            if (gLocManager.authorizationStatus == kCLAuthorizationStatusNotDetermined) {
+                [gLocManager requestWhenInUseAuthorization];
+                [gLocManager startUpdatingLocation];
+            }
+        }
+    });
+}
 
 static char *dupNSString(NSString *s) {
     if (s == nil) {
@@ -58,6 +107,9 @@ static int detectNetworkSecurity(CWNetwork *net) {
 }
 
 HopGlassWifiScanResult *hopglass_wifi_scan(int trigger_active) {
+    // Ensure macOS registers HopGlass in Location Services and prompts once for Wi-Fi SSID/BSSID access.
+    hopglass_wifi_request_location_auth();
+
     @autoreleasepool {
         HopGlassWifiScanResult *res = (HopGlassWifiScanResult *)calloc(1, sizeof(HopGlassWifiScanResult));
         if (res == NULL) {

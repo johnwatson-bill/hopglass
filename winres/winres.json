@@ -11,7 +11,7 @@
       "0409": {
         "identity": {
           "name": "HopGlass",
-          "version": "2.5.0.0"
+          "version": "2.5.1.0"
         },
         "description": "HopGlass Network Diagnostics Utility",
         "minimum-os": "win10",
@@ -35,20 +35,20 @@
     "#1": {
       "0000": {
         "fixed": {
-          "file_version": "2.5.0.0",
-          "product_version": "2.5.0.0"
+          "file_version": "2.5.1.0",
+          "product_version": "2.5.1.0"
         },
         "info": {
           "0409": {
             "Comments": "Portable network diagnostics & remote tools suite for Windows 10/11",
             "CompanyName": "HopGlass",
             "FileDescription": "HopGlass Network Diagnostics",
-            "FileVersion": "2.5.0.0",
+            "FileVersion": "2.5.1.0",
             "InternalName": "HopGlass",
             "LegalCopyright": "Copyright (c) 2026 HopGlass",
             "OriginalFilename": "HopGlass.exe",
             "ProductName": "HopGlass",
-            "ProductVersion": "2.5.0"
+            "ProductVersion": "2.5.1"
           }
         }
       }

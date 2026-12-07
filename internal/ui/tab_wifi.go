@@ -375,9 +375,14 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 	}
 	if t.openLocBtn.Clicked(gtx) {
 		if platform.IsMacOS() {
-			_ = platform.OpenURL("x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")
+			netcore.RequestWifiLocationPermission()
+			go func() {
+				_ = platform.OpenURL("x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")
+			}()
 		} else {
-			_ = platform.OpenURL("ms-settings:privacy-location")
+			go func() {
+				_ = platform.OpenURL("ms-settings:privacy-location")
+			}()
 		}
 	}
 	if t.liveBtn.Clicked(gtx) {
@@ -395,7 +400,7 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 		})
 	}
 
-	if st.LocationBlocked {
+	if st.LocationBlocked && len(st.APs) == 0 && !st.Connected {
 		return GlassCard(gtx, p, unit.Dp(20), func(gtx C) D {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 				layout.Rigid(func(gtx C) D {
@@ -444,6 +449,35 @@ func (t *wifiTab) layout(gtx C, a *App) D {
 	}
 
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		// Non-blocking warning banner when macOS masks SSID/BSSID until Location Services is enabled
+		layout.Rigid(func(gtx C) D {
+			if !st.LocationBlocked {
+				return D{}
+			}
+			return layout.Inset{Bottom: unit.Dp(10)}.Layout(gtx, func(gtx C) D {
+				return GlassCard(gtx, p, unit.Dp(12), func(gtx C) D {
+					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+						layout.Flexed(1, func(gtx C) D {
+							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+								layout.Rigid(func(gtx C) D {
+									return Label(gtx, th, unit.Sp(12.5), font.Bold, p.Amber,
+										"Имена Wi-Fi сетей (SSID) и MAC-адреса (BSSID) скрыты системой до включения геолокации")
+								}),
+								layout.Rigid(layout.Spacer{Height: unit.Dp(2)}.Layout),
+								layout.Rigid(func(gtx C) D {
+									return Label(gtx, th, unit.Sp(11.5), font.Normal, p.TextMuted,
+										"Разрешите доступ HopGlass в «Службах геолокации» и нажмите «Повторить скан» — каналы, уровень сигнала и BLE-радар уже доступны ниже.")
+								}),
+							)
+						}),
+						layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
+						layout.Rigid(func(gtx C) D {
+							return CompactButton(gtx, th, &t.openLocBtn, "Открыть геолокацию", BtnPrimary)
+						}),
+					)
+				})
+			})
+		}),
 		// Top Mode Switcher Bar
 		layout.Rigid(func(gtx C) D {
 			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,

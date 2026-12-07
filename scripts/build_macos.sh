@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="2.5.0"
+VERSION="2.5.1"
 BUILD_DATE="$(date -u +%Y-%m-%d)"
 GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
 
@@ -68,7 +68,7 @@ fi
 
 # Ad-hoc codesign so macOS TCC (Location/Bluetooth permissions) can bind to the bundle cleanly
 if command -v codesign >/dev/null 2>&1; then
-  codesign --force --deep --sign - "$APP_DIR" || true
+  codesign --force --deep --sign - --identifier info.pcheck.hopglass "$APP_DIR" || true
 fi
 
 echo "=== 4. Create Universal DMG ($DMG_NAME) ==="

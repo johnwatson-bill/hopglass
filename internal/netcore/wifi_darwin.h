@@ -34,6 +34,7 @@ typedef struct {
     int ap_count;
 } HopGlassWifiScanResult;
 
+void hopglass_wifi_request_location_auth(void);
 HopGlassWifiScanResult *hopglass_wifi_scan(int trigger_active);
 void hopglass_wifi_free(HopGlassWifiScanResult *res);
 
