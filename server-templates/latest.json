@@ -2,16 +2,16 @@
   "version": "2.6.0",
   "release_date": "2026-12-07",
   "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.6.0-win64.exe",
-  "sha256": "53a773b12ee0ab33cc99b9091826e0a6e368367ad9dd0f69e2d18cfb6750c9ac",
+  "sha256": "93e26365d754f682f42b0cf01cecd483e32b001440e216cd053e5eb113190c0f",
   "platforms": {
     "windows_amd64": {
       "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.6.0-win64.exe",
-      "sha256": "53a773b12ee0ab33cc99b9091826e0a6e368367ad9dd0f69e2d18cfb6750c9ac",
+      "sha256": "93e26365d754f682f42b0cf01cecd483e32b001440e216cd053e5eb113190c0f",
       "filename": "HopGlass-2.6.0-win64.exe"
     },
     "darwin_universal": {
       "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.6.0-macos-universal.dmg",
-      "sha256": "pending_release_build",
+      "sha256": "f7dd784bcecd19f4acd4222ac178eb0dca0d3e416e0b22cccc2d4771962a6fb9",
       "filename": "HopGlass-2.6.0-macos-universal.dmg"
     }
   },

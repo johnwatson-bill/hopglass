@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HopGlass v2.5.1 — Сетевая диагностика, Wi-Fi/BLE радар и SSH для Windows и macOS</title>
+  <title>HopGlass v2.6.0 — Сетевая диагностика, Wi-Fi/BLE радар и SSH для Windows и macOS</title>
   <meta name="description" content="HopGlass — кроссплатформенная портативная утилита сетевой диагностики, визуального MTR с картой мира, Wi-Fi/BLE радара с пеленгатором, проверки ТСПУ/DPI, спидтеста, оптимизации сети и SSH/RDP для Windows и macOS.">
   <style>
     :root {
@@ -346,7 +346,7 @@
       <section class="hero">
         <div class="pill">
           <span class="pill-dot"></span>
-          <span><span data-i18n="ver_label">Версия</span> <span id="ver-badge">v2.5.1</span> · <span id="ver-date">2026-12-07</span> · Open Source (MIT)</span>
+          <span><span data-i18n="ver_label">Версия</span> <span id="ver-badge">v2.6.0</span> · <span id="ver-date">2026-12-07</span> · Open Source (MIT)</span>
         </div>
         <h1 data-i18n="hero_title">Сетевая диагностика и Wi-Fi/BLE радар в одном файле</h1>
         <p class="subtitle" data-i18n="hero_sub">
@@ -354,13 +354,13 @@
         </p>
 
         <div class="cta-row">
-          <a id="gh-win" class="btn btn-primary" href="https://github.com/johnwatson-bill/hopglass/releases/download/v2.5.1/HopGlass-2.5.1-win64.exe">
+          <a id="gh-win" class="btn btn-primary" href="https://github.com/johnwatson-bill/hopglass/releases/download/v2.6.0/HopGlass-2.6.0-win64.exe">
             <span class="btn-text">
               <span data-i18n="btn_win">Скачать для Windows</span>
               <small data-i18n="btn_win_sub">Windows 10/11 (x64) · портативный .exe · GitHub Releases</small>
             </span>
           </a>
-          <a id="gh-mac" class="btn btn-secondary" href="https://github.com/johnwatson-bill/hopglass/releases/download/v2.5.1/HopGlass-2.5.1-macos-universal.dmg">
+          <a id="gh-mac" class="btn btn-secondary" href="https://github.com/johnwatson-bill/hopglass/releases/download/v2.6.0/HopGlass-2.6.0-macos-universal.dmg">
             <span class="btn-text">
               <span data-i18n="btn_mac">Скачать для macOS</span>
               <small data-i18n="btn_mac_sub">macOS 13+ Universal (M1–M4 + Intel) · .dmg · GitHub Releases</small>
@@ -370,13 +370,13 @@
 
         <div class="mirrors">
           <span data-i18n="mirror_label">Зеркало на сервере обновлений:</span>
-          <a id="mirror-win" href="/hopglass/HopGlass-2.5.1-win64.exe">Windows .exe</a>
+          <a id="mirror-win" href="/hopglass/HopGlass-2.6.0-win64.exe">Windows .exe</a>
           <span>·</span>
-          <a id="mirror-mac" href="/hopglass/HopGlass-2.5.1-macos-universal.dmg">macOS .dmg</a>
+          <a id="mirror-mac" href="/hopglass/HopGlass-2.6.0-macos-universal.dmg">macOS .dmg</a>
           <span>·</span>
           <a href="/hopglass/latest.json">latest.json</a>
           <span>·</span>
-          <a id="gh-release" href="https://github.com/johnwatson-bill/hopglass/releases/tag/v2.5.1" target="_blank" rel="noopener" data-i18n="gh_release">Страница релиза на GitHub</a>
+          <a id="gh-release" href="https://github.com/johnwatson-bill/hopglass/releases/tag/v2.6.0" target="_blank" rel="noopener" data-i18n="gh_release">Страница релиза на GitHub</a>
         </div>
       </section>
 
@@ -444,7 +444,7 @@
         <div class="two-col">
           <div class="card">
             <h2 data-i18n="inst_heading">Установка и первый запуск</h2>
-            <p id="inst-win"><strong>Windows:</strong> скачайте <code>HopGlass-2.5.1-win64.exe</code> и запустите — установка не требуется. Для оптимизатора TCP/DNS и сырого MTR запустите от имени администратора.</p>
+            <p id="inst-win"><strong>Windows:</strong> скачайте <code>HopGlass-2.6.0-win64.exe</code> и запустите — установка не требуется. Для оптимизатора TCP/DNS и сырого MTR запустите от имени администратора.</p>
             <p id="inst-mac" style="margin-top:12px;"><strong>macOS (Apple Silicon &amp; Intel):</strong> откройте <code>.dmg</code> и перетащите <strong>HopGlass.app</strong> в <em>Программы (Applications)</em>. Так как сборка open-source пока без платной подписи Apple Developer ID, при первом запуске снимите карантин Gatekeeper командой в Терминале:</p>
             <pre class="code-box">xattr -cr /Applications/HopGlass.app</pre>
             <p data-i18n="inst_mac_perm" style="margin-top:10px; font-size:13px;">Для сканера Wi-Fi и BLE разрешите доступ к <em>Геолокации</em> и <em>Bluetooth</em> в Системных настройках macOS.</p>
@@ -454,12 +454,12 @@
             <h2 data-i18n="sha_heading">Контрольные суммы (SHA-256)</h2>
             <p data-i18n="sha_sub">Все бинарники собираются автоматически в GitHub Actions из открытого исходного кода. Встроенный апдейтер проверяет эти хэши перед установкой:</p>
             <div class="sha-row">
-              <strong id="sha-win-name">HopGlass-2.5.1-win64.exe</strong>
-              <code id="sha-win">ed4bb9b58f473c4eaadb2878c510f19b0b9915b7e87b96664f96aef531031e41</code>
+              <strong id="sha-win-name">HopGlass-2.6.0-win64.exe</strong>
+              <code id="sha-win">93e26365d754f682f42b0cf01cecd483e32b001440e216cd053e5eb113190c0f</code>
             </div>
             <div class="sha-row">
-              <strong id="sha-mac-name">HopGlass-2.5.1-macos-universal.dmg</strong>
-              <code id="sha-mac">4ed41802ef8d09156f168f229839ca6a005ac1ed9cdbcc856892fc6ec1d7117f</code>
+              <strong id="sha-mac-name">HopGlass-2.6.0-macos-universal.dmg</strong>
+              <code id="sha-mac">f7dd784bcecd19f4acd4222ac178eb0dca0d3e416e0b22cccc2d4771962a6fb9</code>
             </div>
           </div>
         </div>
@@ -467,12 +467,12 @@
 
       <section>
         <div class="card">
-          <h2><span data-i18n="chg_heading">Что нового в</span> <span id="changelog-ver">v2.5.1</span></h2>
+          <h2><span data-i18n="chg_heading">Что нового в</span> <span id="changelog-ver">v2.6.0</span></h2>
           <ul id="changelog-list" class="changelog">
-            <li>macOS Wi-Fi: добавлен нативный запрос CoreLocation (CLLocationManager) на главном потоке, чтобы HopGlass автоматически запрашивал разрешение и появлялся в «Системные настройки → Конфиденциальность и безопасность → Службы геолокации»; при скрытых SSID анализатор каналов, уровень сигнала и BLE-радар больше не блокируются целиком.</li>
-            <li>Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе: все 13 вкладок, нативные шрифты и тёмная/светлая тема AppKit, macOS Keychain + AES-256-GCM для паролей, нативный ICMP/MTR/Path MTU (DF), CoreWLAN (Wi-Fi радар и Information Elements), CoreBluetooth (BLE-радар и Пеленгатор), оптимизатор TCP/DNS (sysctl/networksetup с откатом), автообновления macOS (.dmg) и GitHub Actions сборка.</li>
-            <li>Добавлен визуальный MTR с интерактивной картой мира (Natural Earth 110m, офлайн), пакетным GeoIP, проверкой скорости света, авто-диагнозом маршрута и живым таймлайном на 120 раундов (P95).</li>
-            <li>Добавлена живая карта-радар Wi-Fi/BLE и режим «Пеленгатор (Горячо / Холодно)» со звуком Гейгера.</li>
+            <li>Полная мультиязычность RU / EN: автоматическое определение языка ОС (Windows Win32 и macOS AppleLanguages), мгновенный переключатель Auto | RU | EN в боковой панели без перезапуска, перевод всех 13 вкладок, вердиктов диагностики, автообновлений и документации.</li>
+            <li>macOS Wi-Fi: нативный запрос CoreLocation (CLLocationManager) на главном потоке для автоматической регистрации в «Службах геолокации» и неблокирующий баннер при скрытых SSID.</li>
+            <li>Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе с Windows 10/11 x64.</li>
+            <li>Визуальный Advanced MTR с офлайн-картой мира, живая карта-радар Wi-Fi/BLE и режим «Пеленгатор (Горячо / Холодно)» со звуком Гейгера.</li>
           </ul>
         </div>
       </section>
@@ -495,7 +495,7 @@
   <script>
     (function () {
       var STORAGE_KEY = 'hopglass_site_lang';
-      var currentVersion = '2.5.1';
+      var currentVersion = '2.6.0';
       var remoteChangelogRU = null;
       var remoteChangelogEN = null;
 
@@ -545,10 +545,10 @@
           footer_left: 'HopGlass · Открытый исходный код под лицензией MIT',
           footer_api: 'API обновлений (latest.json)',
           changelog: [
-            'macOS Wi-Fi: добавлен нативный запрос CoreLocation (CLLocationManager) на главном потоке, чтобы HopGlass автоматически запрашивал разрешение и появлялся в «Системные настройки → Конфиденциальность и безопасность → Службы геолокации»; при скрытых SSID анализатор каналов, уровень сигнала и BLE-радар больше не блокируются целиком.',
-            'Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе: все 13 вкладок, нативные шрифты и тёмная/светлая тема AppKit, macOS Keychain + AES-256-GCM для паролей, нативный ICMP/MTR/Path MTU (DF), CoreWLAN (Wi-Fi радар и Information Elements), CoreBluetooth (BLE-радар и Пеленгатор), оптимизатор TCP/DNS (sysctl/networksetup с откатом), автообновления macOS (.dmg) и GitHub Actions сборка.',
-            'Добавлен визуальный MTR с интерактивной картой мира (Natural Earth 110m, офлайн), пакетным GeoIP, проверкой скорости света, авто-диагнозом маршрута и живым таймлайном на 120 раундов (P95).',
-            'Добавлена живая карта-радар Wi-Fi/BLE и режим «Пеленгатор (Горячо / Холодно)» со звуком Гейгера.'
+            'Полная мультиязычность RU / EN: автоматическое определение языка ОС (Windows Win32 и macOS AppleLanguages), мгновенный переключатель Auto | RU | EN в боковой панели без перезапуска, перевод всех 13 вкладок, вердиктов диагностики, автообновлений и документации.',
+            'macOS Wi-Fi: нативный запрос CoreLocation (CLLocationManager) на главном потоке для автоматической регистрации в «Службах геолокации» и неблокирующий баннер при скрытых SSID.',
+            'Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе с Windows 10/11 x64.',
+            'Визуальный Advanced MTR с офлайн-картой мира, живая карта-радар Wi-Fi/BLE и режим «Пеленгатор (Горячо / Холодно)» со звуком Гейгера.'
           ]
         },
         en: {
@@ -596,10 +596,10 @@
           footer_left: 'HopGlass · Open Source under the MIT License',
           footer_api: 'Update API (latest.json)',
           changelog: [
-            'macOS Wi-Fi: added native CoreLocation (CLLocationManager) authorization on the main runloop so macOS prompts for permission and registers HopGlass in System Settings → Privacy & Security → Location Services; when SSIDs are redacted, spectrum channels, signal strength, and BLE radar remain accessible below a non-blocking banner.',
-            'Full macOS Universal support (Apple Silicon M1–M4 + Intel) on a single shared codebase: all 13 tabs, native AppKit dark/light theme, macOS Keychain + AES-256-GCM secret storage, native ICMP/MTR/Path MTU (DF), CoreWLAN, CoreBluetooth, sysctl/networksetup optimizer with rollback, macOS .dmg auto-updater, and GitHub Actions CI.',
-            'Visual MTR with offline Natural Earth 110m world map, batch GeoIP, speed-of-light check, route auto-diagnosis, and 120-round live P95 timeline.',
-            'Live Wi-Fi / BLE radar map and Hot/Cold Signal Finder with Geiger counter audio.'
+            'Full RU / EN localization: automatic OS language detection (Windows Win32 & macOS AppleLanguages), instant Auto | RU | EN sidebar switcher with no restart required, and translated UI across all 13 tabs, diagnostic verdicts, updater, and bilingual docs.',
+            'macOS Wi-Fi: native main-runloop CoreLocation (CLLocationManager) authorization so HopGlass registers in System Settings -> Privacy & Security -> Location Services, plus a non-blocking banner when SSIDs are redacted.',
+            'Full macOS Universal support (Apple Silicon M1–M4 + Intel) on a single shared codebase alongside Windows 10/11 x64.',
+            'Visual Advanced MTR with offline world map, live Wi-Fi/BLE proximity radar, and Hot/Cold Signal Finder with Geiger counter audio.'
           ]
         }
       };
