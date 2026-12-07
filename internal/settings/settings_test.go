@@ -3,6 +3,7 @@ package settings
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"hopglass/internal/i18n"
@@ -78,5 +79,19 @@ func TestLanguageSettingDefaultRoundtripAndMigration(t *testing.T) {
 	gotCorrupt := Load()
 	if gotCorrupt.Language != i18n.ModeAuto {
 		t.Fatalf("corrupt settings Language = %q, want %q", gotCorrupt.Language, i18n.ModeAuto)
+	}
+
+	// 6. Save normalizes invalid/untrimmed Language directly on disk (raw JSON check)
+	cfgDirty := Default()
+	cfgDirty.Language = "bad_lang"
+	if err := Save(cfgDirty); err != nil {
+		t.Fatalf("Save(dirty) error: %v", err)
+	}
+	rawBytes, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatalf("ReadFile after Save(dirty): %v", err)
+	}
+	if !strings.Contains(string(rawBytes), `"language": "auto"`) {
+		t.Fatalf("raw settings.json did not normalize invalid language to auto: %s", string(rawBytes))
 	}
 }

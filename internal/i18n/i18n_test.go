@@ -50,6 +50,11 @@ func TestParseLocaleTag(t *testing.T) {
 		{in: "C", want: ""},
 		{in: "POSIX", want: ""},
 		{in: "C.UTF-8", want: ""},
+		{in: "x", want: ""},
+		{in: "abcd", want: ""},
+		{in: "12", want: ""},
+		{in: "r1-RU", want: ""},
+		{in: ".UTF-8", want: ""},
 	}
 	for _, tc := range cases {
 		if got := ParseLocaleTag(tc.in); got != tc.want {
@@ -98,6 +103,11 @@ func TestParseAppleLanguages(t *testing.T) {
 			name: "corrupt_error_message",
 			raw:  "2026-12-07 defaults[123]: The domain/default pair of (kCFPreferencesAnyApplication, AppleLanguages) does not exist",
 			want: "",
+		},
+		{
+			name: "skip_invalid_first_token_to_ru",
+			raw:  "(\"invalid\", \"12\", \"ru-RU\")",
+			want: LangRU,
 		},
 	}
 	for _, tc := range cases {
