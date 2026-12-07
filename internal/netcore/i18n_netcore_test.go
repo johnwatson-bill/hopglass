@@ -196,6 +196,41 @@ func TestI18nNetcoreLanguageSwitching(t *testing.T) {
 		if got := (SSHAgentSummary{OpenSSHRunning: true, OpenSSHKeys: 2}).SummaryText(); got != "OpenSSH: 2 keys (auto)" {
 			t.Fatalf("[EN] SSHAgentSummary.SummaryText() = %q", got)
 		}
+		if got := (SSHAgentSummary{OpenSSHRunning: true, OpenSSHKeys: 1}).SummaryText(); got != "OpenSSH: 1 key (auto)" {
+			t.Fatalf("[EN] singular SSHAgentSummary.SummaryText() = %q", got)
+		}
+		if got := (SSHAgentSummary{}).SummaryText(); got != "SSH agent not running" {
+			t.Fatalf("[EN] empty SSHAgentSummary.SummaryText() = %q", got)
+		}
+		if got := WifiDeviceClass("CustomClass").Label(); got != "CustomClass" {
+			t.Fatalf("[EN] unknown WifiDeviceClass.Label() = %q, want CustomClass", got)
+		}
+		if got := BLEDeviceClass("CustomBLE").Label(); got != "CustomBLE" {
+			t.Fatalf("[EN] unknown BLEDeviceClass.Label() = %q, want CustomBLE", got)
+		}
+		customDNS := DNSPreset{ID: "custom", Name: "Corp DNS", Desc: "Internal"}
+		if got := customDNS.LocalizedName(); got != "Corp DNS" {
+			t.Fatalf("[EN] custom DNSPreset.LocalizedName() = %q, want Corp DNS", got)
+		}
+		if got := customDNS.LocalizedDesc(); got != "Internal" {
+			t.Fatalf("[EN] custom DNSPreset.LocalizedDesc() = %q, want Internal", got)
+		}
+
+		// Positional format check for TSPU TCP compare & macOS DNS apply templates
+		i18n.SetMode(i18n.ModeRU)
+		if got := i18n.Tf("Через «%[1]s» порт %[2]d открыт!", "Port %[2]d open via %[1]q!", "WireGuard", 443); got != "Через «WireGuard» порт 443 открыт!" {
+			t.Fatalf("[RU] positional TSPU format = %q", got)
+		}
+		if got := i18n.Tf("Для «%[1]s» установлен %[2]s (%[3]s, %[4]s) и кэш DNS очищен", "Set %[2]s (%[3]s, %[4]s) for %[1]q and flushed DNS cache", "Wi-Fi", "Cloudflare DNS", "1.1.1.1", "1.0.0.1"); got != "Для «Wi-Fi» установлен Cloudflare DNS (1.1.1.1, 1.0.0.1) и кэш DNS очищен" {
+			t.Fatalf("[RU] positional DNS apply format = %q", got)
+		}
+		i18n.SetMode(i18n.ModeEN)
+		if got := i18n.Tf("Через «%[1]s» порт %[2]d открыт!", "Port %[2]d open via %[1]q!", "WireGuard", 443); got != `Port 443 open via "WireGuard"!` {
+			t.Fatalf("[EN] positional TSPU format = %q", got)
+		}
+		if got := i18n.Tf("Для «%[1]s» установлен %[2]s (%[3]s, %[4]s) и кэш DNS очищен", "Set %[2]s (%[3]s, %[4]s) for %[1]q and flushed DNS cache", "Wi-Fi", "Cloudflare DNS", "1.1.1.1", "1.0.0.1"); got != `Set Cloudflare DNS (1.1.1.1, 1.0.0.1) for "Wi-Fi" and flushed DNS cache` {
+			t.Fatalf("[EN] positional DNS apply format = %q", got)
+		}
 
 		repSample := SSLCheckResult{
 			Host:    "example.com",

@@ -167,6 +167,8 @@ func (t *speedtestTab) layout(gtx C, a *App) D {
 						msg := snap.PhaseText
 						if snap.Error != "" {
 							msg = snap.Error
+						} else if !snap.Running && snap.Phase == netcore.SpeedIdle {
+							msg = i18n.T("Готов к замеру скорости", "Ready to run speedtest")
 						} else if snap.Running && snap.CurrentMbps > 0 {
 							msg = i18n.Tf("%s  (текущая: %.1f Mbps)", "%s  (current: %.1f Mbps)", snap.PhaseText, snap.CurrentMbps)
 						}

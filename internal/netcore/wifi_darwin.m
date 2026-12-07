@@ -119,7 +119,7 @@ HopGlassWifiScanResult *hopglass_wifi_scan(int trigger_active) {
         CWWiFiClient *client = [CWWiFiClient sharedWiFiClient];
         CWInterface *iface = [client interface];
         if (iface == nil) {
-            res->error_msg = strdup("Wi-Fi адаптер не найден на этом Mac.");
+            // Leave error_msg NULL so Go layer (wifi_darwin.go) populates a localized RU/EN message.
             return res;
         }
 

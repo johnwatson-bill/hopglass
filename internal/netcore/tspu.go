@@ -1600,11 +1600,11 @@ func runTSPUCompareStage(ctx context.Context, ipStr string, parsed ParsedTSPUTar
 	default:
 		conn, err := dialTSPUConn(cCtx, targetIP, parsed.Port, cmpBind, 5*time.Second)
 		if err != nil {
-			return TSPUStageError, i18n.Tf("Через «%s» порт %d тоже недоступен", "Port %d also unreachable via %q", parsed.Port, cmpBind.InterfaceName), shortErr(err)
+			return TSPUStageError, i18n.Tf("Через «%[1]s» порт %[2]d тоже недоступен", "Port %[2]d also unreachable via %[1]q", cmpBind.InterfaceName, parsed.Port), shortErr(err)
 		}
 		_ = conn.Close()
 		sig.CompareOK = true
-		return TSPUStageOK, i18n.Tf("Через «%s» порт %d открыт!", "Port %d open via %q!", parsed.Port, cmpBind.InterfaceName), i18n.T("Подключение прошло по альтернативному адаптеру.", "Connection succeeded via alternative adapter.")
+		return TSPUStageOK, i18n.Tf("Через «%[1]s» порт %[2]d открыт!", "Port %[2]d open via %[1]q!", cmpBind.InterfaceName, parsed.Port), i18n.T("Подключение прошло по альтернативному адаптеру.", "Connection succeeded via alternative adapter.")
 	}
 }
 

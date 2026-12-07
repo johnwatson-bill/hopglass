@@ -56,9 +56,10 @@ type dnsNetTab struct {
 	whoisList    widget.List
 
 	// Subnet Calculator
-	cidrEd  widget.Editor
-	cidrBtn widget.Clickable
-	cidrRes netcore.SubnetInfo
+	cidrEd   widget.Editor
+	cidrBtn  widget.Clickable
+	cidrRes  netcore.SubnetInfo
+	cidrLang string
 
 	// Interfaces & Routing
 	routeFamIdx int // 0 All, 1 IPv4, 2 IPv6
@@ -88,6 +89,7 @@ func newDNSNetTab() *dnsNetTab {
 	t.cidrEd.Submit = true
 	t.cidrEd.SetText("192.168.1.42/24")
 	t.cidrRes = netcore.CalculateSubnet("192.168.1.42/24")
+	t.cidrLang = i18n.Current()
 
 	t.dnsList.Axis = layout.Vertical
 	t.whoisList.Axis = layout.Vertical
@@ -442,6 +444,10 @@ func (t *dnsNetTab) layoutSubnetPage(gtx C, th *Theme) D {
 		t.cidrRes = netcore.CalculateSubnet(t.cidrEd.Text())
 	}
 
+	if curLang := i18n.Current(); t.cidrLang != curLang {
+		t.cidrRes = netcore.CalculateSubnet(t.cidrEd.Text())
+		t.cidrLang = curLang
+	}
 	r := t.cidrRes
 	kv := func(label, val string) layout.FlexChild {
 		return layout.Rigid(func(gtx C) D {

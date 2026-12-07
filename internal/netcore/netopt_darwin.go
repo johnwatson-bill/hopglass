@@ -168,7 +168,7 @@ func ApplyAdapterDNS(ctx context.Context, ifIndex uint32, preset DNSPreset) (str
 	if preset.AutoDHCP {
 		return i18n.Tf("DNS для «%s» переключён на Авто (DHCP) и кэш очищен", "DNS for %q switched to Auto (DHCP) and cache flushed", svc), nil
 	}
-	return i18n.Tf("Для «%s» установлен %s (%s, %s) и кэш DNS очищен", "Set %s (%s, %s) for %q and flushed DNS cache", svc, preset.LocalizedName(), preset.Primary, preset.Secondary), nil
+	return i18n.Tf("Для «%[1]s» установлен %[2]s (%[3]s, %[4]s) и кэш DNS очищен", "Set %[2]s (%[3]s, %[4]s) for %[1]q and flushed DNS cache", svc, preset.LocalizedName(), preset.Primary, preset.Secondary), nil
 }
 
 // FlushWindowsDNSCache clears the macOS DNS resolver cache (mDNSResponder).

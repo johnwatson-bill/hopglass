@@ -1085,7 +1085,7 @@ func (t *remoteTab) layoutSSH(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D { return CompactButton(gtx, th, &t.sshTermBtn, termLbl, BtnSecondary) }),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 					layout.Flexed(1, func(gtx C) D { return D{} }),
-					layout.Rigid(func(gtx C) D { return Badge(gtx, th, formatSSHAgentSummary(t.sshAgentSummary), agentBg, agentFg) }),
+					layout.Rigid(func(gtx C) D { return Badge(gtx, th, t.sshAgentSummary.SummaryText(), agentBg, agentFg) }),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						return CompactButton(gtx, th, &t.sshAgentRefBtn, i18n.T("Обновить", "Refresh"), BtnGhost)
@@ -1476,27 +1476,4 @@ func localizeRemoteStatus(status string) string {
 		return i18n.T("Отключено", "Disconnected")
 	}
 	return status
-}
-
-func formatSSHAgentSummary(s netcore.SSHAgentSummary) string {
-	if !i18n.IsEnglish() {
-		return s.SummaryText()
-	}
-	enKeysWord := func(n int) string {
-		if n == 1 {
-			return "key"
-		}
-		return "keys"
-	}
-	var parts []string
-	if s.PageantRunning {
-		parts = append(parts, fmt.Sprintf("Pageant: %d %s (auto)", s.PageantKeys, enKeysWord(s.PageantKeys)))
-	}
-	if s.OpenSSHRunning {
-		parts = append(parts, fmt.Sprintf("OpenSSH: %d %s (auto)", s.OpenSSHKeys, enKeysWord(s.OpenSSHKeys)))
-	}
-	if len(parts) == 0 {
-		return "No SSH agent"
-	}
-	return strings.Join(parts, " · ")
 }

@@ -225,7 +225,7 @@ func (t *portMTUTab) layout(gtx C, a *App) D {
 					layout.Rigid(func(gtx C) D {
 						return TextInput(gtx, th, &t.portHostEd, i18n.T("Хост или IP (например: 1.1.1.1)", "Host or IP (e.g. 1.1.1.1)"), true)
 					}),
-					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+					layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 					layout.Rigid(func(gtx C) D {
 						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 							layout.Flexed(1, func(gtx C) D {

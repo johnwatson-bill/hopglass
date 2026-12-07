@@ -1375,7 +1375,7 @@ func (t *wifiTab) layoutRadar(gtx C, a *App, st *netcore.WifiStatus, liveRunning
 								bleMsg = bleSt.Error
 								bleMsgCol = p.Amber
 							} else if bleSt.Available {
-								bleMsg = i18n.Tf("Bluetooth BLE: %s (найдено %d)", "Bluetooth BLE: %s (%d found)", bleSt.StatusText, len(bleSt.Devices))
+								bleMsg = i18n.Tf("Bluetooth BLE: %s (найдено %d)", "Bluetooth BLE: %s (%d found)", bleMsg, len(bleSt.Devices))
 								if bleSt.Running {
 									bleMsgCol = bleCol
 								}

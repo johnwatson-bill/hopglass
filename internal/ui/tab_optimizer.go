@@ -232,7 +232,7 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		if i < len(t.dnsBtns) && t.dnsBtns[i].Clicked(gtx) {
 			preset := pr
 			ifIdx := a.currentBinding().IfIndex
-			presetName, _ := localizedDNSPreset(preset)
+			presetName := preset.LocalizedName()
 			t.runAsyncAction(a, i18n.T("Применение ", "Applying ")+presetName, func(ctx context.Context) (string, error) {
 				msg, err := netcore.ApplyAdapterDNS(ctx, ifIdx, preset)
 				if err == nil {
@@ -471,7 +471,8 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 				for i, pr := range netcore.BuiltinDNSPresets {
 					idx := i
 					preset := pr
-					presetName, presetDesc := localizedDNSPreset(preset)
+					presetName := preset.LocalizedName()
+					presetDesc := preset.LocalizedDesc()
 					rows = append(rows, layout.Rigid(func(gtx C) D {
 						ipPair := i18n.T("DHCP (от роутера)", "DHCP (from router)")
 						if !preset.AutoDHCP {
@@ -596,31 +597,6 @@ func (t *optimizerTab) layout(gtx C, a *App) D {
 		}
 		return layout.Inset{Bottom: bottom}.Layout(gtx, sections[i])
 	})
-}
-
-func localizedDNSPreset(pr netcore.DNSPreset) (string, string) {
-	switch pr.ID {
-	case "dhcp":
-		return i18n.T("Авто (DHCP роутера)", "Auto (Router DHCP)"),
-			i18n.T("Получать DNS автоматически от роутера/провайдера", "Obtain DNS automatically from router / ISP")
-	case "yandex":
-		return i18n.T("Яндекс DNS", "Yandex DNS"),
-			i18n.T("Быстрый базовый DNS по РФ и СНГ", "Fast DNS for Russia & CIS")
-	case "cloudflare":
-		return "Cloudflare DNS",
-			i18n.T("Минимальный пинг по миру, без фильтрации", "Lowest global latency, unfiltered")
-	case "google":
-		return "Google Public DNS",
-			i18n.T("Надёжный глобальный DNS", "Reliable global public DNS")
-	case "quad9":
-		return i18n.T("Quad9 (защита)", "Quad9 (Security)"),
-			i18n.T("Блокирует фишинг и вредоносные домены", "Blocks phishing and malicious domains")
-	case "adguard":
-		return "AdGuard DNS",
-			i18n.T("Блокировка рекламы и трекеров на уровне DNS", "DNS-level ad and tracker blocking")
-	default:
-		return pr.Name, pr.Desc
-	}
 }
 
 var _ = color.NRGBA{}
