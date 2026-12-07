@@ -2,6 +2,9 @@ package ui
 
 import (
 	"image"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"gioui.org/io/input"
@@ -185,5 +188,74 @@ func TestLanguageSwitcherUpdatesModeAndPersists(t *testing.T) {
 	}
 	if loaded := settings.Load(); loaded.Language != i18n.ModeAuto {
 		t.Fatalf("persisted language = %q, want %q", loaded.Language, i18n.ModeAuto)
+	}
+
+	// Table check for langModeToIndex and langIndexToMode boundaries
+	modeIdxCases := []struct {
+		mode string
+		idx  int
+	}{
+		{i18n.ModeAuto, 0},
+		{i18n.ModeRU, 1},
+		{i18n.ModeEN, 2},
+		{"", 0},
+		{"fr", 0},
+	}
+	for _, tc := range modeIdxCases {
+		if got := langModeToIndex(tc.mode); got != tc.idx {
+			t.Errorf("langModeToIndex(%q) = %d, want %d", tc.mode, got, tc.idx)
+		}
+	}
+	idxModeCases := []struct {
+		idx  int
+		mode string
+	}{
+		{-1, i18n.ModeAuto},
+		{0, i18n.ModeAuto},
+		{1, i18n.ModeRU},
+		{2, i18n.ModeEN},
+		{3, i18n.ModeAuto},
+	}
+	for _, tc := range idxModeCases {
+		if got := langIndexToMode(tc.idx); got != tc.mode {
+			t.Errorf("langIndexToMode(%d) = %q, want %q", tc.idx, got, tc.mode)
+		}
+	}
+
+	// Invalid mode input & repeated idempotent call
+	a.applyLanguageMode("fr")
+	if i18n.Mode() != i18n.ModeAuto || a.langIdx != 0 {
+		t.Fatalf("invalid mode should normalize to auto/0, got mode=%q idx=%d", i18n.Mode(), a.langIdx)
+	}
+	a.applyLanguageMode(i18n.ModeEN)
+	a.applyLanguageMode(i18n.ModeEN)
+	if i18n.Mode() != i18n.ModeEN || a.langIdx != 2 {
+		t.Fatalf("repeated EN switch failed: mode=%q idx=%d", i18n.Mode(), a.langIdx)
+	}
+
+	// Save failure path: replace settings.json with a directory so os.WriteFile fails, then recover
+	cfgDir, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatalf("UserConfigDir: %v", err)
+	}
+	settingsFile := filepath.Join(cfgDir, "HopGlass", "settings.json")
+	_ = os.Remove(settingsFile)
+	if err := os.MkdirAll(settingsFile, 0o755); err != nil {
+		t.Fatalf("MkdirAll blocker: %v", err)
+	}
+	a.applyLanguageMode(i18n.ModeEN)
+	if !strings.HasPrefix(a.settingsSaveErr, "Failed to save settings:") {
+		t.Fatalf("expected EN save error prefix, got %q", a.settingsSaveErr)
+	}
+	a.applyLanguageMode(i18n.ModeRU)
+	if !strings.HasPrefix(a.settingsSaveErr, "Ошибка сохранения настроек:") {
+		t.Fatalf("expected RU save error prefix, got %q", a.settingsSaveErr)
+	}
+	if err := os.Remove(settingsFile); err != nil {
+		t.Fatalf("Remove blocker: %v", err)
+	}
+	a.applyLanguageMode(i18n.ModeRU)
+	if a.settingsSaveErr != "" {
+		t.Fatalf("expected settingsSaveErr to clear after recovery, got %q", a.settingsSaveErr)
 	}
 }

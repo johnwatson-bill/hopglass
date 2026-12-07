@@ -458,7 +458,11 @@ func (a *App) triggerUpdateCheck(manual bool) {
 			a.updStatus = res.Message
 		} else if res.Unreachable {
 			if manual {
-				a.updStatus = i18n.T("Сервер обновлений недоступен", "Update server unreachable")
+				msg := res.Message
+				if msg == "" {
+					msg = i18n.T("Сервер обновлений недоступен", "Update server unreachable")
+				}
+				a.updStatus = msg
 			}
 		} else if manual {
 			a.updStatus = res.Message
@@ -704,6 +708,7 @@ func (a *App) layoutSidebar(gtx C) D {
 	a.mu.Lock()
 	updStatus := a.updStatus
 	updChecking := a.updChecking
+	saveErr := a.settingsSaveErr
 	a.mu.Unlock()
 
 	adminLbl := "Standard"
@@ -833,6 +838,14 @@ func (a *App) layoutSidebar(gtx C) D {
 						return d
 					}),
 				)
+			}),
+			layout.Rigid(func(gtx C) D {
+				if saveErr == "" {
+					return D{}
+				}
+				return layout.Inset{Top: unit.Dp(4)}.Layout(gtx, func(gtx C) D {
+					return Label(gtx, th, unit.Sp(10), font.Normal, p.Red, saveErr)
+				})
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(7)}.Layout),
 			layout.Rigid(func(gtx C) D {

@@ -191,12 +191,25 @@ func TestUpdaterLocalizedMessagesAndChangelog(t *testing.T) {
 		t.Fatalf("EN unreachable msg = %q", res.Message)
 	}
 
-	// 3. DownloadAndVerify empty URL error localization
+	// 3. DownloadAndVerify error localization (empty URL, non-200 status, SHA-256 mismatch)
 	if err := DownloadAndVerify(context.Background(), "", "", filepath.Join(t.TempDir(), "x")); err == nil || !strings.Contains(err.Error(), "empty download_url") {
 		t.Fatalf("EN empty download_url err = %v", err)
 	}
+	if err := DownloadAndVerify(context.Background(), srv.URL+"/fail", "", filepath.Join(t.TempDir(), "x")); err == nil || !strings.Contains(err.Error(), "server returned status 500") {
+		t.Fatalf("EN HTTP 500 err = %v", err)
+	}
+	if err := DownloadAndVerify(context.Background(), srv.URL+"/ok", "0000000000000000000000000000000000000000000000000000000000000000", filepath.Join(t.TempDir(), "x")); err == nil || !strings.Contains(err.Error(), "SHA-256 checksum mismatch") {
+		t.Fatalf("EN SHA mismatch err = %v", err)
+	}
+
 	i18n.SetMode(i18n.ModeRU)
 	if err := DownloadAndVerify(context.Background(), "", "", filepath.Join(t.TempDir(), "x")); err == nil || !strings.Contains(err.Error(), "пустой download_url") {
 		t.Fatalf("RU empty download_url err = %v", err)
+	}
+	if err := DownloadAndVerify(context.Background(), srv.URL+"/fail", "", filepath.Join(t.TempDir(), "x")); err == nil || !strings.Contains(err.Error(), "сервер вернул статус 500") {
+		t.Fatalf("RU HTTP 500 err = %v", err)
+	}
+	if err := DownloadAndVerify(context.Background(), srv.URL+"/ok", "0000000000000000000000000000000000000000000000000000000000000000", filepath.Join(t.TempDir(), "x")); err == nil || !strings.Contains(err.Error(), "контрольная сумма SHA-256 не совпала") {
+		t.Fatalf("RU SHA mismatch err = %v", err)
 	}
 }
