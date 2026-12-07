@@ -69,13 +69,39 @@
     }
     .nav-links {
       display: flex;
-      gap: 18px;
+      gap: 16px;
       align-items: center;
       font-size: 14px;
       flex-wrap: wrap;
     }
     .nav-links a { color: var(--muted); }
     .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .lang-btn:hover { color: var(--text); }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
 
     .hero {
       text-align: center;
@@ -303,11 +329,16 @@
         <span>HopGlass</span>
       </a>
       <nav class="nav-links">
-        <a href="#features">Возможности</a>
-        <a href="#screenshots">Скриншоты</a>
-        <a href="#install">Установка и SHA-256</a>
+        <a href="#features" data-i18n="nav_features">Возможности</a>
+        <a href="#screenshots" data-i18n="nav_screenshots">Скриншоты</a>
+        <a href="#install" data-i18n="nav_install">Установка и SHA-256</a>
         <a href="https://github.com/johnwatson-bill/hopglass" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/johnwatson-bill/hopglass/releases" target="_blank" rel="noopener">Все релизы</a>
+        <a href="https://github.com/johnwatson-bill/hopglass/releases" target="_blank" rel="noopener" data-i18n="nav_releases">Все релизы</a>
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn" data-lang-mode="auto" title="System language">Auto</button>
+          <button type="button" class="lang-btn" data-lang-mode="ru">RU</button>
+          <button type="button" class="lang-btn" data-lang-mode="en">EN</button>
+        </div>
       </nav>
     </header>
 
@@ -315,96 +346,96 @@
       <section class="hero">
         <div class="pill">
           <span class="pill-dot"></span>
-          <span>Версия <span id="ver-badge">v2.5.1</span> · <span id="ver-date">2026-12-07</span> · Open Source (MIT)</span>
+          <span><span data-i18n="ver_label">Версия</span> <span id="ver-badge">v2.5.1</span> · <span id="ver-date">2026-12-07</span> · Open Source (MIT)</span>
         </div>
-        <h1>Сетевая диагностика и Wi-Fi/BLE радар в одном файле</h1>
-        <p class="subtitle">
+        <h1 data-i18n="hero_title">Сетевая диагностика и Wi-Fi/BLE радар в одном файле</h1>
+        <p class="subtitle" data-i18n="hero_sub">
           Быстрая портативная утилита на Go + Gio без установки и внешних зависимостей: 13 вкладок для диагностики маршрутов, радиоэфира, ТСПУ/DPI, скорости, TCP/DNS-стека и удалённого доступа по SSH/RDP/VNC для Windows и macOS.
         </p>
 
         <div class="cta-row">
           <a id="gh-win" class="btn btn-primary" href="https://github.com/johnwatson-bill/hopglass/releases/download/v2.5.1/HopGlass-2.5.1-win64.exe">
             <span class="btn-text">
-              Скачать для Windows
-              <small>Windows 10/11 (x64) · портативный .exe · GitHub Releases</small>
+              <span data-i18n="btn_win">Скачать для Windows</span>
+              <small data-i18n="btn_win_sub">Windows 10/11 (x64) · портативный .exe · GitHub Releases</small>
             </span>
           </a>
           <a id="gh-mac" class="btn btn-secondary" href="https://github.com/johnwatson-bill/hopglass/releases/download/v2.5.1/HopGlass-2.5.1-macos-universal.dmg">
             <span class="btn-text">
-              Скачать для macOS
-              <small>macOS 13+ Universal (M1–M4 + Intel) · .dmg · GitHub Releases</small>
+              <span data-i18n="btn_mac">Скачать для macOS</span>
+              <small data-i18n="btn_mac_sub">macOS 13+ Universal (M1–M4 + Intel) · .dmg · GitHub Releases</small>
             </span>
           </a>
         </div>
 
         <div class="mirrors">
-          <span>Зеркало на сервере обновлений:</span>
+          <span data-i18n="mirror_label">Зеркало на сервере обновлений:</span>
           <a id="mirror-win" href="/hopglass/HopGlass-2.5.1-win64.exe">Windows .exe</a>
           <span>·</span>
           <a id="mirror-mac" href="/hopglass/HopGlass-2.5.1-macos-universal.dmg">macOS .dmg</a>
           <span>·</span>
           <a href="/hopglass/latest.json">latest.json</a>
           <span>·</span>
-          <a id="gh-release" href="https://github.com/johnwatson-bill/hopglass/releases/tag/v2.5.1" target="_blank" rel="noopener">Страница релиза на GitHub</a>
+          <a id="gh-release" href="https://github.com/johnwatson-bill/hopglass/releases/tag/v2.5.1" target="_blank" rel="noopener" data-i18n="gh_release">Страница релиза на GitHub</a>
         </div>
       </section>
 
       <section id="features">
-        <h2>Что умеет HopGlass (13 инструментов)</h2>
+        <h2 data-i18n="feat_heading">Что умеет HopGlass (13 инструментов)</h2>
         <div class="grid-features">
           <div class="card">
-            <h3>Монитор и внешний IP</h3>
-            <p>Живые графики трафика RX/TX, активные соединения по процессам, определение модели роутера и детектор Split-VPN.</p>
+            <h3 data-i18n="f1_t">Монитор и внешний IP</h3>
+            <p data-i18n="f1_d">Живые графики трафика RX/TX, активные соединения по процессам, определение модели роутера и детектор Split-VPN.</p>
           </div>
           <div class="card">
-            <h3>Визуальный MTR с картой мира</h3>
-            <p>Офлайн-карта Natural Earth 110m, пакетный GeoIP, проверка скорости света, авто-диагноз маршрута и таймлайн на 120 раундов (P95).</p>
+            <h3 data-i18n="f2_t">Визуальный MTR с картой мира</h3>
+            <p data-i18n="f2_d">Офлайн-карта Natural Earth 110m, пакетный GeoIP, проверка скорости света, авто-диагноз маршрута и таймлайн на 120 раундов (P95).</p>
           </div>
           <div class="card">
-            <h3>Радар Wi-Fi / BLE и Пеленгатор</h3>
-            <p>Анализ 2.4/5/6 ГГц, разбор Information Elements, Bluetooth LE (44 бренда, AirTag/AirPods), детектор Evil Twin и поиск сигнала со звуком Гейгера.</p>
+            <h3 data-i18n="f3_t">Радар Wi-Fi / BLE и Пеленгатор</h3>
+            <p data-i18n="f3_d">Анализ 2.4/5/6 ГГц, разбор Information Elements, Bluetooth LE (44 бренда, AirTag/AirPods), детектор Evil Twin и поиск сигнала со звуком Гейгера.</p>
           </div>
           <div class="card">
-            <h3>Диагностика ТСПУ / DPI</h3>
-            <p>Проверка DNS/DoH, SNI-контроль, тест обрыва на 16 КБ, обнаружение заглушек провайдера и сверка через внешние узлы мира.</p>
+            <h3 data-i18n="f4_t">Диагностика ТСПУ / DPI</h3>
+            <p data-i18n="f4_d">Проверка DNS/DoH, SNI-контроль, тест обрыва на 16 КБ, обнаружение заглушек провайдера и сверка через внешние узлы мира.</p>
           </div>
           <div class="card">
-            <h3>Спидтест и HTTP / SSL</h3>
-            <p>Встроенный спидтест (Яндекс + Cloudflare CDN) с историей, HTTP/TLS-инспектор редиректов и детальный чекер SSL-сертификатов.</p>
+            <h3 data-i18n="f5_t">Спидтест и HTTP / SSL</h3>
+            <p data-i18n="f5_d">Встроенный спидтест (Яндекс + Cloudflare CDN) с историей, HTTP/TLS-инспектор редиректов и детальный чекер SSL-сертификатов.</p>
           </div>
           <div class="card">
-            <h3>SSH-терминал, LAN и Оптимизатор</h3>
-            <p>Встроенный VT100-терминал (поддержка htop/мыши/агентов ключей), LAN-сканер/WOL и безопасная настройка TCP/DNS с автобэкапом и откатом.</p>
+            <h3 data-i18n="f6_t">SSH-терминал, LAN и Оптимизатор</h3>
+            <p data-i18n="f6_d">Встроенный VT100-терминал (поддержка htop/мыши/агентов ключей), LAN-сканер/WOL и безопасная настройка TCP/DNS с автобэкапом и откатом.</p>
           </div>
         </div>
       </section>
 
       <section id="screenshots">
-        <h2>Скриншоты интерфейса</h2>
+        <h2 data-i18n="shots_heading">Скриншоты интерфейса</h2>
         <div class="screenshots">
           <figure class="shot">
-            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/01-monitor.png" alt="Монитор трафика и внешний IP">
-            <figcaption>Монитор трафика, карточка внешнего IP и активные соединения</figcaption>
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/01-monitor.png" alt="Traffic Monitor and Public IP">
+            <figcaption data-i18n="s1">Монитор трафика, карточка внешнего IP и активные соединения</figcaption>
           </figure>
           <figure class="shot">
-            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/02-mtr-map.png" alt="Визуальный MTR с картой мира">
-            <figcaption>Визуальный MTR с интерактивной картой мира и диагнозом маршрута</figcaption>
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/02-mtr-map.png" alt="Visual MTR World Map">
+            <figcaption data-i18n="s2">Визуальный MTR с интерактивной картой мира и диагнозом маршрута</figcaption>
           </figure>
           <figure class="shot">
-            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/03-wifi-radar.png" alt="Радар Wi-Fi и BLE">
-            <figcaption>Живой радар Wi-Fi / BLE и режим «Пеленгатор (Горячо / Холодно)»</figcaption>
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/03-wifi-radar.png" alt="Wi-Fi and BLE Radar">
+            <figcaption data-i18n="s3">Живой радар Wi-Fi / BLE и режим «Пеленгатор (Горячо / Холодно)»</figcaption>
           </figure>
           <figure class="shot">
-            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/04-speedtest.png" alt="Спидтест">
-            <figcaption>Встроенный спидтест с графиками скорости и постоянной историей</figcaption>
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/04-speedtest.png" alt="Speedtest">
+            <figcaption data-i18n="s4">Встроенный спидтест с графиками скорости и постоянной историей</figcaption>
           </figure>
           <figure class="shot">
-            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/05-tspu.png" alt="Диагностика ТСПУ и DPI">
-            <figcaption>Пошаговая диагностика блокировок ТСПУ / DPI и внешняя проверка</figcaption>
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/05-tspu.png" alt="DPI and TSPU Diagnostics">
+            <figcaption data-i18n="s5">Пошаговая диагностика блокировок ТСПУ / DPI и внешняя проверка</figcaption>
           </figure>
           <figure class="shot">
-            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/06-remote.png" alt="Удалённый доступ SSH, RDP, VNC">
-            <figcaption>Менеджер серверов SSH / RDP / VNC и встроенный VT100-терминал</figcaption>
+            <img loading="lazy" src="https://raw.githubusercontent.com/johnwatson-bill/hopglass/main/docs/screenshots/06-remote.png" alt="SSH, RDP, VNC Remote Access">
+            <figcaption data-i18n="s6">Менеджер серверов SSH / RDP / VNC и встроенный VT100-терминал</figcaption>
           </figure>
         </div>
       </section>
@@ -412,16 +443,16 @@
       <section id="install">
         <div class="two-col">
           <div class="card">
-            <h2>Установка и первый запуск</h2>
-            <p><strong>Windows:</strong> скачайте <code>HopGlass-2.5.1-win64.exe</code> и запустите — установка не требуется. Для оптимизатора TCP/DNS и сырого MTR запустите от имени администратора.</p>
-            <p style="margin-top:12px;"><strong>macOS (Apple Silicon &amp; Intel):</strong> откройте <code>.dmg</code> и перетащите <strong>HopGlass.app</strong> в <em>Программы (Applications)</em>. Так как сборка open-source пока без платной подписи Apple Developer ID, при первом запуске снимите карантин Gatekeeper командой в Терминале:</p>
+            <h2 data-i18n="inst_heading">Установка и первый запуск</h2>
+            <p id="inst-win"><strong>Windows:</strong> скачайте <code>HopGlass-2.5.1-win64.exe</code> и запустите — установка не требуется. Для оптимизатора TCP/DNS и сырого MTR запустите от имени администратора.</p>
+            <p id="inst-mac" style="margin-top:12px;"><strong>macOS (Apple Silicon &amp; Intel):</strong> откройте <code>.dmg</code> и перетащите <strong>HopGlass.app</strong> в <em>Программы (Applications)</em>. Так как сборка open-source пока без платной подписи Apple Developer ID, при первом запуске снимите карантин Gatekeeper командой в Терминале:</p>
             <pre class="code-box">xattr -cr /Applications/HopGlass.app</pre>
-            <p style="margin-top:10px; font-size:13px;">Для сканера Wi-Fi и BLE разрешите доступ к <em>Геолокации</em> и <em>Bluetooth</em> в Системных настройках macOS.</p>
+            <p data-i18n="inst_mac_perm" style="margin-top:10px; font-size:13px;">Для сканера Wi-Fi и BLE разрешите доступ к <em>Геолокации</em> и <em>Bluetooth</em> в Системных настройках macOS.</p>
           </div>
 
           <div class="card">
-            <h2>Контрольные суммы (SHA-256)</h2>
-            <p>Все бинарники собираются автоматически в GitHub Actions из открытого исходного кода. Встроенный апдейтер проверяет эти хэши перед установкой:</p>
+            <h2 data-i18n="sha_heading">Контрольные суммы (SHA-256)</h2>
+            <p data-i18n="sha_sub">Все бинарники собираются автоматически в GitHub Actions из открытого исходного кода. Встроенный апдейтер проверяет эти хэши перед установкой:</p>
             <div class="sha-row">
               <strong id="sha-win-name">HopGlass-2.5.1-win64.exe</strong>
               <code id="sha-win">ed4bb9b58f473c4eaadb2878c510f19b0b9915b7e87b96664f96aef531031e41</code>
@@ -436,7 +467,7 @@
 
       <section>
         <div class="card">
-          <h2>Что нового в <span id="changelog-ver">v2.5.1</span></h2>
+          <h2><span data-i18n="chg_heading">Что нового в</span> <span id="changelog-ver">v2.5.1</span></h2>
           <ul id="changelog-list" class="changelog">
             <li>macOS Wi-Fi: добавлен нативный запрос CoreLocation (CLLocationManager) на главном потоке, чтобы HopGlass автоматически запрашивал разрешение и появлялся в «Системные настройки → Конфиденциальность и безопасность → Службы геолокации»; при скрытых SSID анализатор каналов, уровень сигнала и BLE-радар больше не блокируются целиком.</li>
             <li>Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе: все 13 вкладок, нативные шрифты и тёмная/светлая тема AppKit, macOS Keychain + AES-256-GCM для паролей, нативный ICMP/MTR/Path MTU (DF), CoreWLAN (Wi-Fi радар и Information Elements), CoreBluetooth (BLE-радар и Пеленгатор), оптимизатор TCP/DNS (sysctl/networksetup с откатом), автообновления macOS (.dmg) и GitHub Actions сборка.</li>
@@ -448,21 +479,196 @@
     </main>
 
     <footer>
-      <span>HopGlass · Открытый исходный код под лицензией MIT</span>
+      <span data-i18n="footer_left">HopGlass · Открытый исходный код под лицензией MIT</span>
       <span>
         <a href="https://github.com/johnwatson-bill/hopglass" target="_blank" rel="noopener">github.com/johnwatson-bill/hopglass</a>
         ·
-        <a href="/hopglass/latest.json">API обновлений (latest.json)</a>
+        <a href="/hopglass/latest.json" data-i18n="footer_api">API обновлений (latest.json)</a>
       </span>
     </footer>
   </div>
 
   <div class="lightbox" id="lightbox" aria-hidden="true">
-    <img id="lightbox-img" src="" alt="Увеличенный скриншот">
+    <img id="lightbox-img" src="" alt="Screenshot preview">
   </div>
 
   <script>
     (function () {
+      var STORAGE_KEY = 'hopglass_site_lang';
+      var currentVersion = '2.5.1';
+      var remoteChangelogRU = null;
+
+      var I18N = {
+        ru: {
+          title: 'HopGlass {ver} — Сетевая диагностика, Wi-Fi/BLE радар и SSH для Windows и macOS',
+          nav_features: 'Возможности',
+          nav_screenshots: 'Скриншоты',
+          nav_install: 'Установка и SHA-256',
+          nav_releases: 'Все релизы',
+          ver_label: 'Версия',
+          hero_title: 'Сетевая диагностика и Wi-Fi/BLE радар в одном файле',
+          hero_sub: 'Быстрая портативная утилита на Go + Gio без установки и внешних зависимостей: 13 вкладок для диагностики маршрутов, радиоэфира, ТСПУ/DPI, скорости, TCP/DNS-стека и удалённого доступа по SSH/RDP/VNC для Windows и macOS.',
+          btn_win: 'Скачать для Windows',
+          btn_win_sub: 'Windows 10/11 (x64) · портативный .exe · GitHub Releases',
+          btn_mac: 'Скачать для macOS',
+          btn_mac_sub: 'macOS 13+ Universal (M1–M4 + Intel) · .dmg · GitHub Releases',
+          mirror_label: 'Зеркало на сервере обновлений:',
+          gh_release: 'Страница релиза на GitHub',
+          feat_heading: 'Что умеет HopGlass (13 инструментов)',
+          f1_t: 'Монитор и внешний IP',
+          f1_d: 'Живые графики трафика RX/TX, активные соединения по процессам, определение модели роутера и детектор Split-VPN.',
+          f2_t: 'Визуальный MTR с картой мира',
+          f2_d: 'Офлайн-карта Natural Earth 110m, пакетный GeoIP, проверка скорости света, авто-диагноз маршрута и таймлайн на 120 раундов (P95).',
+          f3_t: 'Радар Wi-Fi / BLE и Пеленгатор',
+          f3_d: 'Анализ 2.4/5/6 ГГц, разбор Information Elements, Bluetooth LE (44 бренда, AirTag/AirPods), детектор Evil Twin и поиск сигнала со звуком Гейгера.',
+          f4_t: 'Диагностика ТСПУ / DPI',
+          f4_d: 'Проверка DNS/DoH, SNI-контроль, тест обрыва на 16 КБ, обнаружение заглушек провайдера и сверка через внешние узлы мира.',
+          f5_t: 'Спидтест и HTTP / SSL',
+          f5_d: 'Встроенный спидтест (Яндекс + Cloudflare CDN) с историей, HTTP/TLS-инспектор редиректов и детальный чекер SSL-сертификатов.',
+          f6_t: 'SSH-терминал, LAN и Оптимизатор',
+          f6_d: 'Встроенный VT100-терминал (поддержка htop/мыши/агентов ключей), LAN-сканер/WOL и безопасная настройка TCP/DNS с автобэкапом и откатом.',
+          shots_heading: 'Скриншоты интерфейса',
+          s1: 'Монитор трафика, карточка внешнего IP и активные соединения',
+          s2: 'Визуальный MTR с интерактивной картой мира и диагнозом маршрута',
+          s3: 'Живой радар Wi-Fi / BLE и режим «Пеленгатор (Горячо / Холодно)»',
+          s4: 'Встроенный спидтест с графиками скорости и постоянной историей',
+          s5: 'Пошаговая диагностика блокировок ТСПУ / DPI и внешняя проверка',
+          s6: 'Менеджер серверов SSH / RDP / VNC и встроенный VT100-терминал',
+          inst_heading: 'Установка и первый запуск',
+          inst_win: '<strong>Windows:</strong> скачайте <code>HopGlass-{v}-win64.exe</code> и запустите — установка не требуется. Для оптимизатора TCP/DNS и сырого MTR запустите от имени администратора.',
+          inst_mac: '<strong>macOS (Apple Silicon &amp; Intel):</strong> откройте <code>.dmg</code> и перетащите <strong>HopGlass.app</strong> в <em>Программы (Applications)</em>. Так как сборка open-source пока без платной подписи Apple Developer ID, при первом запуске снимите карантин Gatekeeper командой в Терминале:',
+          inst_mac_perm: 'Для сканера Wi-Fi и BLE разрешите доступ к <em>Геолокации</em> и <em>Bluetooth</em> в Системных настройках macOS.',
+          sha_heading: 'Контрольные суммы (SHA-256)',
+          sha_sub: 'Все бинарники собираются автоматически в GitHub Actions из открытого исходного кода. Встроенный апдейтер проверяет эти хэши перед установкой:',
+          chg_heading: 'Что нового в',
+          footer_left: 'HopGlass · Открытый исходный код под лицензией MIT',
+          footer_api: 'API обновлений (latest.json)',
+          changelog: [
+            'macOS Wi-Fi: добавлен нативный запрос CoreLocation (CLLocationManager) на главном потоке, чтобы HopGlass автоматически запрашивал разрешение и появлялся в «Системные настройки → Конфиденциальность и безопасность → Службы геолокации»; при скрытых SSID анализатор каналов, уровень сигнала и BLE-радар больше не блокируются целиком.',
+            'Полная поддержка macOS (Universal: Apple Silicon M1–M4 + Intel) на единой кроссплатформенной кодовой базе: все 13 вкладок, нативные шрифты и тёмная/светлая тема AppKit, macOS Keychain + AES-256-GCM для паролей, нативный ICMP/MTR/Path MTU (DF), CoreWLAN (Wi-Fi радар и Information Elements), CoreBluetooth (BLE-радар и Пеленгатор), оптимизатор TCP/DNS (sysctl/networksetup с откатом), автообновления macOS (.dmg) и GitHub Actions сборка.',
+            'Добавлен визуальный MTR с интерактивной картой мира (Natural Earth 110m, офлайн), пакетным GeoIP, проверкой скорости света, авто-диагнозом маршрута и живым таймлайном на 120 раундов (P95).',
+            'Добавлена живая карта-радар Wi-Fi/BLE и режим «Пеленгатор (Горячо / Холодно)» со звуком Гейгера.'
+          ]
+        },
+        en: {
+          title: 'HopGlass {ver} — Network Diagnostics, Wi-Fi/BLE Radar & SSH for Windows and macOS',
+          nav_features: 'Features',
+          nav_screenshots: 'Screenshots',
+          nav_install: 'Install & SHA-256',
+          nav_releases: 'All Releases',
+          ver_label: 'Version',
+          hero_title: 'Network diagnostics & Wi-Fi/BLE radar in a single binary',
+          hero_sub: 'Fast portable Go + Gio desktop suite with zero installation or external runtimes: 13 tabs for route tracing, Wi-Fi/BLE airspace radar, DPI/TSPU analysis, speedtest, safe TCP/DNS optimization, and SSH/RDP/VNC remote access for Windows and macOS.',
+          btn_win: 'Download for Windows',
+          btn_win_sub: 'Windows 10/11 (x64) · portable .exe · GitHub Releases',
+          btn_mac: 'Download for macOS',
+          btn_mac_sub: 'macOS 13+ Universal (Apple Silicon & Intel) · .dmg · GitHub Releases',
+          mirror_label: 'Update server mirror:',
+          gh_release: 'GitHub Release Page',
+          feat_heading: 'What HopGlass Includes (13 Tools)',
+          f1_t: 'Traffic Monitor & Public IP',
+          f1_d: 'Live RX/TX throughput charts, active per-process connections, router model discovery, and Split-VPN detector.',
+          f2_t: 'Visual MTR World Map',
+          f2_d: 'Offline Natural Earth 110m map, batch GeoIP, speed-of-light physics check, auto route diagnosis, and 120-round P95 timeline.',
+          f3_t: 'Wi-Fi / BLE Radar & Signal Finder',
+          f3_d: '2.4/5/6 GHz spectrum analysis, Wi-Fi Information Elements, Bluetooth LE (44 vendors, AirTag/AirPods), Evil Twin detector & Geiger finder.',
+          f4_t: 'DPI / TSPU Diagnostics',
+          f4_d: 'DNS/DoH verification, SNI control probe, 16 KB stall test, ISP block-page detection, and global multi-node verification.',
+          f5_t: 'Speedtest & HTTP / SSL Inspector',
+          f5_d: 'Built-in speedtest (Cloudflare CDN + Yandex) with persistent history, HTTP/TLS redirect inspector, and full SSL chain checker.',
+          f6_t: 'SSH Terminal, LAN & Stack Optimizer',
+          f6_d: 'Embedded VT100 terminal (htop/mouse/SSH agents), LAN scanner & Wake-on-LAN, plus safe TCP/DNS tuning with auto-backup & rollback.',
+          shots_heading: 'Interface Screenshots',
+          s1: 'Live traffic monitor, public IP card, and active process connections',
+          s2: 'Visual MTR with interactive offline world map and route diagnosis',
+          s3: 'Live Wi-Fi / BLE radar map and Hot/Cold Signal Finder mode',
+          s4: 'Built-in speedtest with live throughput graphs and persistent history',
+          s5: 'Step-by-step DPI / TSPU blocking diagnostics and external check',
+          s6: 'SSH / RDP / VNC server manager with embedded VT100 terminal',
+          inst_heading: 'Installation & First Launch',
+          inst_win: '<strong>Windows:</strong> download <code>HopGlass-{v}-win64.exe</code> and run — no installer needed. Run as Administrator for TCP/DNS optimizer and raw ICMP MTR.',
+          inst_mac: '<strong>macOS (Apple Silicon &amp; Intel):</strong> open the <code>.dmg</code> and drag <strong>HopGlass.app</strong> into <em>Applications</em>. Because this open-source build is not yet signed with a paid Apple Developer ID, clear the Gatekeeper quarantine flag once in Terminal:',
+          inst_mac_perm: 'For Wi-Fi and BLE radar, grant <em>Location Services</em> and <em>Bluetooth</em> access in macOS System Settings.',
+          sha_heading: 'Checksums (SHA-256)',
+          sha_sub: 'All binaries are built automatically in GitHub Actions from public source code. The built-in updater verifies these hashes before applying updates:',
+          chg_heading: "What's new in",
+          footer_left: 'HopGlass · Open Source under the MIT License',
+          footer_api: 'Update API (latest.json)',
+          changelog: [
+            'macOS Wi-Fi: added native CoreLocation (CLLocationManager) authorization on the main runloop so macOS prompts for permission and registers HopGlass in System Settings → Privacy & Security → Location Services; when SSIDs are redacted, spectrum channels, signal strength, and BLE radar remain accessible below a non-blocking banner.',
+            'Full macOS Universal support (Apple Silicon M1–M4 + Intel) on a single shared codebase: all 13 tabs, native AppKit dark/light theme, macOS Keychain + AES-256-GCM secret storage, native ICMP/MTR/Path MTU (DF), CoreWLAN, CoreBluetooth, sysctl/networksetup optimizer with rollback, macOS .dmg auto-updater, and GitHub Actions CI.',
+            'Visual MTR with offline Natural Earth 110m world map, batch GeoIP, speed-of-light check, route auto-diagnosis, and 120-round live P95 timeline.',
+            'Live Wi-Fi / BLE radar map and Hot/Cold Signal Finder with Geiger counter audio.'
+          ]
+        }
+      };
+
+      function detectSystemLang() {
+        var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+        for (var i = 0; i < langs.length; i++) {
+          var code = String(langs[i] || '').toLowerCase();
+          if (code.indexOf('ru') === 0) return 'ru';
+          if (code.indexOf('en') === 0) return 'en';
+        }
+        return 'en';
+      }
+
+      function getSavedMode() {
+        try {
+          var m = localStorage.getItem(STORAGE_KEY);
+          if (m === 'ru' || m === 'en' || m === 'auto') return m;
+        } catch (e) {}
+        return 'auto';
+      }
+
+      function applyLanguage(mode) {
+        var resolved = mode === 'auto' ? detectSystemLang() : mode;
+        var dict = I18N[resolved] || I18N.en;
+        document.documentElement.lang = resolved;
+        document.title = dict.title.replace('{ver}', 'v' + currentVersion);
+
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          var key = el.getAttribute('data-i18n');
+          if (dict[key] !== undefined) {
+            if (key === 'inst_mac_perm') {
+              el.innerHTML = dict[key];
+            } else {
+              el.textContent = dict[key];
+            }
+          }
+        });
+
+        document.getElementById('inst-win').innerHTML = dict.inst_win.replace('{v}', currentVersion);
+        document.getElementById('inst-mac').innerHTML = dict.inst_mac;
+
+        var ul = document.getElementById('changelog-list');
+        var list = (resolved === 'ru' && Array.isArray(remoteChangelogRU) && remoteChangelogRU.length > 0)
+          ? remoteChangelogRU
+          : dict.changelog;
+        ul.innerHTML = '';
+        list.forEach(function (item) {
+          var li = document.createElement('li');
+          li.textContent = item;
+          ul.appendChild(li);
+        });
+
+        document.querySelectorAll('.lang-btn').forEach(function (btn) {
+          var bm = btn.getAttribute('data-lang-mode');
+          btn.classList.toggle('active', bm === mode);
+          if (bm === 'auto') {
+            btn.textContent = 'Auto (' + detectSystemLang().toUpperCase() + ')';
+          }
+        });
+      }
+
+      document.querySelectorAll('.lang-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-lang-mode');
+          try { localStorage.setItem(STORAGE_KEY, mode); } catch (e) {}
+          applyLanguage(mode);
+        });
+      });
+
       var lb = document.getElementById('lightbox');
       var lbImg = document.getElementById('lightbox-img');
       document.querySelectorAll('.shot img').forEach(function (img) {
@@ -477,11 +683,14 @@
         if (e.key === 'Escape') lb.classList.remove('open');
       });
 
+      applyLanguage(getSavedMode());
+
       fetch('/hopglass/latest.json', { cache: 'no-cache' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (m) {
           if (!m || !m.version) return;
           var v = String(m.version).replace(/^v/, '');
+          currentVersion = v;
           var tag = 'v' + v;
           var ghBase = 'https://github.com/johnwatson-bill/hopglass/releases/download/' + tag + '/';
           var winFile = (m.platforms && m.platforms.windows_amd64 && m.platforms.windows_amd64.filename) || ('HopGlass-' + v + '-win64.exe');
@@ -506,14 +715,9 @@
             document.getElementById('sha-mac-name').textContent = macFile;
           }
           if (Array.isArray(m.changelog) && m.changelog.length > 0) {
-            var ul = document.getElementById('changelog-list');
-            ul.innerHTML = '';
-            m.changelog.forEach(function (item) {
-              var li = document.createElement('li');
-              li.textContent = item;
-              ul.appendChild(li);
-            });
+            remoteChangelogRU = m.changelog;
           }
+          applyLanguage(getSavedMode());
         })
         .catch(function () {});
     })();
