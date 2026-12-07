@@ -1,18 +1,18 @@
 {
-  "version": "2.5.0",
+  "version": "2.5.1",
   "release_date": "2026-12-07",
-  "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.0-win64.exe",
-  "sha256": "8a24bb7c19d659f2985d5cdaa59e1aee85ebfb5b3a38af004446018eb44592ac",
+  "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.1-win64.exe",
+  "sha256": "ed4bb9b58f473c4eaadb2878c510f19b0b9915b7e87b96664f96aef531031e41",
   "platforms": {
     "windows_amd64": {
-      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.0-win64.exe",
-      "sha256": "8a24bb7c19d659f2985d5cdaa59e1aee85ebfb5b3a38af004446018eb44592ac",
-      "filename": "HopGlass-2.5.0-win64.exe"
+      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.1-win64.exe",
+      "sha256": "ed4bb9b58f473c4eaadb2878c510f19b0b9915b7e87b96664f96aef531031e41",
+      "filename": "HopGlass-2.5.1-win64.exe"
     },
     "darwin_universal": {
-      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.0-macos-universal.dmg",
-      "sha256": "7834fb276e6ec3f7bfd414487aca7cdbc1557caa99926506d6579355deac4a9c",
-      "filename": "HopGlass-2.5.0-macos-universal.dmg"
+      "download_url": "https://update.pcheck.info/hopglass/HopGlass-2.5.1-macos-universal.dmg",
+      "sha256": "4ed41802ef8d09156f168f229839ca6a005ac1ed9cdbcc856892fc6ec1d7117f",
+      "filename": "HopGlass-2.5.1-macos-universal.dmg"
     }
   },
   "changelog": [
